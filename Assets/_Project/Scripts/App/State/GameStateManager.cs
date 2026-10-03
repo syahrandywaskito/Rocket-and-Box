@@ -12,8 +12,8 @@ namespace ProjectRocket.App
     {
         [Header("Incoming Event Channels")]
 
-        /// <summary>Event channel penerima pembaruan masukan input kemudi.</summary>
-        [SerializeField] private MovementInputEventChannel movementInputChannel;
+        /// <summary>Event channel penerima pembaruan masukan input kendali roket.</summary>
+        [SerializeField] private RocketControlInputEventChannel controlInputChannel;
 
         /// <summary>Event channel penerima laporan tabrakan ujung roket (Tip).</summary>
         [SerializeField] private VoidEventChannel onTipCrashedChannel;
@@ -92,9 +92,9 @@ namespace ProjectRocket.App
         /// </summary>
         private void SubscribeToEvents()
         {
-            if (movementInputChannel != null)
+            if (controlInputChannel != null)
             {
-                movementInputChannel.OnEventRaised += HandleMovementInputChanged;
+                controlInputChannel.OnEventRaised += HandleControlInputChanged;
             }
 
             if (onTipCrashedChannel != null)
@@ -118,9 +118,9 @@ namespace ProjectRocket.App
         /// </summary>
         private void UnsubscribeFromEvents()
         {
-            if (movementInputChannel != null)
+            if (controlInputChannel != null)
             {
-                movementInputChannel.OnEventRaised -= HandleMovementInputChanged;
+                controlInputChannel.OnEventRaised -= HandleControlInputChanged;
             }
 
             if (onTipCrashedChannel != null)
@@ -142,8 +142,8 @@ namespace ProjectRocket.App
         /// <summary>
         /// Menangani input pertama untuk mengubah status permainan dari Ready ke Playing.
         /// </summary>
-        /// <param name="input">Struct data input terkini.</param>
-        private void HandleMovementInputChanged(MovementInput input)
+        /// <param name="input">Struct data input kendali roket terkini.</param>
+        private void HandleControlInputChanged(RocketControlInput input)
         {
             if (stateMachine.CurrentState == GameState.Ready && input.HasAnyInput)
             {

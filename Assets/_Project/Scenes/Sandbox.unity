@@ -368,7 +368,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9fb076338d1fc53bc82644c39014d577, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.InputReader
-  movementInputChannel: {fileID: 11400000, guid: f3e3d626d7466e4518fc7dcea7f22f79, type: 2}
+  controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
 --- !u!4 &892205815
 Transform:
   m_ObjectHideFlags: 0
@@ -428,7 +428,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fbb4a5b0f891c4112860396cf07b47df, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.GameStateManager
-  movementInputChannel: {fileID: 11400000, guid: f3e3d626d7466e4518fc7dcea7f22f79, type: 2}
+  controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
   onTipCrashedChannel: {fileID: 11400000, guid: 99fe0166a62642758c3aec2f74947522, type: 2}
   onLandingZoneReachedChannel: {fileID: 11400000, guid: 37d97497ff024ab58688a37339378697, type: 2}
   onLevelLoadedChannel: {fileID: 11400000, guid: 13166a8fffe84f9b994db05d40f68793, type: 2}
@@ -437,6 +437,7 @@ MonoBehaviour:
   onLevelCompletedChannel: {fileID: 11400000, guid: b7c7a44a4a2e4f4ca9f72c511e773b43, type: 2}
   onRestartRequestedChannel: {fileID: 11400000, guid: 005b06611c4b46268e5aa2b696b50b71, type: 2}
   restartDelaySeconds: 0.8
+  winDelaySeconds: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

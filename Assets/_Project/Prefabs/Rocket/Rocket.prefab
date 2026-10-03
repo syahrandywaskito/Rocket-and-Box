@@ -156,6 +156,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3478541889767588010}
   - component: {fileID: 9135048631522262000}
+  - component: {fileID: 7477437816152084666}
   m_Layer: 0
   m_Name: ThrusterRight
   m_TagString: Untagged
@@ -238,6 +239,52 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!61 &7477437816152084666
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4878199984377149668}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1, y: 1}
+    newSize: {x: 1, y: 1}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 1, y: 1}
+  m_EdgeRadius: 0
 --- !u!1 &5309864567190262850
 GameObject:
   m_ObjectHideFlags: 0
@@ -248,6 +295,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4663731174003024305}
   - component: {fileID: 6398088569394295288}
+  - component: {fileID: 8751990442931277951}
   m_Layer: 0
   m_Name: ThrusterLeft
   m_TagString: Untagged
@@ -330,6 +378,52 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!61 &8751990442931277951
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5309864567190262850}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1, y: 1}
+    newSize: {x: 1, y: 1}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 1, y: 1}
+  m_EdgeRadius: 0
 --- !u!1 &7231812192856831506
 GameObject:
   m_ObjectHideFlags: 0
@@ -341,9 +435,10 @@ GameObject:
   - component: {fileID: 3634022080244570089}
   - component: {fileID: 9100953083646991393}
   - component: {fileID: 1436961922584758473}
-  - component: {fileID: 4724943739747017739}
   - component: {fileID: 4347010157776306934}
   - component: {fileID: 5980452295949107205}
+  - component: {fileID: 1576700946759555897}
+  - component: {fileID: 4062644070336646092}
   m_Layer: 6
   m_Name: Rocket
   m_TagString: Untagged
@@ -433,23 +528,6 @@ CapsuleCollider2D:
   m_Offset: {x: -0.0024197698, y: -0.0048395395}
   m_Size: {x: 1.0275022, y: 1.9953964}
   m_Direction: 0
---- !u!114 &4724943739747017739
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7231812192856831506}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 575ea2491a670fc78809865525d2189f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ProjectRocket.Gameplay::ProjectRocket.Gameplay.RocketMotor
-  rocketBody: {fileID: 9100953083646991393}
-  leftThrusterPoint: {fileID: 4663731174003024305}
-  rightThrusterPoint: {fileID: 3478541889767588010}
-  config: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
-  movementInputChannel: {fileID: 11400000, guid: f3e3d626d7466e4518fc7dcea7f22f79, type: 2}
 --- !u!114 &4347010157776306934
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -524,3 +602,33 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &1576700946759555897
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7231812192856831506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86d62b79976bfd7daa92ac60f54589e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Gameplay::ProjectRocket.Gameplay.RocketThrustMotor
+  rocketBody: {fileID: 9100953083646991393}
+  config: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
+  controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
+--- !u!114 &4062644070336646092
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7231812192856831506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cda54a6682b300459047d71cd4d14bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Gameplay::ProjectRocket.Gameplay.RocketTurnMotor
+  rocketBody: {fileID: 9100953083646991393}
+  config: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
+  controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}

@@ -13,8 +13,8 @@ namespace ProjectRocket.Data
         /// <summary>Besar gaya dorong yang dihasilkan oleh setiap thruster dalam satuan Newton.</summary>
         [SerializeField] private float thrustForce = 15f;
 
-        /// <summary>True jika pemetaan tombol thruster dibalik (misal: tombol kiri menyalakan thruster kiri).</summary>
-        [SerializeField] private bool invertThrusterMapping = false;
+        /// <summary>Besar kekuatan torsi putaran roket saat berbelok kiri atau kanan.</summary>
+        [SerializeField] private float turnTorque = 12f;
 
         [Header("Physics Drag & Limits")]
 
@@ -33,14 +33,14 @@ namespace ProjectRocket.Data
         [SerializeField] private float regrabCooldownSeconds = 0.5f;
 
         /// <summary>
-        /// Mendapatkan besar gaya dorong thruster.
+        /// Mendapatkan besar gaya dorong thruster maju.
         /// </summary>
         public float ThrustForce => thrustForce;
 
         /// <summary>
-        /// Mendapatkan status apakah pemetaan thruster dibalik.
+        /// Mendapatkan besar kekuatan torsi putaran roket.
         /// </summary>
-        public bool InvertThrusterMapping => invertThrusterMapping;
+        public float TurnTorque => turnTorque;
 
         /// <summary>
         /// Mendapatkan nilai hambatan linier roket.

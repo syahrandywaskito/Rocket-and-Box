@@ -5,17 +5,17 @@ using UnityEngine;
 namespace ProjectRocket.App
 {
     /// <summary>
-    /// Mengumpulkan masukan dari berbagai sumber input (keyboard dan touch) lalu menyiarkan perubahannya ke event channel.
+    /// Mengumpulkan masukan dari berbagai sumber input (keyboard dan touch) lalu menyiarkan perubahannya ke event channel kendali roket.
     /// </summary>
     public class InputReader : MonoBehaviour
     {
         [Header("Event Channels")]
 
-        /// <summary>Event channel untuk menyiarkan perubahan data input kemudi ke roket dan sistem lainnya.</summary>
-        [SerializeField] private MovementInputEventChannel movementInputChannel;
+        /// <summary>Event channel untuk menyiarkan perubahan data input 3 kendali roket ke roket dan sistem lainnya.</summary>
+        [SerializeField] private RocketControlInputEventChannel controlInputChannel;
 
         /// <summary>Daftar seluruh sumber input yang aktif.</summary>
-        private readonly List<IMovementInputSource> inputSources = new List<IMovementInputSource>(2);
+        private readonly List<IRocketInputSource> inputSources = new List<IRocketInputSource>(2);
 
         /// <summary>Sumber masukan dari keyboard PC.</summary>
         private KeyboardInputSource keyboardInputSource;
@@ -24,7 +24,7 @@ namespace ProjectRocket.App
         private TouchInputSource touchInputSource;
 
         /// <summary>Data masukan input yang disiarkan pada pembacaan sebelumnya.</summary>
-        private MovementInput lastMovementInput;
+        private RocketControlInput lastControlInput;
 
         /// <summary>Status apakah input pertama telah disiarkan ke channel.</summary>
         private bool hasBroadcastInitialInput;
@@ -60,46 +60,50 @@ namespace ProjectRocket.App
         /// </summary>
         private void Update()
         {
-            MovementInput currentInput = AggregateMovementInput();
+            RocketControlInput currentInput = AggregateControlInput();
             BroadcastInputIfChanged(currentInput);
         }
 
         /// <summary>
         /// Menggabungkan status tombol dari semua sumber input yang terdaftar menggunakan operasi logika OR.
         /// </summary>
-        /// <returns>Struct MovementInput gabungan dari seluruh perangkat masukan.</returns>
-        private MovementInput AggregateMovementInput()
+        /// <returns>Struct RocketControlInput gabungan dari seluruh perangkat masukan.</returns>
+        private RocketControlInput AggregateControlInput()
         {
+            bool isThrustCombined = false;
             bool isLeftCombined = false;
             bool isRightCombined = false;
 
             int sourceCount = inputSources.Count;
             for (int i = 0; i < sourceCount; i++)
             {
-                MovementInput sourceInput = inputSources[i].GetMovementInput();
-                isLeftCombined |= sourceInput.Left;
-                isRightCombined |= sourceInput.Right;
+                RocketControlInput sourceInput = inputSources[i].GetControlInput();
+                isThrustCombined |= sourceInput.Thrust;
+                isLeftCombined |= sourceInput.TurnLeft;
+                isRightCombined |= sourceInput.TurnRight;
             }
 
-            return new MovementInput(isLeftCombined, isRightCombined);
+            return new RocketControlInput(isThrustCombined, isLeftCombined, isRightCombined);
         }
 
         /// <summary>
         /// Memeriksa perbedaan status input dan menyiarkan sinyal ke event channel jika terjadi perubahan.
         /// </summary>
         /// <param name="currentInput">Status input gabungan terkini.</param>
-        private void BroadcastInputIfChanged(MovementInput currentInput)
+        private void BroadcastInputIfChanged(RocketControlInput currentInput)
         {
-            bool hasChanged = currentInput.Left != lastMovementInput.Left || currentInput.Right != lastMovementInput.Right;
+            bool hasChanged = currentInput.Thrust != lastControlInput.Thrust ||
+                              currentInput.TurnLeft != lastControlInput.TurnLeft ||
+                              currentInput.TurnRight != lastControlInput.TurnRight;
 
             if (hasChanged || !hasBroadcastInitialInput)
             {
-                lastMovementInput = currentInput;
+                lastControlInput = currentInput;
                 hasBroadcastInitialInput = true;
 
-                if (movementInputChannel != null)
+                if (controlInputChannel != null)
                 {
-                    movementInputChannel.RaiseEvent(currentInput);
+                    controlInputChannel.RaiseEvent(currentInput);
                 }
             }
         }

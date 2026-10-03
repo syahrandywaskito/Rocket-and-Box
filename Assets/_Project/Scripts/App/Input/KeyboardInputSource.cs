@@ -4,26 +4,27 @@ using UnityEngine.InputSystem;
 namespace ProjectRocket.App
 {
     /// <summary>
-    /// Membaca masukan tombol kemudi dari perangkat keyboard menggunakan Unity Input System.
+    /// Membaca masukan tombol kendali roket dari perangkat keyboard PC dengan multi-binding (W/Up/Space, A/Left, D/Right).
     /// </summary>
-    public class KeyboardInputSource : IMovementInputSource
+    public class KeyboardInputSource : IRocketInputSource
     {
         /// <summary>
-        /// Mengambil status masukan kemudi dari keyboard dengan mendeteksi kombinasi tombol Panah dan A/D.
+        /// Mengambil status masukan kemudi terkini dari keyboard.
         /// </summary>
-        /// <returns>Struct MovementInput dengan status tombol kiri dan kanan.</returns>
-        public MovementInput GetMovementInput()
+        /// <returns>Struct RocketControlInput dengan status thrust dan belok.</returns>
+        public RocketControlInput GetControlInput()
         {
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
             {
-                return new MovementInput(false, false);
+                return new RocketControlInput(false, false, false);
             }
 
-            bool isLeftPressed = keyboard.leftArrowKey.isPressed || keyboard.aKey.isPressed;
-            bool isRightPressed = keyboard.rightArrowKey.isPressed || keyboard.dKey.isPressed;
+            bool isThrustPressed = keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed || keyboard.spaceKey.isPressed;
+            bool isLeftPressed = keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed;
+            bool isRightPressed = keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed;
 
-            return new MovementInput(isLeftPressed, isRightPressed);
+            return new RocketControlInput(isThrustPressed, isLeftPressed, isRightPressed);
         }
     }
 }
