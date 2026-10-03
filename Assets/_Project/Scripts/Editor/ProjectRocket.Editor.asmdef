@@ -1,0 +1,22 @@
+{
+    "name": "ProjectRocket.Editor",
+    "rootNamespace": "ProjectRocket.Editor",
+    "references": [
+        "ProjectRocket.Data",
+        "ProjectRocket.Core",
+        "ProjectRocket.Gameplay",
+        "ProjectRocket.Presentation",
+        "ProjectRocket.App"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

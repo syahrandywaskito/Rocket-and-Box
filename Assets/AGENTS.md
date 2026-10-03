@@ -1,0 +1,140 @@
+# AGENTS.md — Project Rocket
+
+Panduan untuk AI agent yang bekerja di repo ini. Letakkan file ini di **root proyek**.
+Baca seluruhnya sebelum mengerjakan tugas apa pun.
+
+---
+
+## 1. Tentang Proyek
+
+**Project Rocket** adalah game **physics puzzle 2D** untuk **Web (Unity WebGL)**, jalan di PC dan mobile browser. Pemain mengendalikan roket dengan **dua tombol** (kiri/kanan), membawa Box ke Switch Pad untuk membuka Pintu, lalu mendarat di Landing Zone tanpa **ujung atas roket (Tip)** menyentuh apa pun.
+
+- Engine: Unity **6000.6.0f1**, **URP 2D**, C#
+- Developer: solo (game designer + programmer)
+
+---
+
+## 2. Dokumen Wajib (Urutan Baca)
+
+| Urutan | File | Isi |
+|---|---|---|
+| 1 | `Assets/Docs/PROJECT_ROCKET_PRD.md` | **Apa** yang dibuat: gameplay, aturan win/lose, puzzle, level |
+| 2 | `Assets/Docs/ARCHITECTURE.md` | **Bagaimana** menyusun kode: layer, event, level prefab, **Code Guidelines (Bagian 13)** |
+
+Aturan prioritas:
+- Konflik soal **gameplay/aturan game** → PRD menang.
+- Konflik soal **struktur kode/penamaan/gaya** → ARCHITECTURE menang.
+- Tanda **[DECIDED]** = final, jangan diubah. **[ASSUMPTION]** = boleh diikuti, beri komentar di kode. Hal yang tidak tertulis = **tanyakan**, jangan menebak.
+
+---
+
+## 3. Aturan Gameplay yang Tidak Boleh Salah
+
+Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya salah.
+
+- Kontrol: Kanan = naik + ke kanan; Kiri = naik + ke kiri; keduanya = lurus ke atas.
+- Input PC: **Panah Kiri/Kanan dan `A`/`D` aktif bersamaan** (kiri = Panah Kiri **atau** `A`; kanan = Panah Kanan **atau** `D`). Mobile: dua tombol on-screen dengan multi-touch.
+- **Lose hanya satu:** **Tip** menyentuh benda solid apa pun (platform, batas level, Pintu tertutup, Landing Zone, Box yang tidak dibawa). **Tidak ada** pengecekan sudut miring atau kecepatan jatuh.
+- **Win:** bagian roket **selain Tip** menyentuh Landing Zone. Sudut dan kecepatan **tidak dicek**. Landing tegak dipaksa oleh aturan Tip, bukan oleh pengecekan khusus.
+- Jika Tip dan bagian lain menyentuh Landing Zone bersamaan → **Lose menang**.
+- Pemain bebas menggerakkan roket (miring, terbalik, menyeret badan). Badan roket menyentuh platform = tabrakan biasa.
+- Level **tertutup** oleh Boundary yang berbahaya bagi Tip. **Tidak ada** Kill Plane.
+- **Tidak ada** fuel, timer, atau tekanan waktu.
+- Roket **diam di Start Pad** (state `Ready`) sampai tombol pertama ditekan; input itu langsung dipakai.
+- Box: diambil **otomatis**, **menggantung berayun** (joint), lepas otomatis **hanya** di Box Pad **berwarna sama**, bisa diambil lagi. Pintu terbuka **hanya selama** Box ada di Switch Pad. Home Pad terpisah dari Switch Pad.
+- Box tidak memicu win. Hanya Box yang mengaktifkan Switch Pad.
+- Kamera statis (orthographic), landscape, satu level per layar (MVP).
+
+---
+
+## 4. Aturan Arsitektur yang Tidak Boleh Dilanggar
+
+- 5 layer = 5 Assembly Definition: **Data → Core → Gameplay → App**, plus **Presentation**. Dependensi hanya ke layer lebih rendah.
+- **Presentation tidak boleh memanggil Gameplay.** Gameplay tidak tahu Presentation ada. Keduanya berkomunikasi lewat **event**.
+- **Data / Sistem / Visual dipisah:** setiap prefab entitas = root berisi logika + child `Visual`. Visual saat ini **placeholder shape sederhana** (PRD 10.4), hanya di child `Visual`.
+- ScriptableObject **read-only saat runtime**; state runtime di field kelas biasa.
+- Event lintas sistem = **ScriptableObject event channel**. Di dalam satu prefab = referensi langsung.
+- **Level = prefab**, dimuat ke scene `Gameplay` oleh `LevelLoader`. Restart = `SetActive(false)` level lama → `Destroy` → `Instantiate` ulang.
+- **Dilarang** tanpa persetujuan: singleton global, DI container, Addressables, ECS/DOTS, framework baru.
+
+---
+
+## 5. Aturan Kode (Ringkasan; Lengkap di ARCHITECTURE Bagian 13)
+
+1. Nama variabel, fungsi, class, dan event **jelas** (tidak ada `t`, `flag`, `rb`, `Event1`).
+2. **Satu fungsi = satu tugas. Satu class = satu tugas.** Satu class per file, nama file = nama class.
+3. **PascalCase** untuk class/struct/enum/interface/method/property/event. **camelCase** untuk field/parameter/variabel lokal, **tanpa** awalan `_`.
+4. Event: `On` + Subjek + Kata kerja lampau (`OnRocketDestroyed`); permintaan: `...Requested`; handler: `Handle...`.
+5. **Setiap fungsi** (termasuk `FixedUpdate`, dst.) punya `/// <summary>`.
+6. **Setiap field/property** punya `/// <summary>` (apa isinya, kenapa ada, satuannya).
+7. Field Inspector: **`[SerializeField] private`** + dokumentasi. **Dilarang** `public` field demi Inspector.
+8. Identifier **bahasa Inggris**; komentar `///` **Bahasa Indonesia**.
+9. Tidak ada nilai tuning yang di-hardcode (pakai `RocketConfig`/ScriptableObject).
+10. Tidak ada alokasi di `Update`/`FixedUpdate` (WebGL).
+
+---
+
+## 6. Cara Kerja Agent
+
+**Sebelum mengerjakan:**
+1. Baca PRD dan ARCHITECTURE bagian yang relevan.
+2. Tentukan **layer** dan **kelas** yang terlibat. Jika kelas baru: apa satu tugasnya?
+3. Jika ada hal yang tidak tertulis atau bertentangan, **tanyakan dulu** (satu pertanyaan jelas, beri opsi dan rekomendasi).
+
+**Saat mengerjakan:**
+- Kerjakan **satu milestone/tugas kecil per sesi** (lihat Bagian 7). Jangan loncat ke milestone berikutnya tanpa diminta.
+- Jangan menambah fitur, mekanik, atau aturan yang tidak ada di PRD.
+- Jangan mengubah file di luar lingkup tugas.
+
+**Batasan Unity (penting):**
+- Agent **tidak mengoperasikan Unity Editor**. Tulis kode dan sebutkan **langkah manual di Editor** yang diperlukan (membuat prefab, mengisi referensi Inspector, mengatur layer, membuat asset ScriptableObject).
+- **Jangan menyunting** file `.unity`, `.prefab`, atau `.asset` secara manual (YAML rawan rusak) kecuali diminta.
+- **Jangan menghapus/mengubah** file `.meta`. File baru tanpa `.meta` akan dibuat Unity sendiri.
+- Jangan menyentuh `Library/`, `Temp/`, `Logs/`, `UserSettings/`. Jangan mengubah `ProjectSettings/` atau `Packages/manifest.json` tanpa izin.
+- Setiap `.asmdef` harus mengikuti tabel dependensi di ARCHITECTURE Bagian 3.
+
+**Setelah selesai, laporkan:**
+- Daftar file yang dibuat/diubah.
+- **Langkah manual di Unity Editor** yang harus dilakukan developer.
+- Asumsi yang diambil.
+- Hal yang belum dikerjakan atau butuh keputusan.
+
+---
+
+## 7. Urutan Pengerjaan yang Disarankan (Roadmap MVP)
+
+Centang item saat selesai. Satu milestone per sesi.
+
+- [ ] **M1 Setup proyek:** struktur folder, 5 asmdef + Editor, layer dan matriks Physics 2D, paket (Input System, 2D SpriteShape)
+- [ ] **M2 Data:** `RocketConfig`, event channel (`VoidEventChannel` dkk), `MovementInput`, `GameState`
+- [ ] **M3 Core + tes:** `GameStateMachine`, `OutcomeResolver`, `LevelProgression` + EditMode tests
+- [ ] **M4 Input:** `IMovementInputSource`, `KeyboardInputSource` (Panah + `A`/`D` bersamaan), `TouchInputSource` (multi-touch), `InputReader`
+- [ ] **M5 Roket sandbox:** `RocketMotor`, `RocketBodyActivator`, `TipDetector` di scene uji (tuning terbang)
+- [ ] **M6 Level dasar end-to-end:** `LevelRoot`, `StartPad`, `LandingZone`, `LevelData`, `LevelCatalog`, `LevelLoader`, `GameStateManager`; Level 1–4 bisa dimainkan, win/lose/restart jalan
+- [ ] **M7 Puzzle Box:** `BoxColorDefinition`, `Box`, `Grabber`, `BoxAttachment`, `BoxPad`, `HomePad`, `SwitchPad`, `Door`
+- [ ] **M8 Presentation:** visual **placeholder shape sederhana** (PRD 10.4), efek thruster/ledakan, audio, UI (menu, win, pause), tombol touch + Control Safe Zone
+- [ ] **M9 Tool editor:** `LevelValidator`, `PlayFromLevelTool`, `ControlSafeZoneGizmo`, `LevelTemplateCreator`
+- [ ] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio)
+
+---
+
+## 8. Kapan Harus Bertanya
+
+Tanyakan ke developer jika:
+- Aturan gameplay tidak tertulis di PRD atau terasa bertentangan.
+- Perubahan akan melanggar aturan layer atau menambah dependensi/framework.
+- Ada kebutuhan mengubah `ProjectSettings`, paket, atau file scene/prefab.
+- Nilai tuning perlu diputuskan (thrust, joint, ukuran Control Safe Zone). Beri nilai awal yang bisa diubah lewat Inspector, jangan hardcode.
+
+Format pertanyaan: jelaskan singkat masalahnya, beri 2–3 opsi, tandai rekomendasimu.
+
+---
+
+## 9. Definition of Done (Per Tugas)
+
+- [ ] Sesuai PRD (tidak menambah/menyimpang dari aturan game)
+- [ ] Sesuai layer dan dependensi di ARCHITECTURE
+- [ ] Checklist Code Guidelines (ARCHITECTURE 13.11) terpenuhi
+- [ ] Setiap fungsi dan variabel terdokumentasi
+- [ ] Tidak ada nilai hardcode, tidak ada alokasi di loop panas
+- [ ] Laporan akhir menyebut langkah manual di Unity Editor dan asumsi yang diambil

@@ -1,0 +1,19 @@
+{
+    "name": "ProjectRocket.App",
+    "rootNamespace": "ProjectRocket.App",
+    "references": [
+        "ProjectRocket.Data",
+        "ProjectRocket.Core",
+        "ProjectRocket.Gameplay",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

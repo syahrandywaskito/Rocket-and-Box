@@ -1,0 +1,16 @@
+{
+    "name": "ProjectRocket.Core",
+    "rootNamespace": "ProjectRocket.Core",
+    "references": [
+        "ProjectRocket.Data"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
