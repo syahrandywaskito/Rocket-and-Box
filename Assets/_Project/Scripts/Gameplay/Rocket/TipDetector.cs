@@ -1,0 +1,90 @@
+using ProjectRocket.Data;
+using UnityEngine;
+
+namespace ProjectRocket.Gameplay
+{
+    /// <summary>
+    /// Mendeteksi benturan fisik pada ujung atas roket (Tip) dan menyiarkan sinyal tabrakan fatal.
+    /// </summary>
+    public class TipDetector : MonoBehaviour
+    {
+        [Header("Event Channels")]
+
+        /// <summary>Event channel untuk menyiarkan laporan benturan Tip ke sistem pemutus hasil.</summary>
+        [SerializeField] private VoidEventChannel onTipCrashedChannel;
+
+        [Header("Hazard Detection")]
+
+        /// <summary>LayerMask lapisan objek berbahaya yang dapat menghancurkan Tip saat bersentuhan.</summary>
+        [SerializeField] private LayerMask hazardLayers;
+
+        /// <summary>Status apakah laporan tabrakan telah dikirimkan pada percobaan ronde ini.</summary>
+        private bool hasReportedCrash;
+
+        /// <summary>
+        /// Menangkap kejadian tabrakan fisik solid dengan objek lain.
+        /// </summary>
+        /// <param name="collision">Data kontak tabrakan 2D.</param>
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            EvaluateContact(collision.gameObject.layer);
+        }
+
+        /// <summary>
+        /// Menangkap kejadian masuknya area trigger collider objek lain.
+        /// </summary>
+        /// <param name="otherCollider">Collider objek yang bersentuhan.</param>
+        private void OnTriggerEnter2D(Collider2D otherCollider)
+        {
+            EvaluateContact(otherCollider.gameObject.layer);
+        }
+
+        /// <summary>
+        /// Memeriksa apakah layer objek yang disentuh termasuk dalam kategori rintangan berbahaya.
+        /// </summary>
+        /// <param name="targetLayer">Nomor layer objek yang disentuh.</param>
+        private void EvaluateContact(int targetLayer)
+        {
+            if (hasReportedCrash)
+            {
+                return;
+            }
+
+            if (IsHazardLayer(targetLayer))
+            {
+                ReportTipCrash();
+            }
+        }
+
+        /// <summary>
+        /// Menentukan apakah suatu indeks layer terdaftar di dalam LayerMask rintangan.
+        /// </summary>
+        /// <param name="layer">Nomor layer yang diuji.</param>
+        /// <returns>True jika layer termasuk target rintangan berbahaya.</returns>
+        private bool IsHazardLayer(int layer)
+        {
+            return (hazardLayers.value & (1 << layer)) != 0;
+        }
+
+        /// <summary>
+        /// Menandai status tabrakan dan menyiarkan event OnTipCrashed ke event channel.
+        /// </summary>
+        private void ReportTipCrash()
+        {
+            hasReportedCrash = true;
+
+            if (onTipCrashedChannel != null)
+            {
+                onTipCrashedChannel.RaiseEvent();
+            }
+        }
+
+        /// <summary>
+        /// Mengatur ulang status detektor untuk memulai ronde percobaan baru.
+        /// </summary>
+        public void ResetDetector()
+        {
+            hasReportedCrash = false;
+        }
+    }
+}

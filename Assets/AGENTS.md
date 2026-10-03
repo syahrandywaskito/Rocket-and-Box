@@ -7,7 +7,7 @@ Baca seluruhnya sebelum mengerjakan tugas apa pun.
 
 ## 1. Tentang Proyek
 
-**Project Rocket** adalah game **physics puzzle 2D** untuk **Web (Unity WebGL)**, jalan di PC dan mobile browser. Pemain mengendalikan roket dengan **dua tombol** (kiri/kanan), membawa Box ke Switch Pad untuk membuka Pintu, lalu mendarat di Landing Zone tanpa **ujung atas roket (Tip)** menyentuh apa pun.
+**Project Rocket** adalah game **physics puzzle 2D** untuk **Web (Unity WebGL)**, jalan di PC dan mobile browser. Pemain mengendalikan roket dengan **tiga kontrol** (Thrust, Belok Kiri, Belok Kanan), membawa Box ke Switch Pad untuk membuka Pintu, lalu mendarat di Landing Zone tanpa **ujung atas roket (Tip)** menyentuh apa pun.
 
 - Engine: Unity **6000.6.0f1**, **URP 2D**, C#
 - Developer: solo (game designer + programmer)
@@ -32,8 +32,8 @@ Aturan prioritas:
 
 Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya salah.
 
-- Kontrol: Kanan = naik + ke kanan; Kiri = naik + ke kiri; keduanya = lurus ke atas.
-- Input PC: **Panah Kiri/Kanan dan `A`/`D` aktif bersamaan** (kiri = Panah Kiri **atau** `A`; kanan = Panah Kanan **atau** `D`). Mobile: dua tombol on-screen dengan multi-touch.
+- Kontrol: **Thrust** mendorong roket ke arah hadapnya; **Belok Kiri/Kanan** memutar roket, terpisah dari Thrust. Thrust dan Belok bisa ditekan bersamaan.
+- Input PC (default, semua binding aktif bersamaan): Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan. Harus bisa di-**rebind** (UI Settings Post-MVP, tapi struktur input mendukungnya sejak awal). Mobile: Thrust di kiri-bawah, Belok Kiri/Kanan di kanan-bawah, dengan multi-touch.
 - **Lose hanya satu:** **Tip** menyentuh benda solid apa pun (platform, batas level, Pintu tertutup, Landing Zone, Box yang tidak dibawa). **Tidak ada** pengecekan sudut miring atau kecepatan jatuh.
 - **Win:** bagian roket **selain Tip** menyentuh Landing Zone. Sudut dan kecepatan **tidak dicek**. Landing tegak dipaksa oleh aturan Tip, bukan oleh pengecekan khusus.
 - Jika Tip dan bagian lain menyentuh Landing Zone bersamaan → **Lose menang**.
@@ -106,10 +106,10 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 Centang item saat selesai. Satu milestone per sesi.
 
 - [ ] **M1 Setup proyek:** struktur folder, 5 asmdef + Editor, layer dan matriks Physics 2D, paket (Input System, 2D SpriteShape)
-- [ ] **M2 Data:** `RocketConfig`, event channel (`VoidEventChannel` dkk), `MovementInput`, `GameState`
+- [ ] **M2 Data:** `RocketConfig`, event channel (`VoidEventChannel` dkk), `RocketControlInput`, `GameState`
 - [ ] **M3 Core + tes:** `GameStateMachine`, `OutcomeResolver`, `LevelProgression` + EditMode tests
-- [ ] **M4 Input:** `IMovementInputSource`, `KeyboardInputSource` (Panah + `A`/`D` bersamaan), `TouchInputSource` (multi-touch), `InputReader`
-- [ ] **M5 Roket sandbox:** `RocketMotor`, `RocketBodyActivator`, `TipDetector` di scene uji (tuning terbang)
+- [ ] **M4 Input:** `InputActionAsset` (Thrust, TurnLeft, TurnRight dengan banyak binding), `IRocketInputSource`, `KeyboardInputSource`, `TouchInputSource` (3 tombol, multi-touch), `InputReader`
+- [ ] **M5 Roket sandbox:** `RocketThrustMotor`, `RocketTurnMotor`, `RocketBodyActivator`, `TipDetector` di scene uji (tuning kontrol agar mudah dikuasai)
 - [ ] **M6 Level dasar end-to-end:** `LevelRoot`, `StartPad`, `LandingZone`, `LevelData`, `LevelCatalog`, `LevelLoader`, `GameStateManager`; Level 1–4 bisa dimainkan, win/lose/restart jalan
 - [ ] **M7 Puzzle Box:** `BoxColorDefinition`, `Box`, `Grabber`, `BoxAttachment`, `BoxPad`, `HomePad`, `SwitchPad`, `Door`
 - [ ] **M8 Presentation:** visual **placeholder shape sederhana** (PRD 10.4), efek thruster/ledakan, audio, UI (menu, win, pause), tombol touch + Control Safe Zone

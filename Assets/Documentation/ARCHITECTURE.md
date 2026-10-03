@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.3)
+# Project Rocket — Architecture & Code Guidelines (v0.4)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -35,7 +35,7 @@ Prinsip pendukung: sederhana, mudah dibaca, **tidak over-engineering** (game kec
 | Bahasa | C# |
 | Target | WebGL (PC dan mobile browser) |
 | Level terrain | Unity 2D **SpriteShape** (package `com.unity.2d.spriteshape`) |
-| Input | Unity **Input System** package, dibungkus abstraksi `IMovementInputSource` **[DECIDED]**. Keyboard: Panah Kiri/Kanan dan `A`/`D` aktif bersamaan (satu `InputAction` per tombol logis dengan dua binding) |
+| Input | Unity **Input System** package, dibungkus abstraksi `IRocketInputSource` **[DECIDED]**. Tiga aksi (`Thrust`, `TurnLeft`, `TurnRight`) didefinisikan di satu `InputActionAsset`, tiap aksi punya beberapa binding aktif bersamaan (Thrust: `W`/Panah Atas/Spasi; TurnLeft: `A`/Panah Kiri; TurnRight: `D`/Panah Kanan). Struktur ini harus mendukung **rebinding** (UI Settings Post-MVP); override disimpan lewat `SaveService` |
 | Fisika | Physics 2D (`Rigidbody2D`), logika fisika di `FixedUpdate` |
 | Tidak dipakai | DI container, Addressables, ECS/DOTS, singleton global |
 
@@ -133,9 +133,8 @@ Box (prefab)
 
 ```
 Rocket (prefab)
- ├─ [root]        Rigidbody2D, body Collider2D, RocketMotor, RocketBodyActivator
- ├─ ThrusterLeft  (Transform: titik gaya)
- ├─ ThrusterRight (Transform: titik gaya)
+ ├─ [root]        Rigidbody2D, body Collider2D, RocketThrustMotor, RocketTurnMotor, RocketBodyActivator
+ ├─ Thruster      (Transform: posisi nyala api; hanya untuk visual/VFX)
  ├─ Tip           Collider2D (layer Tip), TipDetector
  ├─ GrabPoint     Grabber, BoxAttachment
  └─ Visual        RocketVisual, ThrusterEffects, audio thruster
@@ -169,19 +168,19 @@ Penamaan dan aturan event: lihat 13.4.
 
 | Event | Payload | Dikirim oleh | Didengar oleh |
 |---|---|---|---|
-| `OnMovementInputChanged` | `MovementInput` (kiri, kanan) | `InputReader` | `RocketMotor`, `GameStateManager`, `ThrusterEffects` |
+| `OnControlInputChanged` | `RocketControlInput` (thrust, belok kiri, belok kanan) | `InputReader` | `RocketThrustMotor`, `RocketTurnMotor`, `GameStateManager`, `ThrusterEffects` |
 | `OnTipCrashed` | tidak ada | `TipDetector` | `GameStateManager` |
 | `OnLandingZoneReached` | tidak ada | `LandingZone` | `GameStateManager` |
 | `OnRocketDestroyed` | tidak ada | `GameStateManager` | `ExplosionEffect`, audio, UI |
 | `OnLevelCompleted` | tidak ada | `GameStateManager` | `WinScreenUI`, `SaveService` |
-| `OnGameStateChanged` | `GameState` | `GameStateManager` | `RocketBodyActivator`, `RocketMotor`, UI |
+| `OnGameStateChanged` | `GameState` | `GameStateManager` | `RocketBodyActivator`, `RocketThrustMotor`, `RocketTurnMotor`, UI |
 | `OnLevelLoaded` | `LevelData` | `LevelLoader` | `GameStateManager`, HUD |
 | `OnRestartRequested` | tidak ada | `GameStateManager` (setelah jeda lose), tombol Retry | `LevelLoader` |
 | `OnNextLevelRequested` | tidak ada | tombol Next | `LevelLoader` |
 
 Catatan:
 - `OnTipCrashed` dan `OnLandingZoneReached` adalah **laporan mentah**. `OnRocketDestroyed` dan `OnLevelCompleted` adalah **hasil resmi** setelah diputuskan `OutcomeResolver` (lihat 8.2). Pemisahan ini yang membuat aturan "lose menang jika bersamaan" bisa diterapkan.
-- Tipe channel: `VoidEventChannel`, `MovementInputEventChannel`, `GameStateEventChannel`, `LevelDataEventChannel`. Tambah tipe baru hanya jika ada payload baru.
+- Tipe channel: `VoidEventChannel`, `RocketControlInputEventChannel`, `GameStateEventChannel`, `LevelDataEventChannel`. Tambah tipe baru hanya jika ada payload baru.
 
 ---
 
@@ -270,7 +269,7 @@ Ready → Playing → Won
 
 - `GameStateMachine` (C# murni) memegang state dan aturan transisi yang valid.
 - `GameStateManager` (MonoBehaviour di App) menghosting mesin itu, mendengarkan event, dan me-raise `OnGameStateChanged`.
-- **Ready:** roket diam di Start Pad (physics dibekukan oleh `RocketBodyActivator`). Input pertama (tombol mana pun ditekan) memindah ke `Playing`, dan input itu langsung dipakai `RocketMotor`.
+- **Ready:** roket diam di Start Pad (physics dibekukan oleh `RocketBodyActivator`). Input pertama (tombol mana pun ditekan) memindah ke `Playing`, dan input itu langsung dipakai `RocketThrustMotor` dan `RocketTurnMotor`.
 
 ### 8.2 OutcomeResolver (Prioritas Win/Lose)
 
@@ -291,7 +290,9 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 
 | Kelas | Tugas tunggal |
 |---|---|
-| `RocketConfig` | Menyimpan parameter tuning roket (thrust, drag, offset, `invertThrusterMapping`, `maxAngularVelocity`) |
+| `RocketConfig` | Menyimpan parameter tuning roket (`thrustForce`, `turnSpeedDegreesPerSecond`, `turnAcceleration`, `linearDrag`, `gravityScale`, massa Box, parameter joint) |
+| `GameState` | Enum state game. **Di Data** karena menjadi payload `GameStateEventChannel` |
+| `RocketControlInput` | Struct tiga nilai (`IsThrusting`, `IsTurningLeft`, `IsTurningRight`). **Di Data** karena menjadi payload event channel |
 | `LevelData` | Menyimpan metadata satu level dan referensi prefab-nya |
 | `LevelCatalog` | Menyimpan daftar `LevelData` berurutan |
 | `BoxColorDefinition` | Mewakili satu warna Box/Pad (nama, warna, simbol). **Asset, bukan enum**, supaya warna baru cukup menambah asset |
@@ -301,17 +302,16 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 
 | Kelas | Tugas tunggal |
 |---|---|
-| `GameState` | Enum state game |
 | `GameStateMachine` | Mengelola state saat ini dan transisi yang valid |
 | `OutcomeResolver` | Memutuskan hasil win/lose dari laporan dalam satu frame |
 | `LevelProgression` | Menghitung level berikutnya dan membatasi indeks |
-| `MovementInput` | Struct dua nilai (kiri, kanan) |
 
 ### 9.3 Gameplay
 
 | Kelas | Tugas tunggal |
 |---|---|
-| `RocketMotor` | Menerapkan gaya thruster ke `Rigidbody2D` berdasarkan input |
+| `RocketThrustMotor` | Menerapkan gaya dorong ke arah hadap roket saat Thrust ditekan |
+| `RocketTurnMotor` | Memutar roket ke kiri/kanan menuju kecepatan sudut target saat Belok ditekan |
 | `RocketBodyActivator` | Membekukan/mengaktifkan physics roket sesuai state game |
 | `TipDetector` | Mendeteksi Tip menyentuh benda solid dan melaporkannya |
 | `Grabber` | Memutuskan kapan Box diambil/dilepas (kontak dengan Box dan pad) |
@@ -329,11 +329,11 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | Kelas | Tugas tunggal |
 |---|---|
 | `RocketVisual` | Mengatur sprite/animasi roket |
-| `ThrusterEffects` | Menyalakan partikel thruster sesuai input |
+| `ThrusterEffects` | Menyalakan partikel/api thruster saat Thrust ditekan |
 | `ExplosionEffect` | Memainkan efek hancur saat `OnRocketDestroyed` |
 | `BoxVisual`, `DoorVisual`, `SwitchPadVisual` | Tampilan dan efek lokal masing-masing entitas |
 | `AudioPlayer` | Memutar SFX/musik berdasarkan event |
-| `TouchButtonsUI` | Menampilkan dua tombol touch dan mengirim input ke `InputReader` |
+| `TouchButtonsUI` | Menampilkan tiga tombol touch (Thrust di kiri-bawah; Belok Kiri dan Belok Kanan di kanan-bawah) dan mengirim input ke `InputReader` |
 | `WinScreenUI`, `PauseMenuUI`, `LevelSelectUI` | Satu layar per kelas |
 
 ### 9.5 App
@@ -343,8 +343,9 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `GameBootstrap` | Composition root: membuat dan menyambungkan sistem saat start |
 | `GameStateManager` | Menghosting `GameStateMachine` dan `OutcomeResolver`, mendengarkan event |
 | `LevelLoader` | Memuat, menghapus, dan memuat ulang prefab level, serta men-spawn roket |
-| `InputReader` | Menggabungkan sumber input dan me-raise `OnMovementInputChanged` |
-| `KeyboardInputSource` / `TouchInputSource` | Membaca input dari satu jenis perangkat (implementasi `IMovementInputSource`). Keyboard: **Panah Kiri/`A`** = kiri, **Panah Kanan/`D`** = kanan; kedua skema aktif bersamaan |
+| `InputReader` | Menggabungkan sumber input dan me-raise `OnControlInputChanged` |
+| `KeyboardInputSource` / `TouchInputSource` | Membaca input dari satu jenis perangkat (implementasi `IRocketInputSource`). Keyboard memakai binding default: Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan; semua binding aktif bersamaan |
+| `ControlRebindingService` | **[Post-MVP]** Menjalankan rebinding tombol dan menyimpan override lewat `SaveService` |
 | `SaveService` | Menyimpan dan membaca progress level |
 
 ---
@@ -415,9 +416,9 @@ Semua kode (oleh developer maupun agent) harus mengikuti aturan ini.
 
 | Elemen | Gaya | Contoh |
 |---|---|---|
-| Class, struct, enum, interface | **PascalCase** (interface diawali `I`) | `RocketMotor`, `GameState`, `IMovementInputSource` |
-| Method, property, event | **PascalCase** | `ApplyThrusterForce()`, `OnRocketDestroyed` |
-| Field (private), parameter, variabel lokal | **camelCase**, **tanpa** awalan `_` | `thrustForce`, `leftPressed` |
+| Class, struct, enum, interface | **PascalCase** (interface diawali `I`) | `RocketThrustMotor`, `GameState`, `IRocketInputSource` |
+| Method, property, event | **PascalCase** | `ApplyThrust()`, `OnRocketDestroyed` |
+| Field (private), parameter, variabel lokal | **camelCase**, **tanpa** awalan `_` | `thrustForce`, `isThrusting` |
 | Konstanta | PascalCase | `DefaultRestartDelaySeconds` |
 | Enum value | PascalCase | `GameState.Playing` |
 
@@ -442,7 +443,7 @@ Transform p;
 float regrabCooldownSeconds;
 bool isCarryingBox;
 int currentLevelIndex;
-Transform leftThrusterPoint;
+Transform thrusterEffectPoint;
 ```
 
 ### 13.4 Nama Event yang Jelas
@@ -468,7 +469,7 @@ public event Action OnSwitchPadActivated;
 ### 13.5 Fungsi: Single Responsibility
 
 - Satu fungsi mengerjakan **satu tugas**. Jika deskripsinya membutuhkan kata "dan", pecah.
-- Nama fungsi diawali **kata kerja** yang menjelaskan tugasnya: `ApplyThrusterForce`, `AttachBox`, `ResolveOutcome`.
+- Nama fungsi diawali **kata kerja** yang menjelaskan tugasnya: `ApplyThrust`, `AttachBox`, `ResolveOutcome`.
 - Fungsi pendek (panduan: sekitar **20 baris**, bukan batas keras). Jika makin panjang, cari bagian yang bisa diberi nama sendiri.
 - Fungsi yang **memutuskan** dipisah dari fungsi yang **melakukan**.
 - `Update`/`FixedUpdate`/`OnCollisionEnter2D` hanya **mendelegasikan** ke fungsi bernama; jangan menaruh logika panjang di dalamnya.
@@ -509,7 +510,8 @@ private void OnCollisionEnter2D(Collision2D collision)
 public class RocketController : MonoBehaviour { /* ... */ }
 
 // Baik: dipecah per tugas
-//   RocketMotor        → gaya thruster
+//   RocketThrustMotor  → gaya dorong
+//   RocketTurnMotor    → belok
 //   RocketBodyActivator→ bekukan/aktifkan physics
 //   TipDetector        → deteksi crash
 //   ExplosionEffect    → efek hancur (Presentation)
@@ -521,14 +523,19 @@ public class RocketController : MonoBehaviour { /* ... */ }
 
 ```csharp
 /// <summary>
-/// Menghitung titik thruster yang menyala untuk satu tombol, memperhitungkan pemetaan terbalik.
+/// Menghitung kecepatan sudut target dari state input belok.
+/// Belok kiri (berlawanan arah jarum jam) bernilai positif, belok kanan bernilai negatif.
 /// </summary>
-/// <param name="isLeftButton">True jika tombol kiri yang ditekan.</param>
-/// <returns>Transform titik gaya thruster yang harus menyala.</returns>
-private Transform ResolveThrusterPoint(bool isLeftButton)
+/// <param name="input">State kontrol terbaru dari pemain.</param>
+/// <returns>Kecepatan sudut target (derajat per detik); nol jika tidak berbelok atau kedua tombol ditekan.</returns>
+private float ResolveTargetAngularVelocity(RocketControlInput input)
 {
-    bool useLeftThruster = isLeftButton == config.InvertThrusterMapping;
-    return useLeftThruster ? leftThrusterPoint : rightThrusterPoint;
+    if (input.IsTurningLeft == input.IsTurningRight)
+    {
+        return 0f;
+    }
+
+    return input.IsTurningLeft ? config.TurnSpeedDegreesPerSecond : -config.TurnSpeedDegreesPerSecond;
 }
 ```
 
@@ -551,81 +558,54 @@ using UnityEngine;
 namespace ProjectRocket.Gameplay
 {
     /// <summary>
-    /// Menerapkan gaya dorong thruster kiri dan kanan ke Rigidbody2D roket.
+    /// Mendorong roket ke arah hadapnya saat tombol Thrust ditekan.
     /// </summary>
-    public class RocketMotor : MonoBehaviour
+    public class RocketThrustMotor : MonoBehaviour
     {
         [Header("References")]
 
         /// <summary>Rigidbody2D roket yang menerima gaya dorong.</summary>
         [SerializeField] private Rigidbody2D rocketBody;
 
-        /// <summary>Titik penerapan gaya thruster kiri (menentukan torsi).</summary>
-        [SerializeField] private Transform leftThrusterPoint;
-
-        /// <summary>Titik penerapan gaya thruster kanan (menentukan torsi).</summary>
-        [SerializeField] private Transform rightThrusterPoint;
-
-        /// <summary>Parameter tuning roket (besar gaya, pemetaan thruster).</summary>
+        /// <summary>Parameter tuning roket (besar gaya dorong, dll).</summary>
         [SerializeField] private RocketConfig config;
 
-        /// <summary>True jika tombol kiri sedang ditekan pada langkah fisika ini.</summary>
-        private bool isLeftPressed;
-
-        /// <summary>True jika tombol kanan sedang ditekan pada langkah fisika ini.</summary>
-        private bool isRightPressed;
+        /// <summary>True jika tombol Thrust sedang ditekan pada langkah fisika ini.</summary>
+        private bool isThrusting;
 
         /// <summary>
-        /// Menyimpan state input terbaru dari pemain untuk dipakai di langkah fisika berikutnya.
+        /// Menyimpan state kontrol terbaru dari pemain untuk dipakai di langkah fisika berikutnya.
         /// </summary>
-        /// <param name="input">State tombol kiri dan kanan.</param>
-        public void SetMovementInput(MovementInput input)
+        /// <param name="input">State kontrol terbaru (Thrust, Belok Kiri, Belok Kanan).</param>
+        public void SetControlInput(RocketControlInput input)
         {
-            isLeftPressed = input.Left;
-            isRightPressed = input.Right;
+            isThrusting = input.IsThrusting;
         }
 
         /// <summary>
-        /// Menerapkan gaya thruster pada setiap langkah fisika.
+        /// Menerapkan gaya dorong pada setiap langkah fisika jika Thrust ditekan.
         /// </summary>
         private void FixedUpdate()
         {
-            if (isLeftPressed)
+            if (isThrusting)
             {
-                ApplyThrusterForce(ResolveThrusterPoint(isLeftButton: true));
-            }
-
-            if (isRightPressed)
-            {
-                ApplyThrusterForce(ResolveThrusterPoint(isLeftButton: false));
+                ApplyThrust();
             }
         }
 
         /// <summary>
-        /// Menerapkan satu gaya dorong ke atas pada titik thruster yang diberikan.
+        /// Menerapkan gaya dorong searah sumbu atas roket di pusat massa.
         /// </summary>
-        /// <param name="thrusterPoint">Titik penerapan gaya.</param>
-        private void ApplyThrusterForce(Transform thrusterPoint)
+        private void ApplyThrust()
         {
             Vector2 thrustDirection = rocketBody.transform.up;
-            rocketBody.AddForceAtPosition(thrustDirection * config.ThrustForce, thrusterPoint.position);
-        }
-
-        /// <summary>
-        /// Menentukan titik thruster yang menyala untuk satu tombol, memperhitungkan pemetaan terbalik.
-        /// </summary>
-        /// <param name="isLeftButton">True jika tombol kiri yang ditekan.</param>
-        /// <returns>Titik gaya thruster yang harus menyala.</returns>
-        private Transform ResolveThrusterPoint(bool isLeftButton)
-        {
-            bool useLeftThruster = isLeftButton == config.InvertThrusterMapping;
-            return useLeftThruster ? leftThrusterPoint : rightThrusterPoint;
+            rocketBody.AddForce(thrustDirection * config.ThrustForce);
         }
     }
 }
 ```
 
-Catatan contoh: tombol Kanan menyalakan thruster kiri (PRD 4.1) saat `InvertThrusterMapping` bernilai `false`. Nilai default dan arah gaya akan dituning saat playtest.
+Catatan contoh: Thrust diterapkan sebagai gaya murni di pusat massa (`AddForce`) agar **tidak menimbulkan torsi**; rotasi sepenuhnya urusan `RocketTurnMotor`. Pada implementasi, komponen ini berlangganan ke event channel `OnControlInputChanged` dan memanggil `SetControlInput`. Nilai `ThrustForce` dituning saat playtest.
 
 ### 13.11 Checklist Sebelum Menyerahkan Kode
 
@@ -657,6 +637,7 @@ Catatan contoh: tombol Kanan menyalakan thruster kiri (PRD 4.1) saat `InvertThru
 | Penamaan: PascalCase untuk class/struct/enum/interface/method/property/event, camelCase untuk field/parameter/variabel lokal | **[DECIDED]** |
 | Identifier dalam bahasa Inggris, komentar dokumentasi dalam Bahasa Indonesia | **[DECIDED]** |
 | Input memakai Unity Input System package | **[DECIDED]** |
+| Perilaku kontrol: Thrust searah hadap roket, Belok independen via kecepatan sudut target (PRD 4.1) | [ASSUMPTION], dikonfirmasi lewat playtest |
 | Jenis joint untuk Box (`Hinge`/`Distance`/`Spring`) | Ditentukan saat implementasi `BoxAttachment`; tuning lewat `RocketConfig` |
 
 Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendekatan testing di Bagian 14) boleh diikuti, tetapi beri komentar di kode jika bergantung padanya.
@@ -671,3 +652,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.1.1 | 2026-10-03 | Perbaikan referensi silang ke Code Guidelines (Bagian 13) |
 | 0.2 | 2026-10-03 | Asumsi dikonfirmasi: PascalCase/camelCase C#, komentar Bahasa Indonesia dan identifier Inggris, Unity Input System. |
 | 0.3 | 2026-10-03 | Input PC: Panah dan A/D aktif bersamaan. Ditambah 5.3 Placeholder Art (shape sederhana di child Visual). |
+| 0.4 | 2026-10-03 | **Kontrol direvisi** ke Thrust + Belok Kiri + Belok Kanan: `RocketMotor` dipecah jadi `RocketThrustMotor` dan `RocketTurnMotor`; event `OnControlInputChanged`; `RocketControlInput`; `IRocketInputSource`; dukungan rebinding. **Perbaikan:** `GameState` dan `RocketControlInput` dipindah ke layer Data karena menjadi payload event channel (sebelumnya melanggar aturan dependensi). |

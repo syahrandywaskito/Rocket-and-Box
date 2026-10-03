@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.7)
+# Project Rocket — PRD / GDD / System Design (v0.8)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -27,18 +27,18 @@
 | Orientasi | **Landscape** **[DECIDED]** |
 | Dimensi | 2D side-view **[ASSUMPTION]** |
 | Platform target | **Web (Unity WebGL)**, jalan di PC dan mobile browser secara seamless **[DECIDED]** |
-| Input | Dua tombol (kiri/kanan) di semua platform **[DECIDED]** |
+| Input | **Tiga kontrol**: Thrust (naik), Belok Kiri, Belok Kanan, di semua platform **[DECIDED]** |
 | Art style | Pencil vector hand-drawn ala Doodle Jump, dibuat di Figma **[DECIDED]** |
 | Developer | Solo developer (game designer + programmer) |
 | Bahasa kode | C# |
 
-**One-liner:** Pemain mengendalikan roket dengan hanya dua tombol untuk menavigasi level, mengangkut box ke switch untuk membuka pintu, lalu mendarat di titik tujuan, tanpa ujung roket menabrak apa pun.
+**One-liner:** Pemain mengendalikan roket dengan tiga kontrol sederhana (thrust, belok kiri, belok kanan) untuk menavigasi level, mengangkut box ke switch untuk membuka pintu, lalu mendarat di titik tujuan, tanpa ujung roket menabrak apa pun.
 
 ---
 
 ## 2. Design Pillars [LOCKED]
 
-1. **Kontrol minimalis, kedalaman dari level design.** Hanya dua input. Kesulitan datang dari penempatan rintangan, momentum, dan puzzle box, bukan dari banyaknya tombol.
+1. **Kontrol sederhana dan mudah dikuasai.** Hanya tiga input (Thrust, Belok Kiri, Belok Kanan). Kontrol **tidak boleh menjadi sumber kesulitan**; tantangan datang dari penempatan rintangan, momentum, dan puzzle box.
 2. **Fisika yang terasa adil dan bisa dipelajari.** Kegagalan harus terasa seperti "salahku", bukan "gamenya curang".
 3. **Puzzle, bukan survival.** Tidak ada fuel, timer, atau tekanan waktu. Pemain boleh berpikir dan bereksperimen dengan tenang.
 4. **Restart instan.** Gagal itu sering terjadi; restart harus cepat agar frustrasi rendah.
@@ -57,18 +57,25 @@ Level dimulai: roket diam di Start Pad
    → Tip menyentuh apa pun yang solid → LOSE → restart instan (kembali ke Start Pad)
 ```
 
-### 3.2 Kontrol [LOCKED]
+### 3.2 Kontrol [LOCKED, direvisi v0.8]
 
-| Input | Efek |
-|---|---|
-| Tombol **Kanan** | Roket meluncur ke atas dan bergerak ke **kanan** |
-| Tombol **Kiri** | Roket meluncur ke atas dan bergerak ke **kiri** |
-| **Kiri + Kanan** bersamaan | Roket meluncur **lurus ke atas** |
-| Tidak ada tombol | Tidak ada thrust; roket dipengaruhi gravitasi dan momentum |
+> **Revisi:** pendekatan awal (setiap tombol = satu thruster, tanpa tombol naik terpisah) terbukti **terlalu sulit dikontrol** saat playtest. Kontrol diganti: **Thrust dipisah dari Belok**.
 
-Setiap tombol mewakili satu **thruster**. Menekan keduanya menyalakan kedua thruster.
+| Aksi | PC (default) | Mobile | Efek |
+|---|---|---|---|
+| **Thrust** (naik) | `W`, Panah Atas, atau Spasi | Tombol di pojok **kiri-bawah** | Mesin utama menyala dan mendorong roket ke arah **hadap roket** |
+| **Belok Kiri** | `A` atau Panah Kiri | Tombol kiri di pojok **kanan-bawah** | Roket berputar ke kiri (berlawanan arah jarum jam) |
+| **Belok Kanan** | `D` atau Panah Kanan | Tombol kanan di pojok **kanan-bawah** | Roket berputar ke kanan (searah jarum jam) |
+| Tidak ada input | | | Tidak ada thrust; gravitasi dan momentum bekerja |
 
-Mengambil dan melepas Box **sepenuhnya otomatis**; tidak ada tombol tambahan. Kontrol tetap hanya dua tombol (lihat 3.5).
+Aturan:
+- Semua binding untuk satu aksi aktif **bersamaan** (misalnya `W` dan Spasi sama-sama berarti Thrust).
+- Thrust dan Belok bisa ditekan **bersamaan** (roket berbelok sambil mendorong, lintasan melengkung).
+- Belok Kiri + Belok Kanan bersamaan saling meniadakan (roket tidak berputar) **[ASSUMPTION]**.
+- Tombol PC **dapat diubah pemain di Settings** (rebinding). Fitur UI-nya Post-MVP, tetapi arsitektur input harus mendukungnya sejak awal (ARCHITECTURE Bagian 2).
+- Layout mobile dan Control Safe Zone: lihat Bagian 9.
+
+Mengambil dan melepas Box **sepenuhnya otomatis**; tidak ada tombol tambahan untuk itu (lihat 3.5).
 
 ### 3.3 Win Condition [LOCKED]
 
@@ -145,14 +152,12 @@ Di bagian bawah roket ada **Grab Point** yang mengambil **Box** secara otomatis.
 
 ### 4.1 Pendekatan yang Direkomendasikan [ASSUMPTION]
 
-**Rigidbody2D (Dynamic)** dengan **dua thruster virtual** (kiri dan kanan) yang masing-masing memberi gaya pada titik offset di badan roket.
+**Rigidbody2D (Dynamic)** dengan dua tugas yang **terpisah**:
 
-- Satu thruster aktif → gaya angkat + torsi → roket naik sambil bergeser dan berotasi.
-- Dua thruster aktif → torsi saling meniadakan → roket naik lurus.
+- **Thrust:** gaya dorong sepanjang sumbu atas lokal roket (arah hadap), diterapkan sebagai gaya murni di pusat massa sehingga **tidak menimbulkan torsi**. Besarnya `thrustForce`.
+- **Belok:** memutar roket ke kiri/kanan, **terpisah dari Thrust**. Roket bisa berbelok kapan saja, termasuk tanpa Thrust (gaya lunar lander). Rotasi dikendalikan lewat **kecepatan sudut target** (`turnSpeedDegreesPerSecond`) yang dicapai dengan percepatan (`turnAcceleration`) dan melambat saat tombol dilepas. Pendekatan ini lebih mudah dikontrol daripada torsi murni. Alternatif jika terasa kurang "fisika": `AddTorque`.
 
-**Mapping tombol → thruster [DECIDED]:** Tombol **Kanan** menyalakan thruster di sisi **kiri** badan roket (roket miring dan bergerak ke kanan). Tombol **Kiri** menyalakan thruster sisi **kanan**. Harus **konfigurabel** (`invertThrusterMapping`) untuk dibalik saat playtest.
-
-Alternatif (hanya jika fisika terlalu sulit dikontrol di playtest): kontrol semi-kinematik dengan kecepatan horizontal diatur langsung.
+Hasilnya: arah gerak mengikuti arah hadap roket; roket yang miring lalu Thrust bergerak miring; momentum dan gravitasi tetap berlaku. Mendarat tegak menjadi **keterampilan pemain** (meluruskan roket dengan tombol Belok), bukan akibat fisika yang tidak terkontrol. Aturan win/lose tidak berubah.
 
 ### 4.2 Parameter yang Wajib Bisa Di-tuning
 
@@ -160,12 +165,11 @@ Semua parameter diekspos di Inspector (ScriptableObject atau serialized field), 
 
 | Parameter | Fungsi |
 |---|---|
-| `thrustForce` | Besar gaya dorong per thruster |
-| `thrusterOffsetX` | Jarak thruster dari pusat massa (mempengaruhi torsi) |
+| `thrustForce` | Besar gaya dorong utama |
+| `turnSpeedDegreesPerSecond` | Kecepatan putar maksimum saat Belok (derajat/detik) |
 | `gravityScale` | Skala gravitasi roket |
-| `linearDrag` / `angularDrag` | Redaman gerak dan rotasi |
-| `maxAngularVelocity` | Batas kecepatan rotasi |
-| `invertThrusterMapping` | Membalik mapping tombol → thruster |
+| `linearDrag` | Redaman gerak lurus |
+| `turnAcceleration` | Seberapa cepat kecepatan putar mencapai target saat Belok ditekan atau dilepas |
 | `boxMass` | Massa Box (mempengaruhi seberapa berat roket saat membawa Box) |
 | `grabJoint*` | Parameter joint penggantung Box (panjang/jarak, redaman ayunan) |
 
@@ -174,7 +178,8 @@ Semua parameter diekspos di Inspector (ScriptableObject atau serialized field), 
 ### 4.3 Prinsip Tuning
 
 - Roket terasa **berat tapi responsif**: ada momentum, tidak licin tak terkendali.
-- Rotasi dapat dikoreksi: pemain bisa meluruskan roket dengan thruster yang tepat.
+- **Kontrol harus mudah dikuasai.** Belok merespons cepat dan dapat diprediksi; kesulitan datang dari level, bukan dari kontrol.
+- Rotasi dapat dikoreksi kapan saja: pemain bisa meluruskan roket dengan tombol Belok.
 - **Roket harus tetap bisa naik saat membawa Box.** Thrust harus cukup mengangkat roket + Box dengan margin. Level tidak boleh mustahil karena massa Box.
 - Simpan preset (misal `RocketConfig.asset`) dan tuning lewat playtest.
 
@@ -188,8 +193,8 @@ Hanya gambaran sistem. Pembagian class dan pola kode ada di dokumen arsitektur t
 
 | Sistem | Tanggung Jawab |
 |---|---|
-| **Input System** | Membaca input kiri/kanan dari keyboard dan on-screen touch buttons, lalu mengubahnya jadi state abstrak (`leftPressed`, `rightPressed`). Wajib mendukung **multi-touch** (kedua tombol sekaligus). |
-| **Rocket Controller** | Menerapkan gaya thruster ke Rigidbody2D, mengatur VFX/SFX thruster |
+| **Input System** | Membaca tiga aksi (Thrust, Belok Kiri, Belok Kanan) dari keyboard dan on-screen touch buttons, lalu mengubahnya jadi state abstrak (`isThrusting`, `isTurningLeft`, `isTurningRight`). Semua binding sebuah aksi aktif bersamaan; mendukung rebinding. Wajib mendukung **multi-touch** (Thrust dan Belok sekaligus). |
+| **Rocket Controller** | Menerapkan Thrust dan Belok ke Rigidbody2D (dua tugas terpisah), mengatur VFX/SFX thruster |
 | **Tip Detector** | Collider terpisah di ujung atas roket; satu-satunya pemicu lose (saat menyentuh benda solid) |
 | **Grabber** | Mengelola Grab Point: menempelkan Box otomatis saat bersentuhan, membuat joint penggantung, dan melepas Box saat bertemu Box Pad yang cocok |
 | **Box** | Benda fisika berwarna/ber-ID yang bisa dibawa |
@@ -211,8 +216,8 @@ Ready → Playing → Won
                 ↘ Lost → (restart cepat) → Ready
 ```
 
-- **Ready [DECIDED, OQ-6]:** roket **selalu diam di Start Pad** (physics dibekukan/kinematik). State ini berlangsung sampai pemain menekan tombol pertama (kiri atau kanan).
-- Pada input pertama: state → `Playing`, physics roket aktif, dan thrust dari input itu langsung diterapkan (tidak ada input yang "hilang").
+- **Ready [DECIDED, OQ-6]:** roket **selalu diam di Start Pad** (physics dibekukan/kinematik). State ini berlangsung sampai pemain menekan **salah satu kontrol** (Thrust, Belok Kiri, atau Belok Kanan) **[ASSUMPTION: menekan Belok saja juga memulai]**.
+- Pada input pertama: state → `Playing`, physics roket aktif, dan input itu langsung diterapkan (tidak ada input yang "hilang").
 - Restart/retry mengembalikan **seluruh level** ke kondisi awal: roket di Start Pad, Box di posisi awal, Switch nonaktif, Pintu tertutup.
 - Transisi state hanya oleh **Game State Manager**; sistem lain hanya mengirim event.
 
@@ -229,8 +234,7 @@ Gunakan **layer/tag**, bukan pengecekan berdasarkan nama.
 
 ```
 Rocket (Rigidbody2D + body collider)
- ├── Thruster_Left   (titik gaya + VFX)
- ├── Thruster_Right  (titik gaya + VFX)
+ ├── Thruster        (posisi nyala api; hanya untuk VFX)
  ├── Tip             (Collider2D di ujung atas = detektor crash)
  └── GrabPoint       (titik di bagian bawah untuk Box)
 ```
@@ -288,10 +292,10 @@ Aturan penting:
 
 | Level | Tujuan Pembelajaran |
 |---|---|
-| 1 | Naik lurus dengan dua tombol, Landing Zone di atas |
-| 2 | Bergerak ke satu sisi |
-| 3 | Bergerak ke sisi lain dan menghindari rintangan |
-| 4 | Koreksi tilt, ruang sempit, Tip harus dijaga |
+| 1 | **Thrust dasar:** naik dan mengatur ketinggian, Landing Zone di atas |
+| 2 | **Belok:** arahkan roket ke satu sisi |
+| 3 | Belok ke sisi lain dan menghindari rintangan |
+| 4 | Kontrol belok presisi, ruang sempit, Tip harus dijaga |
 | 5 | **Pengenalan Box**: ambil Box, letakkan di Switch, Pintu terbuka, mendarat |
 | 6+ | Box di tempat sulit, rute lebih rumit, Tip-safe path |
 
@@ -329,18 +333,19 @@ Catatan teknis:
 
 ## 9. UI / UX dan Kontrol Lintas Platform
 
-**Prinsip:** satu skema kontrol yang sama di PC dan mobile, yaitu dua tombol kiri/kanan.
+**Prinsip:** satu skema kontrol yang sama di PC dan mobile: tiga aksi (Thrust, Belok Kiri, Belok Kanan).
 
 | Platform | Input |
 |---|---|
-| PC | **Panah Kiri/Kanan** dan **`A`/`D`**, **keduanya aktif bersamaan** **[DECIDED]**. Tombol kiri = Panah Kiri **atau** `A`; tombol kanan = Panah Kanan **atau** `D`. Kombinasi lintas skema (misalnya Panah Kiri + `D`) dihitung sebagai kiri + kanan = naik lurus. |
-| Mobile (landscape) | Dua tombol on-screen besar di sudut kiri-bawah dan kanan-bawah layar, dijangkau ibu jari **[ASSUMPTION]** |
+| PC | Thrust: `W` / Panah Atas / Spasi. Belok Kiri: `A` / Panah Kiri. Belok Kanan: `D` / Panah Kanan. Semua binding aktif bersamaan. Dapat diubah di Settings (Post-MVP) **[DECIDED]** |
+| Mobile (landscape) | **Thrust** di pojok **kiri-bawah**; **Belok Kiri** dan **Belok Kanan** di pojok **kanan-bawah**, dijangkau ibu jari **[DECIDED]** |
 
 Catatan wajib:
-- **Multi-touch harus berfungsi**: menekan kedua tombol bersamaan = naik lurus.
+- **Multi-touch harus berfungsi**: Thrust (satu jempol) dan Belok (jempol lain) harus bisa ditekan bersamaan.
 - Tombol touch cukup besar, tidak tertutup jari, dan tidak memicu zoom/scroll browser.
 - Input pertama (tombol mana pun) memulai level dari state `Ready`.
-- Satu input abstrak (`leftPressed`, `rightPressed`) untuk semua platform, agar `RocketController` tidak peduli sumber input.
+- Satu input abstrak (`isThrusting`, `isTurningLeft`, `isTurningRight`) untuk semua platform, agar kontrol roket tidak peduli sumber input.
+- **Rebinding (Post-MVP):** pemain bisa mengubah tombol PC di Settings; pengaturan disimpan di penyimpanan browser. Default dapat dikembalikan.
 
 ### 9.1 Control Safe Zone (Tombol Touch di Mobile) [DECIDED: pendekatan]
 
@@ -348,10 +353,10 @@ Masalah: di mobile, ibu jari dan tombol on-screen bisa menutupi bagian level. Pe
 
 Aturan:
 - Tombol hanya tampil di **perangkat touch**; di PC tidak tampil. Tombol muncul saat ada input touch pertama **[ASSUMPTION]**, agar laptop touchscreen tetap benar.
-- Tombol di sudut **kiri-bawah** dan **kanan-bawah**, dihitung dari **safe area** layar (`Screen.safeArea`) agar tidak tertutup notch/gesture bar.
+- Tombol di pojok **kiri-bawah** (Thrust) dan **kanan-bawah** (Belok Kiri + Belok Kanan), dihitung dari **safe area** layar (`Screen.safeArea`) agar tidak tertutup notch/gesture bar.
 - Tombol **semi-transparan** (nilai awal sekitar 30–50% opacity) dengan indikator jelas saat ditekan, sehingga gameplay di belakangnya tetap terlihat.
-- **Control Safe Zone** = area di sekitar kedua tombol. Level designer **tidak boleh** menaruh elemen interaktif penting di sana: Box, Home Pad, Switch Pad, Pintu, Landing Zone, Start Pad. Terrain dan Level Boundary boleh.
-- Nilai awal zona (untuk dituning lewat playtest di perangkat nyata): sekitar **20% lebar x 35% tinggi** layar per sudut. Ukuran dan opacity tombol harus berupa parameter, bukan hardcode.
+- **Control Safe Zone** = area di sekitar ketiga tombol. Level designer **tidak boleh** menaruh elemen interaktif penting di sana: Box, Home Pad, Switch Pad, Pintu, Landing Zone, Start Pad. Terrain dan Level Boundary boleh.
+- Nilai awal zona (untuk dituning lewat playtest di perangkat nyata): sekitar **20% lebar x 35% tinggi** untuk pojok kiri-bawah (satu tombol) dan sekitar **30% lebar x 35% tinggi** untuk pojok kanan-bawah (dua tombol). Ukuran dan opacity tombol harus berupa parameter, bukan hardcode.
 - Di editor, sediakan **gizmo/overlay zona aman** di Scene view agar level designer bisa melihatnya saat membuat level.
 
 ### 9.2 Layar dan Prinsip UX
@@ -380,7 +385,7 @@ Aturan:
 
 ### 10.2 Feel / Juice
 
-- Partikel thruster saat tombol ditekan
+- Partikel/api thruster saat tombol Thrust ditekan
 - Efek hancur (coretan/ledakan doodle) dan screen shake ringan saat crash
 - Efek kecil saat Box menempel, Switch aktif, Pintu terbuka
 - Efek win
@@ -396,7 +401,7 @@ Untuk sementara, **semua visual memakai placeholder berupa shape sederhana** ber
 
 | Entitas | Placeholder |
 |---|---|
-| Roket | Badan persegi panjang + hidung segitiga di atas (hidung = **Tip**, diberi warna menonjol, misalnya merah) + dua persegi kecil di kiri/kanan bawah sebagai thruster (menyala saat tombol ditekan) |
+| Roket | Badan persegi panjang + hidung segitiga di atas (hidung = **Tip**, diberi warna menonjol, misalnya merah) + satu persegi/segitiga kecil di bawah sebagai nyala thruster (muncul saat Thrust ditekan) |
 | Platform / terrain | SpriteShape dengan fill polos abu gelap |
 | Level Boundary | Warna lebih gelap dari platform |
 | Start Pad | Persegi panjang pipih berwarna netral |
@@ -433,7 +438,7 @@ Aturan:
 
 ### 12.1 MVP
 
-- [ ] Kontrol roket dua tombol sesuai 3.2 (keyboard + touch)
+- [ ] Kontrol roket tiga input (Thrust, Belok Kiri, Belok Kanan) sesuai 3.2 (keyboard + touch)
 - [ ] Fisika roket dengan parameter yang bisa di-tuning
 - [ ] State `Ready`: roket diam di Start Pad sampai input pertama
 - [ ] Lose: Tip menyentuh benda solid (platform, batas level, pintu, Landing Zone, Box)
@@ -455,6 +460,7 @@ Aturan:
 - Bintang/skor berdasarkan jumlah percobaan
 - Polish art (pencil style penuh) dan audio
 - Level lebih banyak
+- Rebinding tombol PC lewat Settings
 
 ### 12.3 Out of Scope
 
@@ -462,7 +468,7 @@ Aturan:
 - Multiplayer
 - Monetisasi / iklan
 - Cerita/narasi panjang
-- Kontrol selain dua tombol utama untuk pergerakan
+- Kontrol selain tiga input utama (Thrust, Belok Kiri, Belok Kanan)
 
 ---
 
@@ -504,11 +510,11 @@ Assets/
 |---|---|
 | OQ-1 | Win = bagian roket selain Tip menyentuh Landing Zone; landing tegak dipaksa oleh aturan Tip. |
 | OQ-2 | Lose = hanya Tip menyentuh benda solid apa pun. Pemain bebas menggerakkan roket. |
-| OQ-3 | Tombol Kanan = thruster sisi kiri; konfigurabel (`invertThrusterMapping`). |
+| OQ-3 | *Digantikan v0.8:* mapping thruster per tombol tidak dipakai lagi (lihat OQ-16 dan 3.2). |
 | OQ-4 | Batas level berbahaya bagi Tip. Level tertutup; tidak ada Kill Plane. |
 | OQ-5 | Tidak ada fuel atau batas thrust. |
 | OQ-6 | Roket diam di Start Pad sampai input pertama. |
-| OQ-7 | Web (WebGL), PC dan mobile seamless, dua tombol. |
+| OQ-7 | Web (WebGL), PC dan mobile seamless, kontrol sederhana. |
 | OQ-8 | Art style pencil vector ala Doodle Jump (Figma). |
 | OQ-9 | Box diambil otomatis; lepas otomatis hanya saat menyentuh Box Pad **berwarna sama**; jika tidak, tetap tergantung sampai dikembalikan ke Home Pad. |
 | OQ-10 | Pintu terbuka hanya selama Box berada di Switch Pad. |
@@ -517,6 +523,7 @@ Assets/
 | OQ-13 | Unity **6000.6.0f1**, **URP 2D**. |
 | OQ-14 | Box yang lepas di pad **bisa diambil lagi**; Home Pad **terpisah** dari Switch Pad. |
 | OQ-15 | Kamera **statis**, satu level per layar, untuk MVP. Masalah tombol touch diselesaikan lewat Control Safe Zone (9.1), bukan kamera follow. |
+| OQ-16 | Kontrol diganti menjadi **tiga input**: Thrust (`W`/Panah Atas/Spasi), Belok Kiri (`A`/Panah Kiri), Belok Kanan (`D`/Panah Kanan); tombol PC dapat di-rebind di Settings (Post-MVP). Mobile: Thrust kiri-bawah, Belok kiri/kanan di kanan-bawah. Alasan: pendekatan dua tombol terlalu sulit dikontrol. |
 
 ### Masih terbuka
 
@@ -527,6 +534,7 @@ Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas 
 | Kamera Follow | Hanya jika level kelak lebih besar dari satu layar; struktur `LevelData` sudah menyisakan ruang (7.3) |
 | Jumlah Box/Switch/Pintu per level | Post-MVP; desain data harus mendukung banyak warna |
 | Nilai tuning (thrust, joint, safe zone, opacity) | Ditentukan lewat playtest, termasuk di perangkat mobile nyata |
+| Perilaku detail kontrol (4.1) | Asumsi: thrust searah hadap roket; belok bisa tanpa thrust; rotasi lewat kecepatan sudut target; menekan Belok saja memulai level. Dikonfirmasi lewat playtest; semua nilai di `RocketConfig` |
 
 ---
 
@@ -534,7 +542,9 @@ Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas 
 
 | Istilah | Arti |
 |---|---|
-| Thruster | Sumber gaya dorong roket (kiri/kanan) |
+| Thruster | Mesin dorong utama roket; menyala saat Thrust ditekan |
+| Thrust | Aksi mendorong roket ke arah hadapnya |
+| Belok (Turn) | Aksi memutar roket ke kiri atau kanan, terpisah dari Thrust |
 | Tip | Ujung atas roket; collider detektor crash |
 | Grab Point | Titik di bagian bawah roket untuk membawa Box |
 | Box | Benda berwarna yang dibawa roket untuk mengaktifkan Switch Pad |
@@ -563,3 +573,4 @@ Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas 
 | 0.5 | 2026-10-03 | OQ-9 s/d OQ-13 diputuskan (grab otomatis + pencocokan warna, pintu hanya saat Box di pad, Box berayun, landscape, Unity 6000.6.0f1 + URP 2D). Ditambah Box Pad/Home Pad/Switch Pad, alur level authoring SpriteShape (7.4). OQ baru: OQ-14, OQ-15. |
 | 0.6 | 2026-10-03 | OQ-14 dan OQ-15 diputuskan: Box bisa diambil lagi (dengan aturan anti re-grab instan), Home Pad terpisah, kamera statis untuk MVP. Ditambah Control Safe Zone untuk tombol touch (9.1). Tidak ada Open Question kritis tersisa. |
 | 0.7 | 2026-10-03 | Input PC: Panah dan A/D aktif bersamaan. Ditambah 10.4: placeholder art berupa shape sederhana. |
+| 0.8 | 2026-10-03 | **Kontrol direvisi:** dari dua tombol (tiap tombol = satu thruster) menjadi tiga input terpisah: Thrust, Belok Kiri, Belok Kanan, karena skema lama terlalu sulit dikontrol. Rebinding PC di Settings (Post-MVP). Layout mobile: Thrust kiri-bawah, Belok kanan-bawah. Fisika (4.1), parameter (4.2), Safe Zone (9.1), level 1-4, placeholder roket disesuaikan. |

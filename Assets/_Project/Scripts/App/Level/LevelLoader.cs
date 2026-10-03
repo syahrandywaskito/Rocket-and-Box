@@ -1,0 +1,217 @@
+using ProjectRocket.Core;
+using ProjectRocket.Data;
+using ProjectRocket.Gameplay;
+using UnityEngine;
+
+namespace ProjectRocket.App
+{
+    /// <summary>
+    /// Mengelola pemuatan, pembersihan, dan instansiasi ulang prefab level dan roket secara aman.
+    /// </summary>
+    public class LevelLoader : MonoBehaviour
+    {
+        [Header("Data Catalogs")]
+
+        /// <summary>Katalog berisi seluruh daftar level game.</summary>
+        [SerializeField] private LevelCatalog levelCatalog;
+
+        [Header("Scene References")]
+
+        /// <summary>Transform wadah penampung objek instansiasi prefab level.</summary>
+        [SerializeField] private Transform levelContainer;
+
+        /// <summary>Prefab roket yang akan disalin dan dilahirkan di StartPad.</summary>
+        [SerializeField] private GameObject rocketPrefab;
+
+        [Header("Event Channels")]
+
+        /// <summary>Event channel penyiar bahwa level baru telah berhasil dimuat.</summary>
+        [SerializeField] private LevelDataEventChannel onLevelLoadedChannel;
+
+        /// <summary>Event channel pendengar permintaan restart level yang sama.</summary>
+        [SerializeField] private VoidEventChannel onRestartRequestedChannel;
+
+        /// <summary>Event channel pendengar permintaan pindah ke level berikutnya.</summary>
+        [SerializeField] private VoidEventChannel onNextLevelRequestedChannel;
+
+        /// <summary>Event channel pendengar keberhasilan penyelesaian level.</summary>
+        [SerializeField] private VoidEventChannel onLevelCompletedChannel;
+
+        [Header("Configuration")]
+
+        /// <summary>Indeks level awal yang dimuat saat game pertama kali dijalankan (0-indexed).</summary>
+        [SerializeField] private int initialLevelIndex = 0;
+
+        /// <summary>Indeks level aktif saat ini (0-indexed).</summary>
+        private int currentLevelIndex;
+
+        /// <summary>Instansiasi GameObject level yang sedang aktif di scene.</summary>
+        private GameObject currentLevelInstance;
+
+        /// <summary>Instansiasi GameObject roket yang sedang aktif di scene.</summary>
+        private GameObject currentRocketInstance;
+
+        /// <summary>
+        /// Mendaftarkan listener event channel saat komponen aktif.
+        /// </summary>
+        private void OnEnable()
+        {
+            if (onRestartRequestedChannel != null)
+            {
+                onRestartRequestedChannel.OnEventRaised += HandleRestartRequested;
+            }
+
+            if (onNextLevelRequestedChannel != null)
+            {
+                onNextLevelRequestedChannel.OnEventRaised += HandleNextLevelRequested;
+            }
+
+            if (onLevelCompletedChannel != null)
+            {
+                onLevelCompletedChannel.OnEventRaised += HandleLevelCompleted;
+            }
+        }
+
+        /// <summary>
+        /// Melepaskan listener event channel saat komponen nonaktif.
+        /// </summary>
+        private void OnDisable()
+        {
+            if (onRestartRequestedChannel != null)
+            {
+                onRestartRequestedChannel.OnEventRaised -= HandleRestartRequested;
+            }
+
+            if (onNextLevelRequestedChannel != null)
+            {
+                onNextLevelRequestedChannel.OnEventRaised -= HandleNextLevelRequested;
+            }
+
+            if (onLevelCompletedChannel != null)
+            {
+                onLevelCompletedChannel.OnEventRaised -= HandleLevelCompleted;
+            }
+        }
+
+        /// <summary>
+        /// Memuat level awal saat permainan pertama kali dimulai.
+        /// </summary>
+        private void Start()
+        {
+            currentLevelIndex = initialLevelIndex;
+            LoadLevel(currentLevelIndex);
+        }
+
+        /// <summary>
+        /// Menangani permintaan muat ulang untuk mengulang level saat ini.
+        /// </summary>
+        private void HandleRestartRequested()
+        {
+            LoadLevel(currentLevelIndex);
+        }
+
+        /// <summary>
+        /// Menangani permintaan perpindahan ke level berikutnya.
+        /// </summary>
+        private void HandleNextLevelRequested()
+        {
+            AdvanceToNextLevel();
+        }
+
+        /// <summary>
+        /// Menangani penyelesaian level untuk secara otomatis melangkah ke level berikutnya.
+        /// </summary>
+        private void HandleLevelCompleted()
+        {
+            AdvanceToNextLevel();
+        }
+
+        /// <summary>
+        /// Menghitung indeks level berikutnya menggunakan aturan Core LevelProgression dan memuatnya.
+        /// </summary>
+        private void AdvanceToNextLevel()
+        {
+            int totalLevels = levelCatalog != null ? levelCatalog.TotalLevels : 0;
+            currentLevelIndex = LevelProgression.GetNextLevelIndex(currentLevelIndex, totalLevels);
+            LoadLevel(currentLevelIndex);
+        }
+
+        /// <summary>
+        /// Menjalankan prosedur pemuatan level: menonaktifkan level lama, instansiasi level & roket, dan siarkan event.
+        /// </summary>
+        /// <param name="levelIndex">Indeks level yang akan dimuat.</param>
+        public void LoadLevel(int levelIndex)
+        {
+            if (levelCatalog == null)
+            {
+                return;
+            }
+
+            LevelData levelData = levelCatalog.GetLevelData(levelIndex);
+            if (levelData == null || levelData.LevelPrefab == null)
+            {
+                return;
+            }
+
+            CleanupCurrentInstances();
+            SpawnLevelAndRocket(levelData);
+            BroadcastLevelLoaded(levelData);
+        }
+
+        /// <summary>
+        /// Mematikan dan menghancurkan instansiasi level dan roket lama untuk mencegah pemicu tabrakan ganda.
+        /// </summary>
+        private void CleanupCurrentInstances()
+        {
+            if (currentLevelInstance != null)
+            {
+                currentLevelInstance.SetActive(false);
+                Destroy(currentLevelInstance);
+                currentLevelInstance = null;
+            }
+
+            if (currentRocketInstance != null)
+            {
+                currentRocketInstance.SetActive(false);
+                Destroy(currentRocketInstance);
+                currentRocketInstance = null;
+            }
+        }
+
+        /// <summary>
+        /// Membuat instansiasi baru prefab level dan meletakkan roket tepat di titik StartPad level.
+        /// </summary>
+        /// <param name="levelData">Data level yang sedang dimuat.</param>
+        private void SpawnLevelAndRocket(LevelData levelData)
+        {
+            currentLevelInstance = Instantiate(levelData.LevelPrefab, levelContainer);
+
+            LevelRoot levelRoot = currentLevelInstance.GetComponent<LevelRoot>();
+            Vector3 spawnPosition = Vector3.zero;
+            Quaternion spawnRotation = Quaternion.identity;
+
+            if (levelRoot != null && levelRoot.StartPad != null)
+            {
+                spawnPosition = levelRoot.StartPad.GetSpawnPosition();
+                spawnRotation = levelRoot.StartPad.GetSpawnRotation();
+            }
+
+            if (rocketPrefab != null)
+            {
+                currentRocketInstance = Instantiate(rocketPrefab, spawnPosition, spawnRotation);
+            }
+        }
+
+        /// <summary>
+        /// Menyiarkan sinyal event bahwa level telah siap dimainkan ke event channel.
+        /// </summary>
+        /// <param name="levelData">Data level yang berhasil dimuat.</param>
+        private void BroadcastLevelLoaded(LevelData levelData)
+        {
+            if (onLevelLoadedChannel != null)
+            {
+                onLevelLoadedChannel.RaiseEvent(levelData);
+            }
+        }
+    }
+}

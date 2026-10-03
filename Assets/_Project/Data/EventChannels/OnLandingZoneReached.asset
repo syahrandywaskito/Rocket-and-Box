@@ -10,5 +10,5 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2f873a8ae61a9d13ca13c39611153a02, type: 3}
-  m_Name: VoidEventChannel
+  m_Name: OnLandingZoneReached
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.VoidEventChannel
