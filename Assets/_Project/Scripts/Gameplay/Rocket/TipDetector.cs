@@ -13,6 +13,11 @@ namespace ProjectRocket.Gameplay
         /// <summary>Event channel untuk menyiarkan laporan benturan Tip ke sistem pemutus hasil.</summary>
         [SerializeField] private VoidEventChannel onTipCrashedChannel;
 
+        [Header("References")]
+
+        /// <summary>Collider spesifik ujung Tip roket. Jika diisi, tabrakan pada collider lain akan diabaikan.</summary>
+        [SerializeField] private Collider2D tipCollider;
+
         [Header("Hazard Detection")]
 
         /// <summary>LayerMask lapisan objek berbahaya yang dapat menghancurkan Tip saat bersentuhan.</summary>
@@ -22,11 +27,37 @@ namespace ProjectRocket.Gameplay
         private bool hasReportedCrash;
 
         /// <summary>
+        /// Menginisialisasi komponen dan mencari dependensi tipCollider otomatis jika belum diisi.
+        /// </summary>
+        private void Awake()
+        {
+            if (tipCollider == null)
+            {
+                Transform tipChild = transform.Find("Tip");
+                if (tipChild != null)
+                {
+                    tipCollider = tipChild.GetComponent<Collider2D>();
+                }
+                else
+                {
+                    tipCollider = GetComponent<Collider2D>();
+                }
+            }
+        }
+
+        /// <summary>
         /// Menangkap kejadian tabrakan fisik solid dengan objek lain.
         /// </summary>
         /// <param name="collision">Data kontak tabrakan 2D.</param>
         private void OnCollisionEnter2D(Collision2D collision)
         {
+            // Di Unity 2D, collision.otherCollider adalah collider roket kita yang menyentuh rintangan.
+            // Jika yang menabrak bukan tipCollider (misal kapsul badan roket), abaikan tabrakan ini.
+            if (tipCollider != null && collision.otherCollider != null && collision.otherCollider != tipCollider)
+            {
+                return;
+            }
+
             EvaluateContact(collision.gameObject.layer);
         }
 
@@ -36,7 +67,18 @@ namespace ProjectRocket.Gameplay
         /// <param name="otherCollider">Collider objek yang bersentuhan.</param>
         private void OnTriggerEnter2D(Collider2D otherCollider)
         {
-            EvaluateContact(otherCollider.gameObject.layer);
+            if (tipCollider != null && otherCollider != null)
+            {
+                if (!tipCollider.IsTouching(otherCollider))
+                {
+                    return;
+                }
+            }
+
+            if (otherCollider != null)
+            {
+                EvaluateContact(otherCollider.gameObject.layer);
+            }
         }
 
         /// <summary>

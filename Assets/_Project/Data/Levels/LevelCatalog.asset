@@ -14,3 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.LevelCatalog
   levels:
   - {fileID: 11400000, guid: 48f488d402b7e1d44bc822aa71927166, type: 2}
+  - {fileID: 11400000, guid: 63548c190482e0b788cb85a55345a20a, type: 2}
+  - {fileID: 11400000, guid: 25e41ad59368b7544a669946937e8381, type: 2}
