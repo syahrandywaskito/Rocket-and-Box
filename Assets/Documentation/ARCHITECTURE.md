@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.8)
+# Project Rocket — Architecture & Code Guidelines (v0.9)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -34,7 +34,7 @@ Prinsip pendukung: sederhana, mudah dibaca, **tidak over-engineering** (game kec
 | Engine | Unity **6000.6.0f1**, **URP 2D** |
 | Bahasa | C# |
 | Target | WebGL (PC dan mobile browser) |
-| Level art | Gambar level 1280 x 720 (MediBang) sebagai `SpriteRenderer` + `PolygonCollider2D`/`EdgeCollider2D` manual untuk boundary dan platform. **Tanpa SpriteShape** |
+| Level art | Gambar level 1280 x 720 (Krita) sebagai `SpriteRenderer` + `PolygonCollider2D`/`EdgeCollider2D` manual untuk boundary dan platform. **Tanpa SpriteShape** |
 | Input | Unity **Input System** package, dibungkus abstraksi `IRocketInputSource` **[DECIDED]**. Tiga aksi (`Thrust`, `TurnLeft`, `TurnRight`) didefinisikan di satu `InputActionAsset`, tiap aksi punya beberapa binding aktif bersamaan (Thrust: `W`/Panah Atas/Spasi; TurnLeft: `A`/Panah Kiri; TurnRight: `D`/Panah Kanan). Struktur ini harus mendukung **rebinding** (UI Settings Post-MVP); override disimpan lewat `SaveService` |
 | Fisika | Physics 2D (`Rigidbody2D`), logika fisika di `FixedUpdate` |
 | Resolusi referensi | **1280 x 720 px**. Level Frame 32 x 18 unit (40 px per unit). Canvas Scaler UI: *Scale With Screen Size*, reference 1280 x 720, mode *Expand* agar UI tidak terpotong **[ASSUMPTION]** |
@@ -146,7 +146,7 @@ Rocket (prefab)
 Fase saat ini memakai **placeholder shape sederhana** (daftar lengkap di PRD 10.4): roket dari persegi panjang + segitiga, gambar level placeholder berupa blok abu gelap, pad/Box/Pintu dari persegi berwarna.
 
 - Semua placeholder dipasang di **child `Visual`** setiap prefab. **Dilarang** menaruh sprite placeholder di root logika.
-- Pakai sprite bawaan Unity (2D > Sprites) dan warna datar. Tidak ada aset dari Figma dulu.
+- Pakai sprite bawaan Unity (2D > Sprites) dan warna datar. Tidak ada aset final dulu.
 - **Tip** diberi warna menonjol agar mudah dibedakan.
 - Mengganti ke art pencil vector nanti hanya mengubah isi `Visual`, tanpa menyentuh kelas Gameplay atau Core.
 
@@ -247,7 +247,7 @@ Langkah wajib di `LevelLoader`:
 
 ### 7.4 Membuat Level Baru (Alur Kerja Developer)
 
-1. Gambar level di MediBang (1280 x 720), ekspor PNG (`ART_GUIDELINES.md` Bagian 6).
+1. Gambar level di Krita (1280 x 720), ekspor PNG (`ART_GUIDELINES.md` Bagian 6).
 2. Duplikat `Level_Template.prefab` → ganti nama `Level_NN`.
 3. Buka Prefab Mode. Ganti sprite pada `LevelArt` dengan gambar level baru (PPU 40, posisi (0, 0)).
 4. Edit `PolygonCollider2D`/`EdgeCollider2D` di `Collision` mengikuti gambar untuk **boundary dan platform saja** (layer `Platform`/`Boundary`).
@@ -686,3 +686,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.6 | 2026-10-03 | Level = gambar penuh per level + collision manual (boundary dan platform); SpriteShape dihapus. Animasi lewat transformasi di engine (5.4). Template level, validator, dan tabel Visual disesuaikan. |
 | 0.7 | 2026-10-03 | Landing Zone = Safe Zone: Tip menyentuhnya tidak crash, kontak apa pun = win; prioritas simultan win menang; state Won tidak membekukan roket. |
 | 0.8 | 2026-10-03 | Perilaku `Won` dikunci: tidak freeze. Ditambah `RocketWinSettler` (peredaman bertahap), parameter `winSettle*` di `RocketConfig`, dan fade nyala thruster. |
+| 0.9 | 2026-10-03 | Tool art diganti ke Krita (referensi di 2, 5.3, dan 7.4). |

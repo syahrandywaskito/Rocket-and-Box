@@ -118,10 +118,31 @@ namespace ProjectRocket.Gameplay
             }
 
             Box candidateBox = targetCollider.GetComponentInParent<Box>();
-            if (candidateBox != null && !candidateBox.IsCarried)
+            if (candidateBox != null)
             {
-                boxAttachment.AttachBox(candidateBox);
+                Grab(candidateBox);
             }
+        }
+
+        /// <summary>
+        /// Mengaitkan objek kargo Box jika pengait sedang siap mengambil kargo.
+        /// </summary>
+        /// <param name="box">Objek kargo yang akan diambil.</param>
+        /// <returns>True jika kargo berhasil dikaitkan.</returns>
+        public bool Grab(Box box)
+        {
+            if (!CanGrab || box == null || box.IsCarried)
+            {
+                return false;
+            }
+
+            if (boxAttachment != null)
+            {
+                boxAttachment.AttachBox(box);
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>

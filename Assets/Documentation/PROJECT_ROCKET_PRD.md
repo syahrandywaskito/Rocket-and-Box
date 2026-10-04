@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.12)
+# Project Rocket — PRD / GDD / System Design (v0.13)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -28,7 +28,7 @@
 | Dimensi | 2D side-view **[ASSUMPTION]** |
 | Platform target | **Web (Unity WebGL)**, jalan di PC dan mobile browser secara seamless **[DECIDED]** |
 | Input | **Tiga kontrol**: Thrust (naik), Belok Kiri, Belok Kanan, di semua platform **[DECIDED]** |
-| Art style | Pencil vector hand-drawn ala Doodle Jump, dibuat di Figma **[DECIDED]** |
+| Art style | Flat minimal ala Conservation of Bass, dibuat di **Krita** (kanvas 1280 x 720); lihat `ART_GUIDELINES.md` **[DECIDED]** |
 | Developer | Solo developer (game designer + programmer) |
 | Bahasa kode | C# |
 
@@ -265,7 +265,7 @@ Aturan penting:
 
 | Elemen | MVP? | Cara dibuat | Deskripsi |
 |---|---|---|---|
-| Platform / terrain | Ya | Gambar level (MediBang) + collider manual | Benda solid; berbahaya bagi Tip |
+| Platform / terrain | Ya | Gambar level (Krita) + collider manual | Benda solid; berbahaya bagi Tip |
 | Level Boundary | Ya | Collider manual di gambar level | Dinding tertutup di sekeliling level; berbahaya bagi Tip |
 | Start Pad | Ya | Prefab (manual) | Titik awal; roket diam di sini sampai input pertama |
 | Landing Zone | Ya | Prefab (manual) | Titik tujuan; memicu win |
@@ -309,9 +309,9 @@ Level dibuat sebagai Scene atau Prefab di Unity, dengan metadata (nama, nomor, u
 
 ### 7.4 Alur Pembuatan Level (Level Authoring) [DECIDED]
 
-Setiap level **digambar manual sebagai satu gambar** di MediBang (1280 x 720), lalu dimasukkan ke Unity dengan collision manual.
+Setiap level **digambar manual sebagai satu gambar** di Krita (1280 x 720), lalu dimasukkan ke Unity dengan collision manual.
 
-1. **Gambar level** di MediBang pada kanvas 1280 x 720 (konvensi lengkap di `ART_GUIDELINES.md`), ekspor PNG.
+1. **Gambar level** di Krita pada kanvas 1280 x 720 (konvensi lengkap di `ART_GUIDELINES.md`), ekspor PNG.
 2. **Import ke Unity** (PPU 40) dan taruh sebagai `SpriteRenderer` di prefab level pada posisi (0, 0), sehingga pas memenuhi Level Frame.
 3. **Buat collision hanya untuk boundary dan platform:** `PolygonCollider2D` (area solid) dan/atau `EdgeCollider2D` (garis), diedit manual di Scene view mengikuti gambar, dengan layer `Platform`/`Boundary`. Dekorasi tidak punya collision.
 4. **Taruh objek** (Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu) sebagai prefab. Setiap objek memakai **satu gambar yang sama untuk semua level**; warna Box/Pad diberikan lewat tint dari `BoxColorDefinition` **[ASSUMPTION]**.
@@ -339,7 +339,7 @@ Masalah yang diselesaikan: level digambar di Prefab Mode tanpa acuan kamera, seh
 Aturan:
 - **Semua isi level berada di dalam frame**, dan Level Boundary tepat di tepi frame.
 - **Kamera menyesuaikan layar, bukan sebaliknya:** seluruh frame selalu terlihat penuh di rasio layar apa pun. Layar lebih lebar menambah ruang di kiri-kanan, layar lebih sempit menambah ruang di atas-bawah. Area tambahan itu hanya background, jadi **background harus cukup besar**.
-- **Art dari MediBang:** gambar level berukuran 1280 x 720 dengan **Pixels Per Unit = 40** agar 1:1 dengan Level Frame (lihat `ART_GUIDELINES.md`).
+- **Art dari Krita:** gambar level berukuran 1280 x 720 dengan **Pixels Per Unit = 40** agar 1:1 dengan Level Frame (lihat `ART_GUIDELINES.md`).
 - **Bantuan saat menggambar level:** gizmo frame di Scene view (juga di Prefab Mode), Game view diatur ke 1280 x 720, dan Grid and Snap 0.5 atau 1 unit.
 - **Control Safe Zone** dalam unit pada frame ini: sekitar 6,4 x 6,3 unit (kiri-bawah, Thrust) dan 9,6 x 6,3 unit (kanan-bawah, Belok).
 - Ukuran frame **dikunci sebelum banyak level dibuat**. Mengubahnya berarti menggambar ulang semua level.
@@ -401,7 +401,7 @@ Aturan:
 
 ### 10.1 Art Style [DECIDED, OQ-8; direvisi v0.9.1]
 
-Arah art, palet, tools (MediBang, kanvas 1280 x 720), ukuran, dan alur aset dijelaskan di **`ART_GUIDELINES.md`**, yang **menggantikan** arah sebelumnya (pencil vector ala Doodle Jump di Figma). Ringkasnya: **flat minimal dengan tepi bersih** ala Conservation of Bass **[ASSUMPTION]**, Tip selalu pink menonjol.
+Arah art, palet, tools (Krita, kanvas 1280 x 720), ukuran, dan alur aset dijelaskan di **`ART_GUIDELINES.md`**, yang **menggantikan** arah sebelumnya (pencil vector ala Doodle Jump di Figma). Ringkasnya: **flat minimal dengan tepi bersih** ala Conservation of Bass **[ASSUMPTION]**, Tip selalu pink menonjol.
 
 ### 10.2 Feel / Juice
 
@@ -418,7 +418,7 @@ Arah art, palet, tools (MediBang, kanvas 1280 x 720), ukuran, dan alur aset dije
 
 ### 10.4 Placeholder Art (Fase Saat Ini) [DECIDED]
 
-Untuk sementara, **semua visual memakai placeholder berupa shape sederhana** bergaya flat color, tanpa aset dari Figma. Art pencil vector (10.1) baru dipasang di fase polish.
+Untuk sementara, **semua visual memakai placeholder berupa shape sederhana** bergaya flat color, tanpa aset final. Art final (10.1) baru dipasang di fase polish.
 
 | Entitas | Placeholder |
 |---|---|
@@ -538,7 +538,7 @@ Assets/
 | OQ-5 | Tidak ada fuel atau batas thrust. |
 | OQ-6 | Roket diam di Start Pad sampai input pertama. |
 | OQ-7 | Web (WebGL), PC dan mobile seamless, kontrol sederhana. |
-| OQ-8 | Art style: lihat `ART_GUIDELINES.md` (flat minimal, MediBang, 1280 x 720). Menggantikan arah pencil vector di Figma. |
+| OQ-8 | Art style: lihat `ART_GUIDELINES.md` (flat minimal, Krita, 1280 x 720). Menggantikan arah pencil vector di Figma. |
 | OQ-9 | Box diambil otomatis; lepas otomatis hanya saat menyentuh Box Pad **berwarna sama**; jika tidak, tetap tergantung sampai dikembalikan ke Home Pad. |
 | OQ-10 | Pintu terbuka hanya selama Box berada di Switch Pad. |
 | OQ-11 | Box menggantung dan berayun lewat joint. |
@@ -575,7 +575,7 @@ Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas 
 | Box Pad | Platform bertanda warna yang menerima Box berwarna sama |
 | Home Pad | Pad tempat Box mulai (terpisah dari Switch Pad) |
 | Control Safe Zone | Area di sekitar tombol touch yang tidak boleh berisi elemen interaktif penting |
-| Level Art | Gambar level 1280 x 720 (dibuat di MediBang) yang menjadi visual satu level; collision dibuat terpisah |
+| Level Art | Gambar level 1280 x 720 (dibuat di Krita) yang menjadi visual satu level; collision dibuat terpisah |
 | Switch Pad (Switch) | Box Pad yang terhubung ke Pintu |
 | Pintu | Rintangan yang terbuka hanya saat Switch Pad terisi Box yang cocok |
 | Landing Zone (Safe Zone) | Area tujuan; kontak bagian roket mana pun, termasuk Tip, langsung memicu win |
@@ -603,3 +603,4 @@ Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas 
 | 0.10 | 2026-10-03 | Alur level diganti: satu gambar penuh per level + collision manual (boundary dan platform saja); SpriteShape tidak dipakai. Objek berbagi satu sprite (tint untuk warna). |
 | 0.11 | 2026-10-03 | **Landing Zone menjadi Safe Zone:** Tip menyentuhnya tidak lagi hancur; kontak apa pun langsung win; syarat mendarat tegak dihapus. Roket tidak dibekukan setelah menang. Prioritas simultan: win menang. |
 | 0.12 | 2026-10-03 | Dikonfirmasi: masalahnya roket membeku kaku saat menyentuh Landing Zone. Perilaku setelah menang: physics tetap berjalan, peredaman bertahap (`winSettle*`), thruster memudar, layar win setelah jeda. |
+| 0.13 | 2026-10-03 | Tool art diganti ke Krita. Bagian 1 dan 10.4 dibersihkan dari sisa arah lama (pencil vector/Figma). |

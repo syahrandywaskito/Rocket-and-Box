@@ -1,4 +1,4 @@
-# Project Rocket — Art Guidelines (v0.2)
+# Project Rocket — Art Guidelines (v0.3)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan arah art di PRD 10.1** (sebelumnya pencil vector ala Doodle Jump di Figma).
@@ -43,17 +43,18 @@ Referensi gaya: **Conservation of Bass** (Emlise, happysquared, sunnydazey, Hoko
 
 | Item | Nilai |
 |---|---|
-| Aplikasi | **MediBang Paint** [DECIDED] |
+| Aplikasi | **Krita** [DECIDED] (menggantikan MediBang) |
 | Kanvas utama | **1280 x 720 px**, RGB [DECIDED] |
+| Dokumen baru | File → New: 1280 x 720 px, RGB 8-bit, latar transparan |
 | Skala ke Unity | **40 px = 1 unit** (Level Frame 32 x 18 unit; PRD 7.5) |
 | Latar aset (sprite) | **Transparan** |
-| Grid | Atur satuan grid ke **40 px** (menu View, Grid). Pixel Grid tampil saat zoom 600% ke atas |
+| Grid | Docker **Grids and Guides**: Type Rectangle, X dan Y spacing **40 px**, aktifkan **Snap to Grid** (`Shift+S`). Detail di 4.3 |
 
 ---
 
 ## 3. Palet (Titik Awal) [ASSUMPTION]
 
-Berangkat dari palet tema Monokai klasik; bukan palet persis game referensi. Simpan sebagai **color set/swatch** di MediBang dan jangan memakai warna di luar palet tanpa memperbarui tabel ini.
+Berangkat dari palet tema Monokai klasik; bukan palet persis game referensi. Simpan sebagai **color set/swatch** di Krita (docker Palette) dan jangan memakai warna di luar palet tanpa memperbarui tabel ini.
 
 | Peran | Hex |
 |---|---|
@@ -71,25 +72,53 @@ Warna Box/Pad di sini harus sama dengan warna di asset `BoxColorDefinition` di U
 
 ---
 
-## 4. Brush dan Pengaturan di MediBang
+## 4. Brush dan Pengaturan di Krita
 
-Karena gayanya flat, **hindari brush bertekstur** (watercolor, airbrush, pensil berbintik, blur).
+Karena gayanya flat dan tepi bersih, **bentuk yang diisi warna lebih penting daripada sapuan kuas.** Tampilan khas game referensi datang dari bentuk sederhana dan palet, bukan dari tekstur brush. **Hindari** brush bertekstur, mixing, dan brush gaya cat atau sketsa.
 
-| Kebutuhan | Cara |
+### 4.1 Pengaturan Tool
+
+| Kebutuhan | Cara di Krita |
 |---|---|
-| Bentuk flat (hampir semua aset) | **Selection lalu Fill (bucket)** dengan satu warna palet |
-| Merapikan tepi | **Pen keras bulat**: opacity 100%, pressure sensitivity (ukuran dan opacity) **mati**, stabilizer sedang |
-| Tepi halus | **Brush Anti-aliasing ON** (pengaturan brush) |
-| Pixel art keras (hanya jika dipilih, lihat 1.2) | Brush **"dot"** dari Cloud Materials (cari kata "dot") atau Dot tool (1 sampai 3 px), anti-aliasing **OFF** |
-| Layer | Pisahkan layer: bentuk dan detail. Gunakan **Protect Alpha** saat mewarnai ulang. Untuk level, buat **layer terrain terpisah** agar bisa diekspor sendiri bila perlu (lihat 6.2) |
+| Bentuk flat (sebagian besar aset) | Buat seleksi (Rectangular Selection `Ctrl+R`, Polygon, atau Lasso) lalu isi dengan warna foreground. Atau tool bentuk dengan **Fill** terisi dan **tanpa outline**: tepinya otomatis anti-aliased (halus), sesuai gaya kita |
+| Merapikan tepi | Brush pixel bertepi keras, flow dan opacity 100%, **pressure sensitivity mati**, ukuran tetap, stabilizer sedang |
+| Tepi halus | Opsi **Smooth lines** di Brush Tip (anti-aliasing sangat halus) |
+| Tepi bergerigi (aliased) | Opsi **Sharpness** di Brush Editor (`F5`) |
+| Pixel art keras (hanya jika dipilih) | Anti-aliasing di Brush Tip **off**, flow 100%, pressure mati. Untuk tool fill/seleksi: Threshold 1, Anti-aliasing off, Feather 0 |
 
-[VERIFY] Nama brush dan letak menu bisa berbeda antar versi dan platform MediBang. Yang penting adalah sifatnya: tepi tegas, ketebalan konstan, tanpa tekstur.
+### 4.2 Preset Brush Khusus Project [ASSUMPTION]
+
+Buat dan simpan dua preset dari brush pixel bawaan Krita (Brush Editor: `F5`):
+
+| Preset | Pengaturan |
+|---|---|
+| `Rocket_Flat_Edge` | Bertepi keras, Smooth lines ON, flow dan opacity 100%, pressure sensitivity mati (ukuran, opacity, flow). Untuk merapikan tepi bentuk |
+| `Rocket_Hard_Dot` | Sharpness aktif (aliased), anti-aliasing off, flow 100%, pressure mati. **Hanya** untuk pixel art keras |
+
+[VERIFY] Nama preset bawaan dan letak pengaturan bisa berbeda antar versi Krita.
+
+### 4.3 Grid dan Snap (Agar Ukuran Presisi)
+
+- Docker **Grids and Guides**: Show Grid, Type Rectangle, X dan Y spacing **40 px**, Grid Offset 0. Aktifkan **Snap to Grid** (`Shift+S`).
+- Grid tersimpan **per dokumen**, jadi simpan dokumen level pertama sebagai **template** agar semua level memakai pengaturan yang sama.
+- Snapping bekerja untuk seleksi, bentuk, move, dan transform, tetapi hanya jika kursor cukup dekat dengan garis grid. Jika tidak mau snap, coba matikan **Snap to Pixel** dan biarkan Snap to Grid aktif **[VERIFY]**.
+- **Guide tidak bisa ditempatkan di posisi numerik presisi**; pakai grid dan snap atau zoom.
+
+### 4.4 Dokumen Level 1280 x 720
+
+1. File → New: **1280 x 720 px**, RGB, 8-bit, latar transparan.
+2. Atur grid 40 px (4.3).
+3. Layer: `Terrain`, `Detail`, `Background`, ditambah layer panduan yang tidak diekspor.
+4. **Boundary 40 px yang presisi:** Select All → **Shrink Selection** 40 px → **Invert Selection** → isi warna boundary di layer `Terrain`. Hasilnya dinding setebal tepat 40 px di keempat sisi **[VERIFY nama menu]**.
+5. Simpan sebagai template (File → Create Template From Image) **[VERIFY]**.
+
+Boundary di Krita hanya **visual**. Collision tetap dibuat manual di Unity (Bagian 6.4).
 
 ---
 
 ## 5. Ukuran Pasti (Kanvas 1280 x 720, 40 px = 1 unit)
 
-**Konversi koordinat** dari piksel MediBang ke Unity (titik tengah kanvas = (0, 0), sumbu Y ke atas):
+**Konversi koordinat** dari piksel Krita ke Unity (titik tengah kanvas = (0, 0), sumbu Y ke atas):
 
 ```
 unityX = (px - 640) / 40
@@ -118,7 +147,7 @@ Catatan:
 
 ### 6.1 Pendekatan
 
-- **Setiap level digambar manual sebagai satu gambar penuh** di MediBang (1280 x 720), lalu dimasukkan ke Unity.
+- **Setiap level digambar manual sebagai satu gambar penuh** di Krita (1280 x 720), lalu dimasukkan ke Unity.
 - Di Unity, gambar level diberi **collision manual** (`PolygonCollider2D` atau `EdgeCollider2D`) **hanya untuk boundary dan platform**. Dekorasi tidak punya collision.
 - **Objek** (Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu) **tidak digambar di gambar level**. Masing-masing memakai **satu gambar yang sama untuk semua level** dan ditaruh sebagai prefab (6.3).
 - **SpriteShape tidak dipakai.**
@@ -131,7 +160,7 @@ Catatan:
 | Boundary | Dinding setebal 40 px di tepi kanvas, tepat di tepi Level Frame |
 | Isi | Platform, dekorasi, background level. **Tanpa** Box, Pad, Pintu, Landing Zone, Start Pad |
 | Penanda posisi objek | Boleh digambar di **layer panduan** yang **tidak diekspor** |
-| Layer terrain | Pisahkan di MediBang. Opsional: ekspor terpisah dengan latar transparan untuk membantu membuat collision (lihat 6.4) |
+| Layer terrain | Pisahkan di Krita. Opsional: ekspor terpisah dengan latar transparan untuk membantu membuat collision (lihat 6.4) |
 | Warna | Hanya palet (Bagian 3) |
 | Ekspor | PNG, nama `LevelArt_NN.png` |
 
@@ -229,10 +258,10 @@ Assets/_Project/Art/
  ├─ Backgrounds/          (background di luar gambar level)
  └─ UI/
 
-ArtSource/                (di root repo, di luar Assets: file proyek MediBang)
+ArtSource/                (di root repo, di luar Assets: file proyek Krita, .kra)
 ```
 
-File proyek MediBang (sumber) disimpan di `ArtSource/` **di luar `Assets/`** agar tidak diimpor Unity **[ASSUMPTION]**. Pertimbangkan Git LFS jika file besar.
+File proyek Krita (`.kra`, sumber) disimpan di `ArtSource/` **di luar `Assets/`** agar tidak diimpor Unity **[ASSUMPTION]**. Pertimbangkan Git LFS jika file besar.
 
 ---
 
@@ -274,7 +303,7 @@ File proyek MediBang (sumber) disimpan di `ArtSource/` **di luar `Assets/`** aga
 
 | Hal | Status |
 |---|---|
-| Aplikasi MediBang, kanvas 1280 x 720 | **[DECIDED]** |
+| Aplikasi **Krita**, kanvas 1280 x 720 | **[DECIDED]** (menggantikan MediBang) |
 | Arah flat minimal ala Conservation of Bass | **[DECIDED]** |
 | Level = satu gambar penuh per level + collision manual hanya untuk boundary dan platform | **[DECIDED]** |
 | Objek memakai satu gambar yang sama dan dipakai terus | **[DECIDED]** |
@@ -283,7 +312,7 @@ File proyek MediBang (sumber) disimpan di `ArtSource/` **di luar `Assets/`** aga
 | Box/Pad digambar putih dan diberi warna lewat tint | [ASSUMPTION] |
 | Daftar animasi dan pivot (Bagian 7) | [ASSUMPTION] |
 | Custom Physics Shape untuk membantu collision | [VERIFY] |
-| Nama dan letak brush di versi MediBang yang dipakai | [VERIFY] |
+| Nama preset brush dan letak menu di versi Krita yang dipakai | [VERIFY] |
 
 ---
 
@@ -293,3 +322,4 @@ File proyek MediBang (sumber) disimpan di `ArtSource/` **di luar `Assets/`** aga
 |---|---|---|
 | 0.1 | 2026-10-03 | Draft awal: arah art (referensi Conservation of Bass), palet, brush MediBang, ukuran pasti 1280 x 720, alur art level hibrida, panduan animasi, ekspor dan import Unity, penamaan |
 | 0.2 | 2026-10-03 | **Level:** satu gambar penuh per level + collision manual (boundary dan platform saja), SpriteShape tidak dipakai. Objek satu gambar yang dipakai ulang (tint untuk warna). **Animasi:** transformasi di engine, bukan per frame. Arah flat minimal dikonfirmasi. |
+| 0.3 | 2026-10-03 | Tool art diganti dari MediBang ke **Krita**: brush dan pengaturan (Bagian 4), grid 40 px dan snap, cara membuat dokumen level 1280 x 720 dan boundary 40 px. |

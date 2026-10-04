@@ -97,23 +97,35 @@ namespace ProjectRocket.Gameplay
         /// <param name="other">Collider objek yang menyentuh pad.</param>
         private void OnTriggerEnter2D(Collider2D other)
         {
-            HandleBoxContact(other);
+            if (other == null)
+            {
+                return;
+            }
+
+            Box candidateBox = other.GetComponentInParent<Box>();
+            if (candidateBox == null || !IsColorMatching(candidateBox))
+            {
+                return;
+            }
+
+            // Lepaskan kargo secara otomatis hanya saat kargo baru masuk ke area pad dari udara
+            if (candidateBox.IsCarried)
+            {
+                candidateBox.ReleaseFromCarrier();
+            }
+
+            if (currentOccupyingBox != candidateBox)
+            {
+                currentOccupyingBox = candidateBox;
+                OnMatchingBoxEnter(candidateBox);
+            }
         }
 
         /// <summary>
-        /// Memastikan kargo yang masih berada di pad tetap diproses jika sebelumnya belum sempat terlepas.
+        /// Memastikan kargo yang berada di pad tetap tercatat jika belum terdaftar sebelumnya, tanpa memaksa pelepasan.
         /// </summary>
         /// <param name="other">Collider objek yang berada di dalam trigger pad.</param>
         private void OnTriggerStay2D(Collider2D other)
-        {
-            HandleBoxContact(other);
-        }
-
-        /// <summary>
-        /// Memeriksa apakah objek yang menyentuh adalah Box yang cocok, lalu melepaskannya dari roket jika sedang dibawa.
-        /// </summary>
-        /// <param name="other">Collider objek kontak.</param>
-        private void HandleBoxContact(Collider2D other)
         {
             if (other == null)
             {
@@ -126,13 +138,8 @@ namespace ProjectRocket.Gameplay
                 return;
             }
 
-            // Jika kargo sedang dibawa roket, otomatis perintahkan pelepasan
-            if (candidateBox.IsCarried)
-            {
-                candidateBox.ReleaseFromCarrier();
-            }
-
-            if (currentOccupyingBox != candidateBox)
+            // Catat kargo yang menempati pad jika belum terdaftar dan tidak sedang dibawa roket
+            if (currentOccupyingBox != candidateBox && !candidateBox.IsCarried)
             {
                 currentOccupyingBox = candidateBox;
                 OnMatchingBoxEnter(candidateBox);

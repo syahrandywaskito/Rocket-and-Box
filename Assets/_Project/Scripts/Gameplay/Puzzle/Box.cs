@@ -138,5 +138,46 @@ namespace ProjectRocket.Gameplay
             colorDefinition = newColorDefinition;
             ApplyColorVisual();
         }
+
+        /// <summary>
+        /// Mendeteksi saat collider kargo bersentuhan dengan trigger pengait roket.
+        /// </summary>
+        /// <param name="other">Collider objek yang bersentuhan.</param>
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            CheckGrabberContact(other);
+        }
+
+        /// <summary>
+        /// Memastikan kargo diambil jika roket berada di dekat kargo saat jeda regrab selesai.
+        /// </summary>
+        /// <param name="other">Collider objek yang berada dalam area trigger.</param>
+        private void OnTriggerStay2D(Collider2D other)
+        {
+            CheckGrabberContact(other);
+        }
+
+        /// <summary>
+        /// Memeriksa apakah collider yang menyentuh kargo memiliki komponen Grabber roket.
+        /// </summary>
+        /// <param name="other">Collider kandidat pengait.</param>
+        private void CheckGrabberContact(Collider2D other)
+        {
+            if (isCarried || other == null)
+            {
+                return;
+            }
+
+            Grabber grabber = other.GetComponent<Grabber>();
+            if (grabber == null)
+            {
+                grabber = other.GetComponentInParent<Grabber>();
+            }
+
+            if (grabber != null && grabber.CanGrab)
+            {
+                grabber.Grab(this);
+            }
+        }
     }
 }

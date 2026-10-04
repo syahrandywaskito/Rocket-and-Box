@@ -80,11 +80,15 @@ namespace ProjectRocket.Gameplay
             // 1. Abaikan tabrakan antara seluruh collider roket (termasuk Tip) dengan Box yang dibawa
             SetRocketCollisionIgnored(box.Collider, true);
 
-            // 2. Buat HingeJoint2D pada GrabPoint
-            activeJoint = grabAnchorPoint.gameObject.AddComponent<HingeJoint2D>();
+            // 2. Buat HingeJoint2D pada GameObject rocketBody agar joint terikat ke badan utama roket
+            GameObject jointHost = rocketBody != null ? rocketBody.gameObject : gameObject;
+            activeJoint = jointHost.AddComponent<HingeJoint2D>();
             activeJoint.connectedBody = box.Rigidbody;
             activeJoint.autoConfigureConnectedAnchor = false;
-            activeJoint.anchor = Vector2.zero;
+
+            // Anchor dihitung relatif terhadap sumbu lokal badan roket
+            Vector2 localAnchor = jointHost.transform.InverseTransformPoint(grabAnchorPoint.position);
+            activeJoint.anchor = localAnchor;
 
             // Hubungkan tepat di bagian atas tengah kargo
             float boxTopOffset = box.Collider != null ? box.Collider.bounds.extents.y : 0.5f;
