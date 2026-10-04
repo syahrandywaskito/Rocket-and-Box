@@ -64,17 +64,17 @@ namespace ProjectRocket.Core
                 return resolvedOutcome;
             }
 
-            if (hasTipCrashed)
-            {
-                isResolved = true;
-                resolvedOutcome = OutcomeResult.Lose;
-                return resolvedOutcome;
-            }
-
             if (hasLandingZoneReached)
             {
                 isResolved = true;
                 resolvedOutcome = OutcomeResult.Win;
+                return resolvedOutcome;
+            }
+
+            if (hasTipCrashed)
+            {
+                isResolved = true;
+                resolvedOutcome = OutcomeResult.Lose;
                 return resolvedOutcome;
             }
 

@@ -1,0 +1,150 @@
+using UnityEngine;
+
+namespace ProjectRocket.Gameplay
+{
+    /// <summary>
+    /// Mengelola pembuatan dan pelepasan 2D joint untuk menggantung kargo Box pada titik GrabPoint roket.
+    /// </summary>
+    public class BoxAttachment : MonoBehaviour
+    {
+        [Header("References")]
+
+        /// <summary>Rigidbody2D utama roket yang menahan kaitan beban kargo.</summary>
+        [SerializeField] private Rigidbody2D rocketBody;
+
+        /// <summary>Transform titik jangkar pengait (GrabPoint) tempat kargo digantung.</summary>
+        [SerializeField] private Transform grabAnchorPoint;
+
+        /// <summary>Kumpulan collider pada roket yang tabrakannya diabaikan terhadap kargo saat sedang digantung.</summary>
+        [SerializeField] private Collider2D[] rocketCollidersToIgnore;
+
+        /// <summary>Komponen joint fisika aktif yang menghubungkan roket dan kargo.</summary>
+        private HingeJoint2D activeJoint;
+
+        /// <summary>Referensi kargo Box yang saat ini sedang terkait pada roket.</summary>
+        private Box currentAttachedBox;
+
+        /// <summary>Event lokal saat kargo berhasil dikaitkan.</summary>
+        public event System.Action<Box> OnBoxAttached;
+
+        /// <summary>Event lokal saat kargo berhasil dilepaskan.</summary>
+        public event System.Action<Box> OnBoxDetached;
+
+        /// <summary>
+        /// Mendapatkan status apakah roket sedang membawa kargo.
+        /// </summary>
+        public bool IsAttached => currentAttachedBox != null;
+
+        /// <summary>
+        /// Mendapatkan referensi kargo yang sedang dibawa (null jika tidak ada).
+        /// </summary>
+        public Box AttachedBox => currentAttachedBox;
+
+        /// <summary>
+        /// Menginisialisasi komponen dan mencari referensi collider roket secara otomatis.
+        /// </summary>
+        private void Awake()
+        {
+            if (grabAnchorPoint == null)
+            {
+                grabAnchorPoint = transform;
+            }
+
+            if (rocketBody == null)
+            {
+                rocketBody = GetComponentInParent<Rigidbody2D>();
+            }
+
+            if (rocketCollidersToIgnore == null || rocketCollidersToIgnore.Length == 0)
+            {
+                if (rocketBody != null)
+                {
+                    rocketCollidersToIgnore = rocketBody.GetComponentsInChildren<Collider2D>(true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Mengaitkan Box ke titik jangkar roket menggunakan HingeJoint2D agar kargo dapat berayun bebas.
+        /// </summary>
+        /// <param name="box">Objek Box yang akan dikaitkan.</param>
+        public void AttachBox(Box box)
+        {
+            if (box == null || currentAttachedBox != null || box.Rigidbody == null)
+            {
+                return;
+            }
+
+            currentAttachedBox = box;
+
+            // 1. Abaikan tabrakan antara seluruh collider roket (termasuk Tip) dengan Box yang dibawa
+            SetRocketCollisionIgnored(box.Collider, true);
+
+            // 2. Buat HingeJoint2D pada GrabPoint
+            activeJoint = grabAnchorPoint.gameObject.AddComponent<HingeJoint2D>();
+            activeJoint.connectedBody = box.Rigidbody;
+            activeJoint.autoConfigureConnectedAnchor = false;
+            activeJoint.anchor = Vector2.zero;
+
+            // Hubungkan tepat di bagian atas tengah kargo
+            float boxTopOffset = box.Collider != null ? box.Collider.bounds.extents.y : 0.5f;
+            activeJoint.connectedAnchor = new Vector2(0f, boxTopOffset);
+            activeJoint.enableCollision = false;
+
+            // 3. Perbarui status kargo
+            box.SetCarrier(this);
+            OnBoxAttached?.Invoke(box);
+        }
+
+        /// <summary>
+        /// Melepaskan kaitan Box dari roket dan mengembalikan deteksi tabrakan fisik ke keadaan normal.
+        /// </summary>
+        public void DetachBox()
+        {
+            if (currentAttachedBox == null)
+            {
+                return;
+            }
+
+            Box detachedBox = currentAttachedBox;
+
+            // 1. Hancurkan joint kaitan fisika
+            if (activeJoint != null)
+            {
+                Destroy(activeJoint);
+                activeJoint = null;
+            }
+
+            // 2. Pulihkan deteksi tabrakan fisik dengan roket
+            SetRocketCollisionIgnored(detachedBox.Collider, false);
+
+            // 3. Perbarui status kargo
+            currentAttachedBox = null;
+            detachedBox.SetCarrier(null);
+            OnBoxDetached?.Invoke(detachedBox);
+        }
+
+        /// <summary>
+        /// Mengatur apakah seluruh collider roket mengabaikan tabrakan dengan collider kargo.
+        /// </summary>
+        /// <param name="boxCollider">Collider kargo target.</param>
+        /// <param name="ignore">True untuk mengabaikan tabrakan, false untuk memulihkannya.</param>
+        private void SetRocketCollisionIgnored(Collider2D boxCollider, bool ignore)
+        {
+            if (boxCollider == null || rocketCollidersToIgnore == null)
+            {
+                return;
+            }
+
+            int count = rocketCollidersToIgnore.Length;
+            for (int i = 0; i < count; i++)
+            {
+                Collider2D rocketCollider = rocketCollidersToIgnore[i];
+                if (rocketCollider != null && rocketCollider != boxCollider)
+                {
+                    Physics2D.IgnoreCollision(rocketCollider, boxCollider, ignore);
+                }
+            }
+        }
+    }
+}

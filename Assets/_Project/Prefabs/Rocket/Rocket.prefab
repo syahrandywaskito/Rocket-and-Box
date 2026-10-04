@@ -439,6 +439,7 @@ GameObject:
   - component: {fileID: 5980452295949107205}
   - component: {fileID: 1576700946759555897}
   - component: {fileID: 4062644070336646092}
+  - component: {fileID: 3218901130408574007}
   m_Layer: 6
   m_Name: Rocket
   m_TagString: Untagged
@@ -617,6 +618,7 @@ MonoBehaviour:
   rocketBody: {fileID: 9100953083646991393}
   config: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
   controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
+  gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
 --- !u!114 &4062644070336646092
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -632,3 +634,19 @@ MonoBehaviour:
   rocketBody: {fileID: 9100953083646991393}
   config: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
   controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
+  gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
+--- !u!114 &3218901130408574007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7231812192856831506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a6100017ae903579aadb4664d845575, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Gameplay::ProjectRocket.Gameplay.RocketWinSettler
+  rocketBody: {fileID: 9100953083646991393}
+  config: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
+  gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}

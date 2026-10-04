@@ -54,10 +54,10 @@ namespace ProjectRocket.Tests.EditMode
         }
 
         /// <summary>
-        /// Memastikan aturan bahwa jika Tip dan Landing Zone tersentuh bersamaan, Lose selalu menang.
+        /// Memastikan aturan bahwa jika Tip dan Landing Zone tersentuh bersamaan, Win selalu menang (Safe Zone).
         /// </summary>
         [Test]
-        public void ResolveOutcome_SimultaneousTipCrashAndLandingZone_ReturnsLose()
+        public void ResolveOutcome_SimultaneousTipCrashAndLandingZone_ReturnsWin()
         {
             OutcomeResolver resolver = new OutcomeResolver();
 
@@ -65,7 +65,7 @@ namespace ProjectRocket.Tests.EditMode
             resolver.ReportTipCrash();
             OutcomeResult result = resolver.ResolveOutcome();
 
-            Assert.AreEqual(OutcomeResult.Lose, result);
+            Assert.AreEqual(OutcomeResult.Win, result);
             Assert.IsTrue(resolver.IsResolved);
         }
 

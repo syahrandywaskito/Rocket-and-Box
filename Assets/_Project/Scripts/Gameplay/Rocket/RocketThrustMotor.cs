@@ -22,8 +22,14 @@ namespace ProjectRocket.Gameplay
         /// <summary>Event channel pendengar sinyal masukan input kendali roket.</summary>
         [SerializeField] private RocketControlInputEventChannel controlInputChannel;
 
+        /// <summary>Event channel pemantau status permainan untuk menonaktifkan dorongan saat bukan Playing.</summary>
+        [SerializeField] private GameStateEventChannel gameStateChannel;
+
         /// <summary>Status apakah gaya dorong sedang aktif pada langkah fisika saat ini.</summary>
         private bool isThrusting;
+
+        /// <summary>Status apakah kendali motor diizinkan berdasarkan status GameState.</summary>
+        private bool isControlEnabled = true;
 
         /// <summary>
         /// Mendaftarkan listener event channel saat komponen aktif.
@@ -33,6 +39,11 @@ namespace ProjectRocket.Gameplay
             if (controlInputChannel != null)
             {
                 controlInputChannel.OnEventRaised += HandleControlInputChanged;
+            }
+
+            if (gameStateChannel != null)
+            {
+                gameStateChannel.OnEventRaised += HandleGameStateChanged;
             }
         }
 
@@ -44,6 +55,24 @@ namespace ProjectRocket.Gameplay
             if (controlInputChannel != null)
             {
                 controlInputChannel.OnEventRaised -= HandleControlInputChanged;
+            }
+
+            if (gameStateChannel != null)
+            {
+                gameStateChannel.OnEventRaised -= HandleGameStateChanged;
+            }
+        }
+
+        /// <summary>
+        /// Menangani perubahan status GameState untuk mematikan dorongan jika bukan Playing.
+        /// </summary>
+        /// <param name="newState">Status GameState baru.</param>
+        private void HandleGameStateChanged(GameState newState)
+        {
+            isControlEnabled = newState == GameState.Playing;
+            if (!isControlEnabled)
+            {
+                isThrusting = false;
             }
         }
 
@@ -83,7 +112,7 @@ namespace ProjectRocket.Gameplay
         /// <param name="input">Struct RocketControlInput terbaru.</param>
         public void SetControlInput(RocketControlInput input)
         {
-            isThrusting = input.Thrust;
+            isThrusting = isControlEnabled && input.Thrust;
         }
 
         /// <summary>

@@ -1,0 +1,174 @@
+using ProjectRocket.Data;
+using UnityEngine;
+
+namespace ProjectRocket.Gameplay
+{
+    /// <summary>
+    /// Kelas dasar untuk platform penerima kargo Box yang memeriksa kesesuaian warna dan memicu pelepasan dari pengait roket.
+    /// </summary>
+    public abstract class BoxPad : MonoBehaviour
+    {
+        [Header("Color Requirement")]
+
+        /// <summary>Definisi warna kargo yang diterima oleh pad ini.</summary>
+        [SerializeField] private BoxColorDefinition acceptedColor;
+
+        [Header("References")]
+
+        /// <summary>SpriteRenderer pad untuk mewarnai visual pad sesuai warna yang diterima.</summary>
+        [SerializeField] private SpriteRenderer padRenderer;
+
+        /// <summary>Kargo Box berwarna cocok yang saat ini sedang berada di atas pad.</summary>
+        private Box currentOccupyingBox;
+
+        /// <summary>
+        /// Mendapatkan definisi warna yang diterima pad ini.
+        /// </summary>
+        public BoxColorDefinition AcceptedColor => acceptedColor;
+
+        /// <summary>
+        /// Mendapatkan kargo Box yang saat ini sedang berada di atas pad (null jika kosong).
+        /// </summary>
+        public Box CurrentOccupyingBox => currentOccupyingBox;
+
+        /// <summary>
+        /// Mendapatkan status apakah pad saat ini sedang ditempati oleh Box dengan warna yang cocok.
+        /// </summary>
+        public bool HasMatchingBox => currentOccupyingBox != null;
+
+        /// <summary>
+        /// Menginisialisasi komponen dan mencari SpriteRenderer otomatis jika belum diisi.
+        /// </summary>
+        protected virtual void Awake()
+        {
+            if (padRenderer == null)
+            {
+                padRenderer = GetComponentInChildren<SpriteRenderer>();
+            }
+        }
+
+        /// <summary>
+        /// Menerapkan warna visual awal dari BoxColorDefinition.
+        /// </summary>
+        protected virtual void Start()
+        {
+            ApplyVisualColor();
+        }
+
+        /// <summary>
+        /// Menerapkan warna visual SpriteRenderer sesuai warna identitas pad.
+        /// </summary>
+        public void ApplyVisualColor()
+        {
+            if (padRenderer != null && acceptedColor != null)
+            {
+                padRenderer.color = acceptedColor.DisplayColor;
+            }
+        }
+
+        /// <summary>
+        /// Mengatur definisi warna pad secara dinamis (misal pada pengujian unit).
+        /// </summary>
+        /// <param name="newAcceptedColor">Definisi warna baru.</param>
+        public void SetAcceptedColor(BoxColorDefinition newAcceptedColor)
+        {
+            acceptedColor = newAcceptedColor;
+            ApplyVisualColor();
+        }
+
+        /// <summary>
+        /// Memeriksa apakah warna Box tertentu cocok dengan warna yang diterima pad ini.
+        /// </summary>
+        /// <param name="box">Objek Box yang diperiksa.</param>
+        /// <returns>True jika warna identitas cocok sempurna.</returns>
+        public bool IsColorMatching(Box box)
+        {
+            if (box == null || box.ColorDefinition == null || acceptedColor == null)
+            {
+                return false;
+            }
+
+            return box.ColorDefinition == acceptedColor;
+        }
+
+        /// <summary>
+        /// Memproses kontak saat collider objek lain memasuki area trigger pad.
+        /// </summary>
+        /// <param name="other">Collider objek yang menyentuh pad.</param>
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            HandleBoxContact(other);
+        }
+
+        /// <summary>
+        /// Memastikan kargo yang masih berada di pad tetap diproses jika sebelumnya belum sempat terlepas.
+        /// </summary>
+        /// <param name="other">Collider objek yang berada di dalam trigger pad.</param>
+        private void OnTriggerStay2D(Collider2D other)
+        {
+            HandleBoxContact(other);
+        }
+
+        /// <summary>
+        /// Memeriksa apakah objek yang menyentuh adalah Box yang cocok, lalu melepaskannya dari roket jika sedang dibawa.
+        /// </summary>
+        /// <param name="other">Collider objek kontak.</param>
+        private void HandleBoxContact(Collider2D other)
+        {
+            if (other == null)
+            {
+                return;
+            }
+
+            Box candidateBox = other.GetComponentInParent<Box>();
+            if (candidateBox == null || !IsColorMatching(candidateBox))
+            {
+                return;
+            }
+
+            // Jika kargo sedang dibawa roket, otomatis perintahkan pelepasan
+            if (candidateBox.IsCarried)
+            {
+                candidateBox.ReleaseFromCarrier();
+            }
+
+            if (currentOccupyingBox != candidateBox)
+            {
+                currentOccupyingBox = candidateBox;
+                OnMatchingBoxEnter(candidateBox);
+            }
+        }
+
+        /// <summary>
+        /// Memproses saat collider kargo meninggalkan area pad.
+        /// </summary>
+        /// <param name="other">Collider objek yang keluar.</param>
+        private void OnTriggerExit2D(Collider2D other)
+        {
+            if (other == null || currentOccupyingBox == null)
+            {
+                return;
+            }
+
+            Box exitingBox = other.GetComponentInParent<Box>();
+            if (exitingBox == currentOccupyingBox)
+            {
+                Box previousBox = currentOccupyingBox;
+                currentOccupyingBox = null;
+                OnMatchingBoxExit(previousBox);
+            }
+        }
+
+        /// <summary>
+        /// Hook metode virtual yang dipanggil saat Box berwarna cocok mendarat di atas pad.
+        /// </summary>
+        /// <param name="box">Objek Box yang mendarat.</param>
+        protected virtual void OnMatchingBoxEnter(Box box) { }
+
+        /// <summary>
+        /// Hook metode virtual yang dipanggil saat Box berwarna cocok diangkat atau meninggalkan pad.
+        /// </summary>
+        /// <param name="box">Objek Box yang meninggalkan pad.</param>
+        protected virtual void OnMatchingBoxExit(Box box) { }
+    }
+}

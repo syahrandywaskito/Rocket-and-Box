@@ -22,8 +22,14 @@ namespace ProjectRocket.Gameplay
         /// <summary>Event channel pendengar sinyal masukan input kendali roket.</summary>
         [SerializeField] private RocketControlInputEventChannel controlInputChannel;
 
+        /// <summary>Event channel pemantau status permainan untuk menonaktifkan kemudi saat bukan Playing.</summary>
+        [SerializeField] private GameStateEventChannel gameStateChannel;
+
         /// <summary>Nilai arah putaran saat ini (+1.0 untuk belok kiri, -1.0 untuk belok kanan, 0.0 netral).</summary>
         private float currentTurnDirection;
+
+        /// <summary>Status apakah kendali kemudi diizinkan berdasarkan status GameState.</summary>
+        private bool isControlEnabled = true;
 
         /// <summary>
         /// Mendaftarkan listener event channel saat komponen aktif.
@@ -33,6 +39,11 @@ namespace ProjectRocket.Gameplay
             if (controlInputChannel != null)
             {
                 controlInputChannel.OnEventRaised += HandleControlInputChanged;
+            }
+
+            if (gameStateChannel != null)
+            {
+                gameStateChannel.OnEventRaised += HandleGameStateChanged;
             }
         }
 
@@ -44,6 +55,24 @@ namespace ProjectRocket.Gameplay
             if (controlInputChannel != null)
             {
                 controlInputChannel.OnEventRaised -= HandleControlInputChanged;
+            }
+
+            if (gameStateChannel != null)
+            {
+                gameStateChannel.OnEventRaised -= HandleGameStateChanged;
+            }
+        }
+
+        /// <summary>
+        /// Menangani perubahan status GameState untuk mematikan kemudi jika bukan Playing.
+        /// </summary>
+        /// <param name="newState">Status GameState baru.</param>
+        private void HandleGameStateChanged(GameState newState)
+        {
+            isControlEnabled = newState == GameState.Playing;
+            if (!isControlEnabled)
+            {
+                currentTurnDirection = 0f;
             }
         }
 
@@ -83,7 +112,7 @@ namespace ProjectRocket.Gameplay
         /// <param name="input">Struct RocketControlInput terbaru.</param>
         public void SetControlInput(RocketControlInput input)
         {
-            currentTurnDirection = input.TurnDirection;
+            currentTurnDirection = isControlEnabled ? input.TurnDirection : 0f;
         }
 
         /// <summary>

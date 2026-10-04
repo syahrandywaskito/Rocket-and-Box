@@ -11,26 +11,37 @@ namespace ProjectRocket.Data
         [Header("Thruster")]
 
         /// <summary>Besar gaya dorong yang dihasilkan oleh setiap thruster dalam satuan Newton.</summary>
-        [SerializeField] private float thrustForce = 15f;
+        [SerializeField] private float thrustForce = 22f;
 
         /// <summary>Besar kekuatan torsi putaran roket saat berbelok kiri atau kanan.</summary>
-        [SerializeField] private float turnTorque = 12f;
+        [SerializeField] private float turnTorque = 4.5f;
 
         [Header("Physics Drag & Limits")]
 
         /// <summary>Nilai hambatan udara linier pada Rigidbody2D roket.</summary>
-        [SerializeField] private float linearDrag = 0.5f;
+        [SerializeField] private float linearDrag = 0.8f;
 
         /// <summary>Nilai hambatan rotasi pada Rigidbody2D roket.</summary>
-        [SerializeField] private float angularDrag = 1.5f;
+        [SerializeField] private float angularDrag = 5.5f;
 
         /// <summary>Batas kecepatan sudut putaran roket maksimum dalam derajat per detik.</summary>
-        [SerializeField] private float maxAngularVelocityDegreesPerSecond = 180f;
+        [SerializeField] private float maxAngularVelocityDegreesPerSecond = 130f;
 
         [Header("Cargo & Grab")]
 
         /// <summary>Durasi jeda waktu sebelum Box yang telah dilepas dapat diambil kembali dalam detik.</summary>
         [SerializeField] private float regrabCooldownSeconds = 0.5f;
+
+        [Header("Win Settle")]
+
+        /// <summary>Durasi peredaman bertahap setelah menang agar roket berhenti lembut dalam satuan detik.</summary>
+        [SerializeField] private float winSettleDurationSeconds = 1.0f;
+
+        /// <summary>Nilai hambatan linier akhir saat peredaman menang agar roket melambat lembut.</summary>
+        [SerializeField] private float winSettleLinearDrag = 3.5f;
+
+        /// <summary>Nilai hambatan sudut akhir saat peredaman menang agar roket berhenti memutar lembut.</summary>
+        [SerializeField] private float winSettleAngularDrag = 9.0f;
 
         /// <summary>
         /// Mendapatkan besar gaya dorong thruster maju.
@@ -61,5 +72,20 @@ namespace ProjectRocket.Data
         /// Mendapatkan durasi jeda waktu pengambilan kembali Box.
         /// </summary>
         public float RegrabCooldownSeconds => regrabCooldownSeconds;
+
+        /// <summary>
+        /// Mendapatkan durasi peredaman bertahap setelah menang.
+        /// </summary>
+        public float WinSettleDurationSeconds => winSettleDurationSeconds;
+
+        /// <summary>
+        /// Mendapatkan nilai hambatan linier akhir saat peredaman menang.
+        /// </summary>
+        public float WinSettleLinearDrag => winSettleLinearDrag;
+
+        /// <summary>
+        /// Mendapatkan nilai hambatan sudut akhir saat peredaman menang.
+        /// </summary>
+        public float WinSettleAngularDrag => winSettleAngularDrag;
     }
 }

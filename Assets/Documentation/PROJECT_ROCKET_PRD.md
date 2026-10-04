@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.10)
+# Project Rocket — PRD / GDD / System Design (v0.12)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -53,7 +53,7 @@
 Level dimulai: roket diam di Start Pad
    → Pemain menekan tombol pertama → roket mulai bergerak
    → (Level dengan puzzle) ambil Box → letakkan di Switch → Pintu terbuka
-   → Roket menyentuh Landing Zone dengan bagian selain Tip → WIN → level berikutnya
+   → Bagian roket mana pun (termasuk Tip) menyentuh Landing Zone → WIN → level berikutnya
    → Tip menyentuh apa pun yang solid → LOSE → restart instan (kembali ke Start Pad)
 ```
 
@@ -77,17 +77,18 @@ Aturan:
 
 Mengambil dan melepas Box **sepenuhnya otomatis**; tidak ada tombol tambahan untuk itu (lihat 3.5).
 
-### 3.3 Win Condition [LOCKED]
+### 3.3 Win Condition [LOCKED, direvisi v0.11]
+
+> **Revisi:** aturan lama (Tip menyentuh Landing Zone = hancur, sehingga roket harus mendarat tegak) dihapus. Pemain merasa **freeze/kaku saat mendarat kurang enak**, jadi Landing Zone sekarang adalah **Safe Zone**.
 
 Roket berhasil mencapai **Landing Zone** di posisi lain dari titik awal.
 
-**Kriteria:** bagian roket **selain Tip** (badan atau bagian bawah) menyentuh Landing Zone. Begitu itu terjadi, level langsung dianggap menang.
+**Kriteria:** **bagian roket mana pun, termasuk Tip,** yang menyentuh Landing Zone langsung memicu **win**. Sudut, kecepatan, dan posisi roket **tidak dicek**. Tidak ada syarat mendarat tegak.
 
-Sudut, kecepatan, dan posisi roket saat menyentuh **tidak dicek**.
+- Tip menyentuh Landing Zone **tidak** menghancurkan roket.
+- Jangan menambahkan pengecekan sudut, kecepatan, atau lamanya bertahan di Landing Zone.
 
-> **Landing tegak adalah konsekuensi, bukan pengecekan.** Roket harus mendarat dengan bagian bawah di bawah dan Tip di atas, tetapi aturan ini ditegakkan oleh aturan Tip (3.4): roket yang mendarat terbalik menyentuh Landing Zone dengan Tip-nya, sehingga hancur. Jangan menambahkan pengecekan sudut atau kecepatan untuk win.
-
-**Kasus tepi [DECIDED]:** roket yang menyentuh Landing Zone dari samping dengan badannya (miring, bahkan 90°) tetap **WIN** selama Tip tidak menyentuh apa pun.
+**Perilaku setelah menang [DECIDED: tidak boleh freeze; ASSUMPTION: detailnya]:** roket **tidak boleh berhenti kaku atau membeku** begitu menyentuh Landing Zone (masalah yang dirasakan saat playtest). Sebagai gantinya: kontrol dimatikan, **physics tetap berjalan**, dan roket **berhenti dengan lembut** lewat peredaman bertahap (drag naik halus selama `winSettleDurationSeconds`), bukan kecepatan yang langsung dipotong jadi nol. Nyala thruster **memudar** (bukan terputus), efek win dimainkan, dan layar win muncul setelah jeda singkat (`winScreenDelaySeconds`). Setelah win diputuskan, tabrakan Tip berikutnya diabaikan dan tidak bisa berubah menjadi lose.
 
 **Box tidak memicu win.** Hanya bagian roket yang dihitung. Box yang menyentuh Landing Zone tidak berpengaruh.
 
@@ -99,9 +100,10 @@ Sudut, kecepatan, dan posisi roket saat menyentuh **tidak dicek**.
 
 - Platform dan rintangan statis
 - **Batas level (Level Boundary)** [DECIDED, OQ-4]
-- Landing Zone
 - Pintu yang tertutup
 - Box **[ASSUMPTION]**, konsisten dengan "apa pun"
+
+**Pengecualian:** **Landing Zone** adalah Safe Zone dan **bukan** benda bahaya bagi Tip (lihat 3.3).
 
 Sebaliknya:
 - Badan/bagian bawah roket menyentuh platform → tabrakan fisika biasa, tidak hancur.
@@ -157,7 +159,7 @@ Di bagian bawah roket ada **Grab Point** yang mengambil **Box** secara otomatis.
 - **Thrust:** gaya dorong sepanjang sumbu atas lokal roket (arah hadap), diterapkan sebagai gaya murni di pusat massa sehingga **tidak menimbulkan torsi**. Besarnya `thrustForce`.
 - **Belok:** memutar roket ke kiri/kanan, **terpisah dari Thrust**. Roket bisa berbelok kapan saja, termasuk tanpa Thrust (gaya lunar lander). Rotasi dikendalikan lewat **kecepatan sudut target** (`turnSpeedDegreesPerSecond`) yang dicapai dengan percepatan (`turnAcceleration`) dan melambat saat tombol dilepas. Pendekatan ini lebih mudah dikontrol daripada torsi murni. Alternatif jika terasa kurang "fisika": `AddTorque`.
 
-Hasilnya: arah gerak mengikuti arah hadap roket; roket yang miring lalu Thrust bergerak miring; momentum dan gravitasi tetap berlaku. Mendarat tegak menjadi **keterampilan pemain** (meluruskan roket dengan tombol Belok), bukan akibat fisika yang tidak terkontrol. Aturan win/lose tidak berubah.
+Hasilnya: arah gerak mengikuti arah hadap roket; roket yang miring lalu Thrust bergerak miring; momentum dan gravitasi tetap berlaku. Pemain mengontrol arah dengan tombol Belok. Mendarat tidak perlu tegak karena Landing Zone adalah Safe Zone (3.3).
 
 ### 4.2 Parameter yang Wajib Bisa Di-tuning
 
@@ -169,6 +171,7 @@ Semua parameter diekspos di Inspector (ScriptableObject atau serialized field), 
 | `turnSpeedDegreesPerSecond` | Kecepatan putar maksimum saat Belok (derajat/detik) |
 | `gravityScale` | Skala gravitasi roket |
 | `linearDrag` | Redaman gerak lurus |
+| `winSettleDurationSeconds`, `winSettleLinearDrag`, `winSettleAngularDrag` | Peredaman bertahap setelah menang agar roket berhenti lembut, bukan membeku |
 | `turnAcceleration` | Seberapa cepat kecepatan putar mencapai target saat Belok ditekan atau dilepas |
 | `boxMass` | Massa Box (mempengaruhi seberapa berat roket saat membawa Box) |
 | `grabJoint*` | Parameter joint penggantung Box (panjang/jarak, redaman ayunan) |
@@ -218,6 +221,7 @@ Ready → Playing → Won
 
 - **Ready [DECIDED, OQ-6]:** roket **selalu diam di Start Pad** (physics dibekukan/kinematik). State ini berlangsung sampai pemain menekan **salah satu kontrol** (Thrust, Belok Kiri, atau Belok Kanan) **[ASSUMPTION: menekan Belok saja juga memulai]**.
 - Pada input pertama: state → `Playing`, physics roket aktif, dan input itu langsung diterapkan (tidak ada input yang "hilang").
+- **Won [DECIDED: tidak freeze]:** roket **tidak dibekukan**; kontrol dimatikan, physics tetap berjalan, roket berhenti lembut lewat peredaman bertahap, layar win muncul setelah jeda `winScreenDelaySeconds` (3.3).
 - Restart/retry mengembalikan **seluruh level** ke kondisi awal: roket di Start Pad, Box di posisi awal, Switch nonaktif, Pintu tertutup.
 - Transisi state hanya oleh **Game State Manager**; sistem lain hanya mengirim event.
 
@@ -241,9 +245,9 @@ Rocket (Rigidbody2D + body collider)
 
 | Yang bersentuhan | Hasil |
 |---|---|
-| **Tip** × Platform / Level Boundary / Pintu tertutup / Landing Zone / Box (selain Box yang dibawa roket itu) | **LOSE** |
+| **Tip** × Platform / Level Boundary / Pintu tertutup / Box (selain Box yang dibawa roket itu) | **LOSE** |
 | **Badan roket (non-Tip)** × Platform / Level Boundary / Pintu | Tabrakan fisika biasa |
-| **Badan roket (non-Tip)** × Landing Zone | **WIN** |
+| **Bagian roket mana pun (termasuk Tip)** × Landing Zone | **WIN** (Safe Zone) |
 | **Box** × Landing Zone | Tidak ada efek |
 | **Box** × Box Pad **warna sama** | Box lepas otomatis; jika Switch Pad, Pintu terbuka |
 | **Box** × Platform / Box Pad **warna lain** | Tabrakan biasa; Box tetap tergantung |
@@ -252,7 +256,7 @@ Rocket (Rigidbody2D + body collider)
 
 Aturan penting:
 - Lose dan win hanya boleh terpicu **sekali** per percobaan; kejadian pertama yang berlaku.
-- Jika Tip dan bagian lain menyentuh Landing Zone pada frame yang sama, **LOSE menang**.
+- Jika kontak Landing Zone dan Tip crash terjadi pada frame yang sama, **WIN menang** **[ASSUMPTION]** (Landing Zone adalah Safe Zone). Setelah hasil diputuskan, laporan berikutnya diabaikan.
 - Saat lose: hentikan kontrol, mainkan efek hancur, tunggu singkat, restart (lihat Pillar 4).
 
 ---
@@ -402,6 +406,7 @@ Arah art, palet, tools (MediBang, kanvas 1280 x 720), ukuran, dan alur aset dije
 ### 10.2 Feel / Juice
 
 - Partikel/api thruster saat tombol Thrust ditekan
+- Nyala thruster **memudar** saat menang (tidak terputus mendadak)
 - Efek hancur (coretan/ledakan doodle) dan screen shake ringan saat crash
 - Efek kecil saat Box menempel, Switch aktif, Pintu terbuka
 - Efek win
@@ -459,8 +464,8 @@ Aturan:
 - [ ] Kontrol roket tiga input (Thrust, Belok Kiri, Belok Kanan) sesuai 3.2 (keyboard + touch)
 - [ ] Fisika roket dengan parameter yang bisa di-tuning
 - [ ] State `Ready`: roket diam di Start Pad sampai input pertama
-- [ ] Lose: Tip menyentuh benda solid (platform, batas level, pintu, Landing Zone, Box)
-- [ ] Win: bagian selain Tip menyentuh Landing Zone
+- [ ] Lose: Tip menyentuh benda solid (platform, batas level, pintu, Box), **kecuali Landing Zone**
+- [ ] Win: bagian roket mana pun (termasuk Tip) menyentuh Landing Zone; roket tidak dibekukan setelah menang
 - [ ] Level tertutup dengan Level Boundary
 - [ ] Puzzle dasar: Grab Point (otomatis) + Box tergantung berayun + pencocokan warna Box Pad + Switch Pad + Pintu
 - [ ] Level authoring: gambar level penuh + collider manual (boundary dan platform), objek prefab berbagi satu sprite
@@ -526,8 +531,8 @@ Assets/
 
 | ID | Keputusan |
 |---|---|
-| OQ-1 | Win = bagian roket selain Tip menyentuh Landing Zone; landing tegak dipaksa oleh aturan Tip. |
-| OQ-2 | Lose = hanya Tip menyentuh benda solid apa pun. Pemain bebas menggerakkan roket. |
+| OQ-1 | Win = bagian roket mana pun, **termasuk Tip**, menyentuh Landing Zone (Safe Zone, direvisi v0.11). Sudut dan kecepatan tidak dicek; tidak ada syarat mendarat tegak. |
+| OQ-2 | Lose = hanya Tip menyentuh benda solid **selain Landing Zone** (direvisi v0.11). Pemain bebas menggerakkan roket. |
 | OQ-3 | *Digantikan v0.8:* mapping thruster per tombol tidak dipakai lagi (lihat OQ-16 dan 3.2). |
 | OQ-4 | Batas level berbahaya bagi Tip. Level tertutup; tidak ada Kill Plane. |
 | OQ-5 | Tidak ada fuel atau batas thrust. |
@@ -542,6 +547,7 @@ Assets/
 | OQ-14 | Box yang lepas di pad **bisa diambil lagi**; Home Pad **terpisah** dari Switch Pad. |
 | OQ-15 | Kamera **statis**, satu level per layar, untuk MVP. Masalah tombol touch diselesaikan lewat Control Safe Zone (9.1), bukan kamera follow. |
 | OQ-16 | Kontrol diganti menjadi **tiga input**: Thrust (`W`/Panah Atas/Spasi), Belok Kiri (`A`/Panah Kiri), Belok Kanan (`D`/Panah Kanan); tombol PC dapat di-rebind di Settings (Post-MVP). Mobile: Thrust kiri-bawah, Belok kiri/kanan di kanan-bawah. Alasan: pendekatan dua tombol terlalu sulit dikontrol. |
+| OQ-17 | Landing Zone = **Safe Zone**: kontak apa pun, termasuk Tip, langsung win. **Roket tidak boleh membeku** setelah menang; berhenti lembut lewat peredaman bertahap. Alasan: roket yang berhenti kaku saat menyentuh Landing Zone terasa kurang enak. |
 
 ### Masih terbuka
 
@@ -572,7 +578,7 @@ Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas 
 | Level Art | Gambar level 1280 x 720 (dibuat di MediBang) yang menjadi visual satu level; collision dibuat terpisah |
 | Switch Pad (Switch) | Box Pad yang terhubung ke Pintu |
 | Pintu | Rintangan yang terbuka hanya saat Switch Pad terisi Box yang cocok |
-| Landing Zone | Area tujuan yang memicu win |
+| Landing Zone (Safe Zone) | Area tujuan; kontak bagian roket mana pun, termasuk Tip, langsung memicu win |
 | Level Boundary | Dinding pembatas level; berbahaya bagi Tip |
 | Start Pad | Titik awal roket |
 | MVP | Versi minimum yang bisa dimainkan end-to-end |
@@ -595,3 +601,5 @@ Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas 
 | 0.9 | 2026-10-03 | Ditambah 7.5 Level Frame dan Kamera (32 x 18 unit, referensi 1280 x 720 px, pusat di (0, 0)); catatan ukuran canvas web dan resolusi render di Bagian 11. |
 | 0.9.1 | 2026-10-03 | Arah art dipindah ke `ART_GUIDELINES.md` (flat minimal, MediBang) menggantikan pencil vector/Figma. |
 | 0.10 | 2026-10-03 | Alur level diganti: satu gambar penuh per level + collision manual (boundary dan platform saja); SpriteShape tidak dipakai. Objek berbagi satu sprite (tint untuk warna). |
+| 0.11 | 2026-10-03 | **Landing Zone menjadi Safe Zone:** Tip menyentuhnya tidak lagi hancur; kontak apa pun langsung win; syarat mendarat tegak dihapus. Roket tidak dibekukan setelah menang. Prioritas simultan: win menang. |
+| 0.12 | 2026-10-03 | Dikonfirmasi: masalahnya roket membeku kaku saat menyentuh Landing Zone. Perilaku setelah menang: physics tetap berjalan, peredaman bertahap (`winSettle*`), thruster memudar, layar win setelah jeda. |

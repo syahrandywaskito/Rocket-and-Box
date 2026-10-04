@@ -61,10 +61,10 @@ namespace ProjectRocket.Gameplay
                     break;
 
                 case GameState.Playing:
+                case GameState.Won:
                     ActivatePhysics();
                     break;
 
-                case GameState.Won:
                 case GameState.Lost:
                 case GameState.Paused:
                     FreezePhysics();

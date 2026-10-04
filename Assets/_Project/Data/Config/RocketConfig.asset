@@ -12,9 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 919946a4e5b0614c8a426dee12b9125a, type: 3}
   m_Name: RocketConfig
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.RocketConfig
-  thrustForce: 17
-  turnTorque: 8
-  linearDrag: 0.5
-  angularDrag: 1.5
-  maxAngularVelocityDegreesPerSecond: 180
+  thrustForce: 22
+  turnTorque: 4.5
+  linearDrag: 0.8
+  angularDrag: 5.5
+  maxAngularVelocityDegreesPerSecond: 130
   regrabCooldownSeconds: 0.5
+  winSettleDurationSeconds: 1
+  winSettleLinearDrag: 3.5
+  winSettleAngularDrag: 9

@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.6)
+# Project Rocket — Architecture & Code Guidelines (v0.8)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -188,7 +188,7 @@ Penamaan dan aturan event: lihat 13.4.
 | `OnNextLevelRequested` | tidak ada | tombol Next | `LevelLoader` |
 
 Catatan:
-- `OnTipCrashed` dan `OnLandingZoneReached` adalah **laporan mentah**. `OnRocketDestroyed` dan `OnLevelCompleted` adalah **hasil resmi** setelah diputuskan `OutcomeResolver` (lihat 8.2). Pemisahan ini yang membuat aturan "lose menang jika bersamaan" bisa diterapkan.
+- `OnTipCrashed` dan `OnLandingZoneReached` adalah **laporan mentah**. `OnRocketDestroyed` dan `OnLevelCompleted` adalah **hasil resmi** setelah diputuskan `OutcomeResolver` (lihat 8.2). Pemisahan ini yang membuat aturan prioritas ("win menang jika bersamaan") bisa diterapkan di satu tempat.
 - Tipe channel: `VoidEventChannel`, `RocketControlInputEventChannel`, `GameStateEventChannel`, `LevelDataEventChannel`. Tambah tipe baru hanya jika ada payload baru.
 
 ---
@@ -292,15 +292,17 @@ Ready → Playing → Won
 - `GameStateMachine` (C# murni) memegang state dan aturan transisi yang valid.
 - `GameStateManager` (MonoBehaviour di App) menghosting mesin itu, mendengarkan event, dan me-raise `OnGameStateChanged`.
 - **Ready:** roket diam di Start Pad (physics dibekukan oleh `RocketBodyActivator`). Input pertama (tombol mana pun ditekan) memindah ke `Playing`, dan input itu langsung dipakai `RocketThrustMotor` dan `RocketTurnMotor`.
+- **Won [DECIDED: tidak freeze]:** roket **tidak dibekukan**. Motor dimatikan (tidak menerima input), physics tetap berjalan, `RocketWinSettler` menaikkan drag secara bertahap agar roket berhenti lembut, `ThrusterEffects` memudarkan nyala, efek win dimainkan, dan `GameStateManager` menampilkan layar win setelah jeda `winScreenDelaySeconds` (serialized field). `RocketBodyActivator` hanya membekukan saat `Ready`.
 
 ### 8.2 OutcomeResolver (Prioritas Win/Lose)
 
 `OutcomeResolver` (C# murni) mengumpulkan laporan dalam satu frame dan memutuskan hasil:
 
-- Jika `OnTipCrashed` pernah dilaporkan → hasil **Lose**.
-- Jika tidak, dan `OnLandingZoneReached` dilaporkan → hasil **Win**.
-- Hasil hanya diputuskan **sekali** per percobaan; laporan setelah itu diabaikan.
-- Keputusan diambil di akhir frame (`LateUpdate`) agar kasus "Tip dan badan menyentuh Landing Zone bersamaan" selalu **Lose**.
+- Jika `OnLandingZoneReached` dilaporkan → hasil **Win** (Landing Zone adalah Safe Zone).
+- Jika tidak, dan `OnTipCrashed` dilaporkan → hasil **Lose**.
+- **Win menang** jika keduanya terjadi pada frame yang sama **[ASSUMPTION]**.
+- Hasil hanya diputuskan **sekali** per percobaan; laporan setelah itu (termasuk `OnTipCrashed` setelah menang) diabaikan.
+- Keputusan diambil di akhir frame (`LateUpdate`) agar urutan callback fisika dalam satu frame tidak memengaruhi hasil.
 
 ---
 
@@ -312,7 +314,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 
 | Kelas | Tugas tunggal |
 |---|---|
-| `RocketConfig` | Menyimpan parameter tuning roket (`thrustForce`, `turnSpeedDegreesPerSecond`, `turnAcceleration`, `linearDrag`, `gravityScale`, massa Box, parameter joint) |
+| `RocketConfig` | Menyimpan parameter tuning roket (`thrustForce`, `turnSpeedDegreesPerSecond`, `turnAcceleration`, `linearDrag`, `gravityScale`, massa Box, parameter joint, `winSettleDurationSeconds`, `winSettleLinearDrag`, `winSettleAngularDrag`) |
 | `GameState` | Enum state game. **Di Data** karena menjadi payload `GameStateEventChannel` |
 | `RocketControlInput` | Struct tiga nilai (`IsThrusting`, `IsTurningLeft`, `IsTurningRight`). **Di Data** karena menjadi payload event channel |
 | `LevelFrameConfig` | Menyimpan lebar dan tinggi Level Frame (default 32 x 18 unit). **Satu-satunya sumber** ukuran frame untuk kamera, gizmo, validator, dan Safe Zone |
@@ -335,8 +337,9 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 |---|---|
 | `RocketThrustMotor` | Menerapkan gaya dorong ke arah hadap roket saat Thrust ditekan |
 | `RocketTurnMotor` | Memutar roket ke kiri/kanan menuju kecepatan sudut target saat Belok ditekan |
-| `RocketBodyActivator` | Membekukan/mengaktifkan physics roket sesuai state game |
-| `TipDetector` | Mendeteksi Tip menyentuh benda solid dan melaporkannya |
+| `RocketBodyActivator` | Membekukan physics roket hanya saat `Ready` dan mengaktifkannya saat `Playing`; **tidak** membekukan saat `Won` |
+| `RocketWinSettler` | Setelah `Won`, menaikkan drag linear dan angular roket secara bertahap (durasi dan nilai dari `RocketConfig`) agar roket berhenti lembut tanpa dibekukan |
+| `TipDetector` | Mendeteksi Tip menyentuh benda solid (kecuali layer `LandingZone`) dan melaporkannya |
 | `Grabber` | Memutuskan kapan Box diambil/dilepas (kontak dengan Box dan pad) |
 | `BoxAttachment` | Membuat dan menghapus joint penggantung Box |
 | `Box` | Menyimpan warna dan status Box (dibawa atau tidak) |
@@ -344,7 +347,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `HomePad` | Pad asal Box; menerima Box-nya sendiri |
 | `SwitchPad` | Pad yang melaporkan aktif/nonaktif ke Pintu |
 | `Door` | Membuka/menutup collider Pintu berdasarkan status `SwitchPad` |
-| `LandingZone` | Mendeteksi bagian roket selain Tip menyentuhnya dan melaporkan win |
+| `LandingZone` | Mendeteksi kontak bagian roket mana pun (termasuk Tip) dan melaporkan win (Safe Zone) |
 | `LevelRoot` | Menyimpan referensi penting satu level (mis. `StartPad`) |
 
 ### 9.4 Presentation
@@ -352,7 +355,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | Kelas | Tugas tunggal |
 |---|---|
 | `RocketVisual` | Mengatur sprite/animasi roket |
-| `ThrusterEffects` | Menganimasikan nyala thruster (skala/alpha pada sprite flame atau partikel) saat Thrust ditekan |
+| `ThrusterEffects` | Menganimasikan nyala thruster (skala/alpha pada sprite flame atau partikel) saat Thrust ditekan, dan **memudarkannya** saat state bukan `Playing` (tanpa terputus mendadak) |
 | `ExplosionEffect` | Memainkan efek hancur (partikel + animasi transformasi) saat `OnRocketDestroyed` |
 | `LevelCameraFitter` | Mengatur posisi dan ukuran kamera agar seluruh Level Frame selalu terlihat penuh di rasio layar apa pun |
 | `BoxVisual`, `DoorVisual`, `SwitchPadVisual` | Tampilan dan animasi transformasi lokal. Visual Box/Pad memberi **tint** dari `BoxColorDefinition` pada sprite dasar yang sama dan menampilkan simbolnya |
@@ -391,9 +394,9 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 
 - Gunakan **layer/tag, bukan nama objek**, untuk membedakan benda.
 - `Rigidbody2D` roket memakai **Collision Detection: Continuous**, terutama jika boundary memakai `EdgeCollider2D` tipis, agar roket tidak menembus.
-- Matriks tabrakan (Edit → Project Settings → Physics 2D) diatur agar `Tip` berinteraksi dengan `Platform`, `Boundary`, `LandingZone`, `Door`, `Box`.
+- Matriks tabrakan (Edit → Project Settings → Physics 2D) diatur agar `Tip` berinteraksi dengan `Platform`, `Boundary`, `Door`, `Box`. **`LandingZone` tidak dianggap bahaya bagi Tip.**
 - Box yang sedang dibawa **mengabaikan tabrakan** dengan roket pembawanya selama menempel (`Physics2D.IgnoreCollision`).
-- `LandingZone` punya collider solid agar roket bisa mendarat. `TipDetector` melaporkan crash saat **Tip** menyentuhnya; `LandingZone` melaporkan win saat **bagian lain** roket menyentuhnya.
+- `LandingZone` punya collider solid agar roket bisa mendarat/bersandar di atasnya. **Kontak bagian roket mana pun, termasuk Tip,** dilaporkan `LandingZone` sebagai win. `TipDetector` **mengabaikan** kontak dengan layer `LandingZone`.
 
 ---
 
@@ -681,3 +684,5 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.4 | 2026-10-03 | **Kontrol direvisi** ke Thrust + Belok Kiri + Belok Kanan: `RocketMotor` dipecah jadi `RocketThrustMotor` dan `RocketTurnMotor`; event `OnControlInputChanged`; `RocketControlInput`; `IRocketInputSource`; dukungan rebinding. **Perbaikan:** `GameState` dan `RocketControlInput` dipindah ke layer Data karena menjadi payload event channel (sebelumnya melanggar aturan dependensi). |
 | 0.5 | 2026-10-03 | Ditambah 7.6 Level Frame dan Kamera: `LevelFrameConfig` (Data), `LevelCameraFitter` (Presentation), `LevelFrameGizmo` (Editor), cek frame di `LevelValidator`; resolusi referensi 1280 x 720. |
 | 0.6 | 2026-10-03 | Level = gambar penuh per level + collision manual (boundary dan platform); SpriteShape dihapus. Animasi lewat transformasi di engine (5.4). Template level, validator, dan tabel Visual disesuaikan. |
+| 0.7 | 2026-10-03 | Landing Zone = Safe Zone: Tip menyentuhnya tidak crash, kontak apa pun = win; prioritas simultan win menang; state Won tidak membekukan roket. |
+| 0.8 | 2026-10-03 | Perilaku `Won` dikunci: tidak freeze. Ditambah `RocketWinSettler` (peredaman bertahap), parameter `winSettle*` di `RocketConfig`, dan fade nyala thruster. |
