@@ -1,0 +1,295 @@
+# Project Rocket — Art Guidelines (v0.2)
+
+> Panduan art untuk developer, artist, dan AI agent.
+> Dokumen ini **menggantikan arah art di PRD 10.1** (sebelumnya pencil vector ala Doodle Jump di Figma).
+> Referensi terkait: `PROJECT_ROCKET_PRD.md` (10.4 placeholder, 7.5 Level Frame), `ARCHITECTURE.md` (5.1 pola `Visual`, 5.3 placeholder).
+
+---
+
+## 0. Cara Membaca Dokumen Ini
+
+- **[DECIDED]** = final. **[ASSUMPTION]** = asumsi sementara; belum dikonfirmasi developer. **[VERIFY]** = perlu dicek di versi aplikasi yang dipakai.
+- Agent **tidak menggambar art**. Agent memakai dokumen ini untuk **ukuran, penamaan file, lokasi folder, dan pengaturan import** yang benar, serta tidak mengubah ukuran/pivot aset tanpa izin.
+- Selama art final belum ada, visual memakai **placeholder shape** (PRD 10.4). Art final menggantikannya hanya di child `Visual` (ARCHITECTURE 5.1).
+
+---
+
+## 1. Arah Art
+
+### 1.1 Referensi
+
+Referensi gaya: **Conservation of Bass** (Emlise, happysquared, sunnydazey, Hokori). Menurut post-mortem developernya, art-nya dibuat **minimal dan flat**, terinspirasi **Baba Is You**, dengan **palet terinspirasi tema warna Monokai** (pink di atas latar gelap jenuh), dan sprite pixel art-nya diberi **smoothing shader**.
+
+> Ambil **prinsipnya**, jangan menyalin sprite atau palet persis dari game referensi.
+
+### 1.2 Arah Project Rocket [DECIDED]
+
+- **Flat minimal dengan tepi bersih**, digambar langsung di resolusi 1280 x 720 (tanpa pipeline pixel art + shader).
+- Hasil akhirnya menyerupai pixel art yang sudah dihaluskan: bentuk sederhana, warna solid, sudut tegas.
+- Jika kelak ingin pixel art sungguhan (kanvas kecil, diperbesar), ada konsekuensi: filter Point, dan idealnya smoothing shader. Itu keputusan terpisah.
+
+### 1.3 Prinsip Visual [DECIDED]
+
+1. **Bentuk sederhana dan geometris**; siluet harus langsung terbaca.
+2. **Warna solid.** Tanpa gradient, shadow, glow, atau tekstur berat.
+3. **Satu warna dominan per objek.**
+4. **Kontras tinggi** terhadap latar gelap.
+5. **Tip (ujung atas roket) selalu berwarna pink menonjol**, karena Tip adalah bahaya utama game.
+6. Konsisten: ketebalan, radius sudut, dan gaya tepi sama di semua aset.
+
+---
+
+## 2. Tools dan Kanvas
+
+| Item | Nilai |
+|---|---|
+| Aplikasi | **MediBang Paint** [DECIDED] |
+| Kanvas utama | **1280 x 720 px**, RGB [DECIDED] |
+| Skala ke Unity | **40 px = 1 unit** (Level Frame 32 x 18 unit; PRD 7.5) |
+| Latar aset (sprite) | **Transparan** |
+| Grid | Atur satuan grid ke **40 px** (menu View, Grid). Pixel Grid tampil saat zoom 600% ke atas |
+
+---
+
+## 3. Palet (Titik Awal) [ASSUMPTION]
+
+Berangkat dari palet tema Monokai klasik; bukan palet persis game referensi. Simpan sebagai **color set/swatch** di MediBang dan jangan memakai warna di luar palet tanpa memperbarui tabel ini.
+
+| Peran | Hex |
+|---|---|
+| Background | `#272822` |
+| Platform / terrain | `#3E3D32` |
+| Rocket body | `#F8F8F2` |
+| **Tip (bahaya)** | `#F92672` |
+| Landing Zone | `#A6E22E` |
+| Box / Pad (warna 1) | `#FD971F` |
+| Box / Pad (warna 2) | `#66D9EF` |
+| Box / Pad (warna 3) | `#AE81FF` |
+| Box / Pad (warna 4) | `#E6DB74` |
+
+Warna Box/Pad di sini harus sama dengan warna di asset `BoxColorDefinition` di Unity.
+
+---
+
+## 4. Brush dan Pengaturan di MediBang
+
+Karena gayanya flat, **hindari brush bertekstur** (watercolor, airbrush, pensil berbintik, blur).
+
+| Kebutuhan | Cara |
+|---|---|
+| Bentuk flat (hampir semua aset) | **Selection lalu Fill (bucket)** dengan satu warna palet |
+| Merapikan tepi | **Pen keras bulat**: opacity 100%, pressure sensitivity (ukuran dan opacity) **mati**, stabilizer sedang |
+| Tepi halus | **Brush Anti-aliasing ON** (pengaturan brush) |
+| Pixel art keras (hanya jika dipilih, lihat 1.2) | Brush **"dot"** dari Cloud Materials (cari kata "dot") atau Dot tool (1 sampai 3 px), anti-aliasing **OFF** |
+| Layer | Pisahkan layer: bentuk dan detail. Gunakan **Protect Alpha** saat mewarnai ulang. Untuk level, buat **layer terrain terpisah** agar bisa diekspor sendiri bila perlu (lihat 6.2) |
+
+[VERIFY] Nama brush dan letak menu bisa berbeda antar versi dan platform MediBang. Yang penting adalah sifatnya: tepi tegas, ketebalan konstan, tanpa tekstur.
+
+---
+
+## 5. Ukuran Pasti (Kanvas 1280 x 720, 40 px = 1 unit)
+
+**Konversi koordinat** dari piksel MediBang ke Unity (titik tengah kanvas = (0, 0), sumbu Y ke atas):
+
+```
+unityX = (px - 640) / 40
+unityY = (360 - py) / 40
+```
+
+**Ukuran awal elemen** (dituning saat playtest; semua **kelipatan 20 px** agar menempel ke grid) [ASSUMPTION]:
+
+| Elemen | Ukuran (px) | Unit |
+|---|---|---|
+| Boundary (tebal dinding, di tepi frame) | 40 | 1 |
+| Area main di dalam boundary | 1200 x 640 | 30 x 16 |
+| Platform (tebal minimum) | 40, kelipatan 20 | >= 1 |
+| Roket | 40 x 60 | 1 x 1,5 |
+| Box | 40 x 40 | 1 x 1 |
+| Pad (Home / Switch) | 80 x 20 | 2 x 0,5 |
+| Pintu | 40 x 160 | 1 x 4 |
+
+Catatan:
+- **Collision dibuat manual di Unity** (`PolygonCollider2D`/`EdgeCollider2D`) mengikuti gambar level, hanya untuk boundary dan platform. Jika ukuran art roket diubah, beri tahu developer agar collider dan konfigurasi disesuaikan.
+- Boundary berada **tepat di tepi** Level Frame (PRD 7.5).
+
+---
+
+## 6. Art Level [DECIDED]
+
+### 6.1 Pendekatan
+
+- **Setiap level digambar manual sebagai satu gambar penuh** di MediBang (1280 x 720), lalu dimasukkan ke Unity.
+- Di Unity, gambar level diberi **collision manual** (`PolygonCollider2D` atau `EdgeCollider2D`) **hanya untuk boundary dan platform**. Dekorasi tidak punya collision.
+- **Objek** (Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu) **tidak digambar di gambar level**. Masing-masing memakai **satu gambar yang sama untuk semua level** dan ditaruh sebagai prefab (6.3).
+- **SpriteShape tidak dipakai.**
+
+### 6.2 Gambar Level
+
+| Item | Aturan |
+|---|---|
+| Kanvas | 1280 x 720 px, berpusat di (0, 0) saat masuk Unity (PPU 40) |
+| Boundary | Dinding setebal 40 px di tepi kanvas, tepat di tepi Level Frame |
+| Isi | Platform, dekorasi, background level. **Tanpa** Box, Pad, Pintu, Landing Zone, Start Pad |
+| Penanda posisi objek | Boleh digambar di **layer panduan** yang **tidak diekspor** |
+| Layer terrain | Pisahkan di MediBang. Opsional: ekspor terpisah dengan latar transparan untuk membantu membuat collision (lihat 6.4) |
+| Warna | Hanya palet (Bagian 3) |
+| Ekspor | PNG, nama `LevelArt_NN.png` |
+
+### 6.3 Objek yang Dipakai Ulang (Satu Gambar)
+
+| Objek | Gambar | Catatan |
+|---|---|---|
+| Box | `Box.png` | Digambar **putih (`#FFFFFF`)** agar bisa diberi warna lewat **tint** dari `BoxColorDefinition` **[ASSUMPTION]** |
+| Home Pad | `Pad_Home.png` | Putih, ditint |
+| Switch Pad | `Pad_Switch.png` | Putih, ditint; bentuknya berbeda dari Home Pad |
+| Simbol pembeda warna | `Symbol_*.png` (satu per warna) | Ditumpuk di atas Box/Pad (aksesibilitas) |
+| Pintu | `Door.png` | Satu gambar |
+| Landing Zone | `LandingZone.png` | Hijau |
+| Start Pad | `StartPad.png` | Netral |
+
+Dengan cara ini menambah warna Box baru cukup menambah asset `BoxColorDefinition` tanpa menggambar ulang.
+
+### 6.4 Collision
+
+- **`PolygonCollider2D`** untuk area solid, **`EdgeCollider2D`** untuk garis atau dinding tipis. Diedit manual di Scene view mengikuti gambar.
+- Layer: `Platform` untuk platform, `Boundary` untuk dinding pembatas.
+- `Rigidbody2D` roket memakai **Collision Detection: Continuous**, terutama jika memakai `EdgeCollider2D` tipis, agar roket tidak menembus.
+- Opsional **[VERIFY]**: Unity Sprite Editor punya *Custom Physics Shape* yang bisa menghasilkan outline dari alpha. Itu hanya berguna untuk layer terrain yang diekspor dengan latar transparan, bukan untuk gambar level penuh yang opaque.
+
+### 6.5 Konsekuensi yang Diterima
+
+- Gambar level dan collision dibuat **terpisah**. Jika gambar diubah, collision harus dicek ulang manual. `LevelValidator` tidak bisa memeriksa kesesuaian keduanya.
+- **Memori:** 1280 x 720 RGBA kira-kira **3,5 MB per level** di memori. Hanya satu level dimuat pada satu waktu, tetapi **ukuran build WebGL bertambah seiring jumlah level**; pantau dan uji kompresi.
+
+---
+
+## 7. Animasi: Transformasi di Engine [DECIDED]
+
+**Tidak ada animasi sprite per frame.** Animasi dibuat di engine lewat **transformasi** (posisi, rotasi, skala, warna/alpha) pada satu sprite per elemen, atau lewat partikel. Mekanisme teknisnya ada di ARCHITECTURE 5.4.
+
+### 7.1 Implikasi untuk Art
+
+- Bagian yang bergerak digambar sebagai **sprite terpisah**: `Rocket_Body.png` dan `Rocket_Flame.png` (nyala thruster); Pintu satu gambar.
+- **Pivot** diatur di titik yang relevan (contoh: `Rocket_Flame` di ujung yang menempel ke roket; Pintu di tepi/engsel) **[ASSUMPTION]**.
+- Partikel (ledakan, percikan) memakai sprite sederhana (persegi/lingkaran) dari palet.
+- **Tip tetap pink** dan terlihat jelas.
+- **Collider tidak ikut beranimasi**, jadi animasi tidak boleh mengubah ukuran atau posisi collider.
+
+### 7.2 Daftar Animasi (MVP) [ASSUMPTION]
+
+| Elemen | Animasi transformasi |
+|---|---|
+| Nyala thruster | Skala (misalnya sumbu Y) berdenyut atau alpha berkedip saat Thrust ditekan |
+| Roket hancur | Partikel + skala/fade pada badan roket |
+| Pintu | Bergeser atau berskala saat buka/tutup |
+| Box / Pad | "Pop" skala kecil saat Box menempel atau lepas |
+| Menang | "Pop" skala pada Landing Zone atau roket |
+
+Semua nilai (durasi, kurva, kekuatan) dituning di engine.
+
+---
+
+## 8. Ekspor dan Import ke Unity
+
+| Item | Nilai |
+|---|---|
+| Format | **PNG transparan** |
+| Skala ekspor | **1x** dari kanvas 1280 x 720, jadi **Pixels Per Unit = 40** |
+| Jika diekspor 2x | **PPU = 80** (ukuran di dunia game tetap sama) |
+| Filter Mode | **Bilinear** (flat dengan tepi halus). **Point** hanya untuk pixel art keras |
+| Mipmaps | Mati (2D) |
+| Kompresi | Rendah atau None untuk sprite utama (warna flat tampak bergaris jika dikompres keras); cek ukuran build WebGL |
+| Wrap Mode | Clamp |
+| Gambar level (`LevelArt`) | Sprite Single, PPU 40, Mesh Type Full Rect, mipmap mati, Read/Write mati; uji kompresi terhadap ukuran build WebGL |
+| Sprite Mode | Single (satu aset), Multiple hanya untuk spritesheet |
+
+---
+
+## 9. Penamaan File dan Lokasi
+
+Aset memakai pola **`Kategori_Nama_Keadaan_Frame`** (PascalCase dipisah underscore).
+
+| Contoh | Arti |
+|---|---|
+| `Rocket_Body.png` | Badan roket (termasuk Tip pink) |
+| `Rocket_Flame.png` | Nyala thruster (satu gambar, dianimasikan lewat transformasi) |
+| `Box.png` | Box dasar berwarna putih, ditint dari `BoxColorDefinition` |
+| `Pad_Switch.png`, `Pad_Home.png` | Pad dasar berwarna putih, ditint |
+| `Symbol_Star.png`, `Symbol_Dot.png`, ... | Simbol pembeda warna |
+| `Door.png` | Pintu (satu gambar) |
+| `LevelArt_05.png` | Gambar level 5 (1280 x 720) |
+
+Lokasi:
+
+```
+Assets/_Project/Art/
+ ├─ Characters/Rocket/    (Rocket_Body, Rocket_Flame)
+ ├─ LevelElements/        (Box, Pad_Home, Pad_Switch, Door, LandingZone, StartPad, Symbol_*)
+ ├─ Levels/               (LevelArt_01.png, LevelArt_02.png, ...)
+ ├─ Backgrounds/          (background di luar gambar level)
+ └─ UI/
+
+ArtSource/                (di root repo, di luar Assets: file proyek MediBang)
+```
+
+File proyek MediBang (sumber) disimpan di `ArtSource/` **di luar `Assets/`** agar tidak diimpor Unity **[ASSUMPTION]**. Pertimbangkan Git LFS jika file besar.
+
+---
+
+## 10. Keterbacaan dan Aksesibilitas
+
+- **Tip** pink menonjol, **Landing Zone** hijau, platform netral gelap.
+- Box dan Pad perlu **simbol atau bentuk pembeda selain warna** (titik, garis, bintang) di art final, agar terbaca pemain buta warna (PRD 3.5). Placeholder cukup warna.
+- **Switch Pad** harus berbeda bentuk dari **Home Pad** meski warnanya sama.
+- Tombol touch semi-transparan (nilai awal 30 sampai 50% opacity; PRD 9.1).
+- Background harus **cukup besar** untuk menutupi area tambahan di rasio layar ekstrem (PRD 7.5).
+
+---
+
+## 11. Mengganti Placeholder dengan Art Final
+
+1. Ganti sprite hanya di child **`Visual`** setiap prefab.
+2. **Pertahankan ukuran dan pivot** sesuai Bagian 5, agar collider tetap selaras.
+3. Jangan mengubah script Gameplay atau Core untuk keperluan art.
+4. Cek Tip tetap mudah dibedakan di semua keadaan (termasuk saat animasi).
+5. Cek ukuran build WebGL setelah aset baru masuk.
+
+---
+
+## 12. Checklist Per Aset
+
+- [ ] Ukuran sesuai tabel Bagian 5 (kelipatan 20 px)
+- [ ] Warna hanya dari palet (Bagian 3)
+- [ ] Latar transparan, margin 2 sampai 4 px
+- [ ] Nama sesuai pola Bagian 9
+- [ ] Gambar level 1280 x 720, boundary 40 px di tepi, pas memenuhi Level Frame
+- [ ] Objek dasar berwarna putih jika ditint; pivot sesuai Bagian 7
+- [ ] Tip pink dan terlihat jelas
+- [ ] Import: PPU 40, filter, mipmap, kompresi sesuai Bagian 8
+- [ ] Disimpan di folder yang benar; file sumber di `ArtSource/`
+
+---
+
+## 13. Keputusan, Asumsi, dan Hal yang Perlu Diverifikasi
+
+| Hal | Status |
+|---|---|
+| Aplikasi MediBang, kanvas 1280 x 720 | **[DECIDED]** |
+| Arah flat minimal ala Conservation of Bass | **[DECIDED]** |
+| Level = satu gambar penuh per level + collision manual hanya untuk boundary dan platform | **[DECIDED]** |
+| Objek memakai satu gambar yang sama dan dipakai terus | **[DECIDED]** |
+| Animasi lewat transformasi di engine (bukan per frame) | **[DECIDED]** |
+| Palet dan ukuran awal elemen (Bagian 3 dan 5) | Nilai awal; **dituning saat playtest** |
+| Box/Pad digambar putih dan diberi warna lewat tint | [ASSUMPTION] |
+| Daftar animasi dan pivot (Bagian 7) | [ASSUMPTION] |
+| Custom Physics Shape untuk membantu collision | [VERIFY] |
+| Nama dan letak brush di versi MediBang yang dipakai | [VERIFY] |
+
+---
+
+## 14. Changelog
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | 2026-10-03 | Draft awal: arah art (referensi Conservation of Bass), palet, brush MediBang, ukuran pasti 1280 x 720, alur art level hibrida, panduan animasi, ekspor dan import Unity, penamaan |
+| 0.2 | 2026-10-03 | **Level:** satu gambar penuh per level + collision manual (boundary dan platform saja), SpriteShape tidak dipakai. Objek satu gambar yang dipakai ulang (tint untuk warna). **Animasi:** transformasi di engine, bukan per frame. Arah flat minimal dikonfirmasi. |

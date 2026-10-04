@@ -162,6 +162,7 @@ GameObject:
   - component: {fileID: 167721151}
   - component: {fileID: 167721150}
   - component: {fileID: 167721153}
+  - component: {fileID: 167721154}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -287,6 +288,21 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &167721154
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 167721149}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 293e8e570b44d58fdb50ce3c6e7495d9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.LevelCameraFitter
+  targetCamera: {fileID: 167721151}
+  frameConfig: {fileID: 11400000, guid: 10dc9644702907d9897e6b8023b49f3c, type: 2}
+  onLevelLoadedChannel: {fileID: 11400000, guid: 13166a8fffe84f9b994db05d40f68793, type: 2}
 --- !u!1 &579570800
 GameObject:
   m_ObjectHideFlags: 0

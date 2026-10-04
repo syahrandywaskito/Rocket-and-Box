@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.8)
+# Project Rocket — PRD / GDD / System Design (v0.10)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -261,8 +261,8 @@ Aturan penting:
 
 | Elemen | MVP? | Cara dibuat | Deskripsi |
 |---|---|---|---|
-| Platform / terrain | Ya | **SpriteShape** (digambar) | Benda solid; berbahaya bagi Tip |
-| Level Boundary | Ya | SpriteShape atau collider bingkai | Dinding tertutup di sekeliling level; berbahaya bagi Tip |
+| Platform / terrain | Ya | Gambar level (MediBang) + collider manual | Benda solid; berbahaya bagi Tip |
+| Level Boundary | Ya | Collider manual di gambar level | Dinding tertutup di sekeliling level; berbahaya bagi Tip |
 | Start Pad | Ya | Prefab (manual) | Titik awal; roket diam di sini sampai input pertama |
 | Landing Zone | Ya | Prefab (manual) | Titik tujuan; memicu win |
 | Box | Ya | Prefab (manual) | Benda yang dibawa roket; punya warna |
@@ -303,23 +303,43 @@ Aturan penting:
 
 Level dibuat sebagai Scene atau Prefab di Unity, dengan metadata (nama, nomor, urutan) di **ScriptableObject** (`LevelData`). Sediakan ruang di `LevelData` untuk mode kamera (default **Static**) agar mode **Follow** bisa ditambah kemudian tanpa mengubah struktur. Detail ditentukan di dokumen arsitektur.
 
-### 7.4 Alur Pembuatan Level (Level Authoring) [ASSUMPTION, rekomendasi]
+### 7.4 Alur Pembuatan Level (Level Authoring) [DECIDED]
 
-**Terrain dan platform digambar dengan Unity 2D SpriteShape**, bukan gambar sprite manual per platform.
+Setiap level **digambar manual sebagai satu gambar** di MediBang (1280 x 720), lalu dimasukkan ke Unity dengan collision manual.
 
-1. Buat objek **Sprite Shape (Closed Shape)**, lalu bentuk outline-nya dengan menggambar/mengedit titik spline di Scene view.
-2. **Fill texture** (coretan pencil/hatching, bisa di-tile) otomatis mengisi bagian dalam bentuk yang tertutup.
-3. **Edge sprite** (garis tepi coretan tangan) dipasang lewat **Sprite Shape Profile** (Angle Ranges) dan mengikuti outline.
-4. Tambahkan **Polygon Collider 2D** (bentuk solid) atau **Edge Collider 2D** (hanya garis tepi). Dengan *Update Collider* aktif, collider ikut berubah mengikuti bentuk saat diedit.
-5. Beri **layer Platform** agar Tip menganggapnya berbahaya (lihat 5.4).
+1. **Gambar level** di MediBang pada kanvas 1280 x 720 (konvensi lengkap di `ART_GUIDELINES.md`), ekspor PNG.
+2. **Import ke Unity** (PPU 40) dan taruh sebagai `SpriteRenderer` di prefab level pada posisi (0, 0), sehingga pas memenuhi Level Frame.
+3. **Buat collision hanya untuk boundary dan platform:** `PolygonCollider2D` (area solid) dan/atau `EdgeCollider2D` (garis), diedit manual di Scene view mengikuti gambar, dengan layer `Platform`/`Boundary`. Dekorasi tidak punya collision.
+4. **Taruh objek** (Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu) sebagai prefab. Setiap objek memakai **satu gambar yang sama untuk semua level**; warna Box/Pad diberikan lewat tint dari `BoxColorDefinition` **[ASSUMPTION]**.
+5. Buat `LevelData` dan masukkan ke `LevelCatalog` (ARCHITECTURE 7.4).
 
-Yang tetap diletakkan **manual sebagai prefab**: Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu.
+Catatan dan konsekuensi:
+- `Rigidbody2D` roket memakai **Collision Detection: Continuous**, terutama jika boundary memakai `EdgeCollider2D` tipis, agar roket tidak menembus.
+- Gambar level dan collision dibuat **terpisah**; jika gambar diubah, collision dicek ulang manual. `LevelValidator` tidak bisa memeriksa kesesuaian keduanya.
+- Memori: sekitar 3,5 MB per level di memori (1280 x 720 RGBA). Hanya satu level dimuat sekaligus, tetapi ukuran build WebGL bertambah seiring jumlah level.
+- **SpriteShape tidak dipakai.**
 
-Catatan teknis:
-- SpriteShape adalah **package** (`com.unity.2d.spriteshape`), pastikan terpasang lewat Package Manager.
-- Texture fill: Texture Type **Sprite (2D and UI)**, Mesh Type **Full Rect**, Wrap Mode **Repeat**, dan harus **seamless** agar tidak terlihat sambungan. Aktifkan **World Space UV** agar pola konsisten antar shape.
-- Atur *Detail* dan *Optimize* collider ke nilai wajar agar collider tidak terlalu padat (penting untuk performa WebGL mobile).
-- Atur titik spline ke mode sudut tajam (Linear) untuk platform kaku, atau halus untuk nuansa doodle.
+### 7.5 Level Frame dan Kamera [DECIDED: ukuran; ASSUMPTION: perilaku fit]
+
+Masalah yang diselesaikan: level digambar di Prefab Mode tanpa acuan kamera, sehingga sulit menentukan posisi tengah. Solusinya satu **Level Frame** yang menjadi acuan tunggal untuk kamera dan semua level.
+
+| Item | Nilai |
+|---|---|
+| Rasio | 16:9 |
+| Resolusi referensi | **1280 x 720 px** [DECIDED] |
+| Ukuran di dunia game | **32 x 18 unit** (40 piksel per unit) |
+| Titik pusat | (0, 0) = pusat frame = pusat kamera |
+| Kamera | Orthographic, `Orthographic Size` **9**, posisi (0, 0, -10) |
+| `LevelRoot` di scene Gameplay | Selalu di (0, 0, 0) |
+
+Aturan:
+- **Semua isi level berada di dalam frame**, dan Level Boundary tepat di tepi frame.
+- **Kamera menyesuaikan layar, bukan sebaliknya:** seluruh frame selalu terlihat penuh di rasio layar apa pun. Layar lebih lebar menambah ruang di kiri-kanan, layar lebih sempit menambah ruang di atas-bawah. Area tambahan itu hanya background, jadi **background harus cukup besar**.
+- **Art dari MediBang:** gambar level berukuran 1280 x 720 dengan **Pixels Per Unit = 40** agar 1:1 dengan Level Frame (lihat `ART_GUIDELINES.md`).
+- **Bantuan saat menggambar level:** gizmo frame di Scene view (juga di Prefab Mode), Game view diatur ke 1280 x 720, dan Grid and Snap 0.5 atau 1 unit.
+- **Control Safe Zone** dalam unit pada frame ini: sekitar 6,4 x 6,3 unit (kiri-bawah, Thrust) dan 9,6 x 6,3 unit (kanan-bawah, Belok).
+- Ukuran frame **dikunci sebelum banyak level dibuat**. Mengubahnya berarti menggambar ulang semua level.
+- Level yang tidak muat satu frame: perbesar frame untuk semua level, atau tambah mode kamera Follow (Post-MVP).
 
 ---
 
@@ -375,13 +395,9 @@ Aturan:
 
 ## 10. Art, Audio, dan Feel
 
-### 10.1 Art Style [DECIDED, OQ-8]
+### 10.1 Art Style [DECIDED, OQ-8; direvisi v0.9.1]
 
-- **Gaya:** pencil vector hand-drawn, terasa seperti coretan di buku catatan, referensi **Doodle Jump**.
-- Dibuat di **Figma**.
-- Siluet harus jelas dan mudah dibaca. Tip roket, Box, Switch, Pintu, dan Landing Zone harus langsung bisa dibedakan, karena **Tip adalah bahaya utama**.
-- Background bernuansa kertas bergaris/berpetak (opsional).
-- **[ASSUMPTION]** Aset diekspor dari Figma sebagai **PNG transparan** (resolusi cukup untuk layar mobile) untuk menghindari masalah kompatibilitas SVG di Unity dan menjaga performa WebGL.
+Arah art, palet, tools (MediBang, kanvas 1280 x 720), ukuran, dan alur aset dijelaskan di **`ART_GUIDELINES.md`**, yang **menggantikan** arah sebelumnya (pencil vector ala Doodle Jump di Figma). Ringkasnya: **flat minimal dengan tepi bersih** ala Conservation of Bass **[ASSUMPTION]**, Tip selalu pink menonjol.
 
 ### 10.2 Feel / Juice
 
@@ -402,7 +418,7 @@ Untuk sementara, **semua visual memakai placeholder berupa shape sederhana** ber
 | Entitas | Placeholder |
 |---|---|
 | Roket | Badan persegi panjang + hidung segitiga di atas (hidung = **Tip**, diberi warna menonjol, misalnya merah) + satu persegi/segitiga kecil di bawah sebagai nyala thruster (muncul saat Thrust ditekan) |
-| Platform / terrain | SpriteShape dengan fill polos abu gelap |
+| Platform / terrain | Gambar level placeholder: blok abu gelap dengan collider manual |
 | Level Boundary | Warna lebih gelap dari platform |
 | Start Pad | Persegi panjang pipih berwarna netral |
 | Landing Zone | Persegi panjang hijau |
@@ -425,7 +441,9 @@ Aturan:
 | Target build | Unity **WebGL** |
 | Ukuran build | Jaga kecil agar loading cepat di mobile: kompres tekstur, hindari aset berlebihan |
 | Performa mobile | Unity WebGL di mobile browser didukung dengan batasan (memori, ukuran build). **Wajib dites di perangkat mobile nyata**, bukan hanya di PC. |
-| Layout layar | **Landscape** **[DECIDED]**; kamera orthographic statis dengan rasio acuan 16:9 dan letterbox/area aman untuk rasio lain **[ASSUMPTION]**; Control Safe Zone di 9.1 |
+| Layout layar | **Landscape** **[DECIDED]**; Level Frame 16:9 (32 x 18 unit, referensi 1280 x 720 px); kamera orthographic statis yang menyesuaikan rasio layar lewat `LevelCameraFitter` (lihat 7.5); Control Safe Zone di 9.1 |
+| Ukuran canvas web | Canvas mengisi container portal dan resolusi render mengikuti ukuran canvas (perilaku default Unity WebGL). Rasio non-16:9 ditangani kamera (7.5), bukan letterbox HTML **[ASSUMPTION]**. Cek persyaratan ukuran embed tiap portal tujuan. |
+| Resolusi render | HP beresolusi tinggi merender sangat banyak piksel; pertimbangkan `devicePixelRatio` lebih rendah untuk performa mobile. Diputuskan lewat uji perangkat nyata **[ASSUMPTION]** |
 | URP 2D | Hindari fitur berat (2D Lights, post-processing) kecuali sudah dites di mobile browser **[ASSUMPTION]** |
 | Audio | Perlu interaksi pertama (lihat 10.3) |
 | Input | Satu abstraksi untuk keyboard dan touch (lihat 9) |
@@ -445,7 +463,7 @@ Aturan:
 - [ ] Win: bagian selain Tip menyentuh Landing Zone
 - [ ] Level tertutup dengan Level Boundary
 - [ ] Puzzle dasar: Grab Point (otomatis) + Box tergantung berayun + pencocokan warna Box Pad + Switch Pad + Pintu
-- [ ] Level authoring dengan SpriteShape (collider otomatis, fill texture)
+- [ ] Level authoring: gambar level penuh + collider manual (boundary dan platform), objek prefab berbagi satu sprite
 - [ ] Tombol touch semi-transparan dengan Control Safe Zone (gizmo di editor)
 - [ ] Restart cepat yang me-reset seluruh level
 - [ ] Minimal 5-8 level dengan kurva kesulitan dasar (termasuk beberapa level puzzle box)
@@ -477,7 +495,7 @@ Aturan:
 ```
 Assets/
 ├── _Project/
-│   ├── Art/             (termasuk SpriteShape profile dan fill texture)
+│   ├── Art/             (gambar level, sprite objek; lihat ART_GUIDELINES.md)
 │   ├── Audio/
 │   ├── Prefabs/
 │   │   ├── Rocket/
@@ -515,7 +533,7 @@ Assets/
 | OQ-5 | Tidak ada fuel atau batas thrust. |
 | OQ-6 | Roket diam di Start Pad sampai input pertama. |
 | OQ-7 | Web (WebGL), PC dan mobile seamless, kontrol sederhana. |
-| OQ-8 | Art style pencil vector ala Doodle Jump (Figma). |
+| OQ-8 | Art style: lihat `ART_GUIDELINES.md` (flat minimal, MediBang, 1280 x 720). Menggantikan arah pencil vector di Figma. |
 | OQ-9 | Box diambil otomatis; lepas otomatis hanya saat menyentuh Box Pad **berwarna sama**; jika tidak, tetap tergantung sampai dikembalikan ke Home Pad. |
 | OQ-10 | Pintu terbuka hanya selama Box berada di Switch Pad. |
 | OQ-11 | Box menggantung dan berayun lewat joint. |
@@ -551,7 +569,7 @@ Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas 
 | Box Pad | Platform bertanda warna yang menerima Box berwarna sama |
 | Home Pad | Pad tempat Box mulai (terpisah dari Switch Pad) |
 | Control Safe Zone | Area di sekitar tombol touch yang tidak boleh berisi elemen interaktif penting |
-| SpriteShape | Package Unity 2D untuk menggambar bentuk dari spline dengan fill texture dan collider otomatis |
+| Level Art | Gambar level 1280 x 720 (dibuat di MediBang) yang menjadi visual satu level; collision dibuat terpisah |
 | Switch Pad (Switch) | Box Pad yang terhubung ke Pintu |
 | Pintu | Rintangan yang terbuka hanya saat Switch Pad terisi Box yang cocok |
 | Landing Zone | Area tujuan yang memicu win |
@@ -574,3 +592,6 @@ Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas 
 | 0.6 | 2026-10-03 | OQ-14 dan OQ-15 diputuskan: Box bisa diambil lagi (dengan aturan anti re-grab instan), Home Pad terpisah, kamera statis untuk MVP. Ditambah Control Safe Zone untuk tombol touch (9.1). Tidak ada Open Question kritis tersisa. |
 | 0.7 | 2026-10-03 | Input PC: Panah dan A/D aktif bersamaan. Ditambah 10.4: placeholder art berupa shape sederhana. |
 | 0.8 | 2026-10-03 | **Kontrol direvisi:** dari dua tombol (tiap tombol = satu thruster) menjadi tiga input terpisah: Thrust, Belok Kiri, Belok Kanan, karena skema lama terlalu sulit dikontrol. Rebinding PC di Settings (Post-MVP). Layout mobile: Thrust kiri-bawah, Belok kanan-bawah. Fisika (4.1), parameter (4.2), Safe Zone (9.1), level 1-4, placeholder roket disesuaikan. |
+| 0.9 | 2026-10-03 | Ditambah 7.5 Level Frame dan Kamera (32 x 18 unit, referensi 1280 x 720 px, pusat di (0, 0)); catatan ukuran canvas web dan resolusi render di Bagian 11. |
+| 0.9.1 | 2026-10-03 | Arah art dipindah ke `ART_GUIDELINES.md` (flat minimal, MediBang) menggantikan pencil vector/Figma. |
+| 0.10 | 2026-10-03 | Alur level diganti: satu gambar penuh per level + collision manual (boundary dan platform saja); SpriteShape tidak dipakai. Objek berbagi satu sprite (tint untuk warna). |

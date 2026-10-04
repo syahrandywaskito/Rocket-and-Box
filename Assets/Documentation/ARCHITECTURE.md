@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.4)
+# Project Rocket — Architecture & Code Guidelines (v0.6)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -34,9 +34,10 @@ Prinsip pendukung: sederhana, mudah dibaca, **tidak over-engineering** (game kec
 | Engine | Unity **6000.6.0f1**, **URP 2D** |
 | Bahasa | C# |
 | Target | WebGL (PC dan mobile browser) |
-| Level terrain | Unity 2D **SpriteShape** (package `com.unity.2d.spriteshape`) |
+| Level art | Gambar level 1280 x 720 (MediBang) sebagai `SpriteRenderer` + `PolygonCollider2D`/`EdgeCollider2D` manual untuk boundary dan platform. **Tanpa SpriteShape** |
 | Input | Unity **Input System** package, dibungkus abstraksi `IRocketInputSource` **[DECIDED]**. Tiga aksi (`Thrust`, `TurnLeft`, `TurnRight`) didefinisikan di satu `InputActionAsset`, tiap aksi punya beberapa binding aktif bersamaan (Thrust: `W`/Panah Atas/Spasi; TurnLeft: `A`/Panah Kiri; TurnRight: `D`/Panah Kanan). Struktur ini harus mendukung **rebinding** (UI Settings Post-MVP); override disimpan lewat `SaveService` |
 | Fisika | Physics 2D (`Rigidbody2D`), logika fisika di `FixedUpdate` |
+| Resolusi referensi | **1280 x 720 px**. Level Frame 32 x 18 unit (40 px per unit). Canvas Scaler UI: *Scale With Screen Size*, reference 1280 x 720, mode *Expand* agar UI tidak terpotong **[ASSUMPTION]** |
 | Tidak dipakai | DI container, Addressables, ECS/DOTS, singleton global |
 
 ---
@@ -74,7 +75,7 @@ Data  ←  Core  ←  Gameplay  ←  App
 ```
 Assets/
 ├── _Project/
-│   ├── Art/                     (sprite, SpriteShape profile, fill texture)
+│   ├── Art/                     (gambar level, sprite objek; lihat ART_GUIDELINES.md)
 │   ├── Audio/
 │   ├── Data/                    (asset ScriptableObject)
 │   │   ├── Config/              (RocketConfig.asset)
@@ -142,12 +143,20 @@ Rocket (prefab)
 
 ### 5.3 Placeholder Art [DECIDED]
 
-Fase saat ini memakai **placeholder shape sederhana** (daftar lengkap di PRD 10.4): roket dari persegi panjang + segitiga, platform dari SpriteShape fill polos, pad/Box/Pintu dari persegi berwarna.
+Fase saat ini memakai **placeholder shape sederhana** (daftar lengkap di PRD 10.4): roket dari persegi panjang + segitiga, gambar level placeholder berupa blok abu gelap, pad/Box/Pintu dari persegi berwarna.
 
 - Semua placeholder dipasang di **child `Visual`** setiap prefab. **Dilarang** menaruh sprite placeholder di root logika.
 - Pakai sprite bawaan Unity (2D > Sprites) dan warna datar. Tidak ada aset dari Figma dulu.
 - **Tip** diberi warna menonjol agar mudah dibedakan.
 - Mengganti ke art pencil vector nanti hanya mengubah isi `Visual`, tanpa menyentuh kelas Gameplay atau Core.
+
+### 5.4 Animasi: Transformasi di Engine [DECIDED]
+
+- **Tidak ada animasi sprite per frame.** Animasi dibuat lewat **transformasi** (posisi, rotasi, skala, warna/alpha) pada satu sprite per elemen, atau lewat **ParticleSystem**.
+- Mekanisme: Unity **Animation clip/Animator** (kurva Transform dan warna `SpriteRenderer`) atau ParticleSystem dengan sprite sederhana. **Jangan menambah library tween pihak ketiga** tanpa persetujuan developer.
+- Semua animasi berada di child **`Visual`** dan dipicu oleh event/state. Animasi **tidak boleh** mengubah collider atau logika (collider berada di root, bukan di `Visual`).
+- Contoh **[ASSUMPTION]**: nyala thruster = sprite `Rocket_Flame` yang skalanya berdenyut saat Thrust; ledakan = ParticleSystem + roket di-scale/fade; Pintu = bergeser/berskala; Box/Pad = "pop" skala saat grab/release.
+- Daftar dan aturan art-nya: `ART_GUIDELINES.md` Bagian 7.
 
 ---
 
@@ -202,8 +211,8 @@ Gameplay (Scene)
 
 Level_05 (prefab)
  ├─ [root]        komponen LevelRoot (referensi StartPad, dll)
- ├─ Terrain       beberapa SpriteShape
- ├─ Boundary      dinding tertutup
+ ├─ LevelArt      SpriteRenderer (gambar level 1280 x 720, PPU 40, posisi (0, 0))
+ ├─ Collision     PolygonCollider2D / EdgeCollider2D (layer Platform dan Boundary)
  ├─ StartPad
  ├─ LandingZone
  ├─ HomePad_Red  + Box_Red
@@ -238,22 +247,35 @@ Langkah wajib di `LevelLoader`:
 
 ### 7.4 Membuat Level Baru (Alur Kerja Developer)
 
-1. Duplikat `Level_Template.prefab` → ganti nama `Level_NN`.
-2. Buka Prefab Mode. Gambar terrain dengan SpriteShape; taruh prefab Box, Pad, Pintu, Landing Zone.
-3. Tautkan `Door` ke `SwitchPad` lewat Inspector; pasang warna Box dan Pad (`BoxColorDefinition`).
-4. Buat `LevelData` baru → isi nomor, nama, referensi prefab.
-5. Seret `LevelData` ke `LevelCatalog`.
+1. Gambar level di MediBang (1280 x 720), ekspor PNG (`ART_GUIDELINES.md` Bagian 6).
+2. Duplikat `Level_Template.prefab` → ganti nama `Level_NN`.
+3. Buka Prefab Mode. Ganti sprite pada `LevelArt` dengan gambar level baru (PPU 40, posisi (0, 0)).
+4. Edit `PolygonCollider2D`/`EdgeCollider2D` di `Collision` mengikuti gambar untuk **boundary dan platform saja** (layer `Platform`/`Boundary`).
+5. Taruh prefab objek (Box, Pad, Pintu, Landing Zone); atur warna lewat `BoxColorDefinition`; tautkan `Door` ke `SwitchPad`.
+6. Buat `LevelData` baru → isi nomor, nama, referensi prefab → seret ke `LevelCatalog`.
 
-**Level Template** sudah berisi Boundary, StartPad, LandingZone, dan `LevelRoot` yang terpasang. **Tidak ada perubahan kode** saat menambah level.
+**Level Template** berisi `LevelRoot`, `LevelArt` (kosong), `Collision` (collider boundary frame), `StartPad`, dan `LandingZone` yang sudah terpasang. **Tidak ada perubahan kode** saat menambah level.
 
 ### 7.5 Tool Editor (layer Editor)
 
 | Tool | Fungsi |
 |---|---|
-| `LevelValidator` | Memeriksa level: ada tepat 1 `StartPad` dan `LandingZone`; setiap Box punya Home Pad dan Switch Pad berwarna sama; Pintu tertaut ke Switch Pad; Boundary tertutup; elemen penting tidak berada di Control Safe Zone (PRD 9.1) |
+| `LevelValidator` | Memeriksa level: ada tepat 1 `StartPad` dan `LandingZone`; `LevelArt` berukuran 1280 x 720 di (0, 0) dengan PPU 40; collider boundary menutup frame dan tepat di tepi; setiap Box punya Home Pad dan Switch Pad berwarna sama; Pintu tertaut ke Switch Pad; semua collider/renderer berada di dalam Level Frame; elemen penting tidak berada di Control Safe Zone (PRD 9.1). **Tidak bisa** memeriksa kesesuaian gambar dengan collider |
 | `PlayFromLevelTool` | Tombol "Play dari level ini" agar tidak perlu melewati menu |
 | `ControlSafeZoneGizmo` | Menampilkan Control Safe Zone di Scene view |
+| `LevelFrameGizmo` | Menggambar kotak Level Frame di Scene view (termasuk di Prefab Mode) memakai `LevelFrameConfig`, sebagai acuan saat menggambar level |
 | `LevelTemplateCreator` | Membuat level baru dari template |
+
+### 7.6 Level Frame dan Kamera [DECIDED]
+
+Detail aturan dan nilai ada di PRD 7.5. Ringkasan implementasi:
+
+- **`LevelFrameConfig`** (Data) menyimpan ukuran frame. Kamera, gizmo, validator, dan Control Safe Zone membaca nilai yang sama.
+- **Level di-instantiate di `LevelRoot` yang berada di (0, 0, 0)**, dan semua level digambar berpusat di (0, 0). Dengan begitu koordinat di Prefab Mode sama dengan koordinat di game.
+- **`LevelCameraFitter`** (Presentation) menghitung ukuran kamera: `orthographicSize = max(tinggiFrame / 2, lebarFrame / (2 * rasioLayar))`, dan memposisikan kamera di (0, 0, -10). Dijalankan saat `OnLevelLoaded` dan saat ukuran layar berubah. Perubahan ukuran layar dideteksi dengan membandingkan nilai `Screen.width`/`Screen.height` sebelumnya di `Update` (tanpa alokasi).
+- **Background** dibuat cukup besar untuk menutupi area tambahan di rasio layar ekstrem.
+- **UI** memakai Canvas Scaler (*Scale With Screen Size*, reference 1280 x 720, *Expand*) dan `Screen.safeArea` untuk posisi tombol touch.
+- **WebGL:** canvas mengisi container portal; Unity secara default menyamakan resolusi render dengan ukuran canvas. Jika perlu mengatur sendiri (misalnya `devicePixelRatio` untuk performa mobile), lakukan di template `index.html` **[ASSUMPTION]**.
 
 ---
 
@@ -293,6 +315,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `RocketConfig` | Menyimpan parameter tuning roket (`thrustForce`, `turnSpeedDegreesPerSecond`, `turnAcceleration`, `linearDrag`, `gravityScale`, massa Box, parameter joint) |
 | `GameState` | Enum state game. **Di Data** karena menjadi payload `GameStateEventChannel` |
 | `RocketControlInput` | Struct tiga nilai (`IsThrusting`, `IsTurningLeft`, `IsTurningRight`). **Di Data** karena menjadi payload event channel |
+| `LevelFrameConfig` | Menyimpan lebar dan tinggi Level Frame (default 32 x 18 unit). **Satu-satunya sumber** ukuran frame untuk kamera, gizmo, validator, dan Safe Zone |
 | `LevelData` | Menyimpan metadata satu level dan referensi prefab-nya |
 | `LevelCatalog` | Menyimpan daftar `LevelData` berurutan |
 | `BoxColorDefinition` | Mewakili satu warna Box/Pad (nama, warna, simbol). **Asset, bukan enum**, supaya warna baru cukup menambah asset |
@@ -329,9 +352,10 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | Kelas | Tugas tunggal |
 |---|---|
 | `RocketVisual` | Mengatur sprite/animasi roket |
-| `ThrusterEffects` | Menyalakan partikel/api thruster saat Thrust ditekan |
-| `ExplosionEffect` | Memainkan efek hancur saat `OnRocketDestroyed` |
-| `BoxVisual`, `DoorVisual`, `SwitchPadVisual` | Tampilan dan efek lokal masing-masing entitas |
+| `ThrusterEffects` | Menganimasikan nyala thruster (skala/alpha pada sprite flame atau partikel) saat Thrust ditekan |
+| `ExplosionEffect` | Memainkan efek hancur (partikel + animasi transformasi) saat `OnRocketDestroyed` |
+| `LevelCameraFitter` | Mengatur posisi dan ukuran kamera agar seluruh Level Frame selalu terlihat penuh di rasio layar apa pun |
+| `BoxVisual`, `DoorVisual`, `SwitchPadVisual` | Tampilan dan animasi transformasi lokal. Visual Box/Pad memberi **tint** dari `BoxColorDefinition` pada sprite dasar yang sama dan menampilkan simbolnya |
 | `AudioPlayer` | Memutar SFX/musik berdasarkan event |
 | `TouchButtonsUI` | Menampilkan tiga tombol touch (Thrust di kiri-bawah; Belok Kiri dan Belok Kanan di kanan-bawah) dan mengirim input ke `InputReader` |
 | `WinScreenUI`, `PauseMenuUI`, `LevelSelectUI` | Satu layar per kelas |
@@ -358,7 +382,7 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 |---|---|
 | `Rocket` | Body collider roket |
 | `Tip` | Collider Tip roket |
-| `Platform` | Terrain SpriteShape dan rintangan |
+| `Platform` | Collider platform pada gambar level, dan rintangan |
 | `Boundary` | Dinding pembatas level |
 | `LandingZone` | Collider solid Landing Zone |
 | `Box` | Box |
@@ -366,6 +390,7 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 | `Door` | Pintu tertutup |
 
 - Gunakan **layer/tag, bukan nama objek**, untuk membedakan benda.
+- `Rigidbody2D` roket memakai **Collision Detection: Continuous**, terutama jika boundary memakai `EdgeCollider2D` tipis, agar roket tidak menembus.
 - Matriks tabrakan (Edit → Project Settings → Physics 2D) diatur agar `Tip` berinteraksi dengan `Platform`, `Boundary`, `LandingZone`, `Door`, `Box`.
 - Box yang sedang dibawa **mengabaikan tabrakan** dengan roket pembawanya selama menempel (`Physics2D.IgnoreCollision`).
 - `LandingZone` punya collider solid agar roket bisa mendarat. `TipDetector` melaporkan crash saat **Tip** menyentuhnya; `LandingZone` melaporkan win saat **bagian lain** roket menyentuhnya.
@@ -391,6 +416,7 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 - **DI container** (VContainer, Zenject, Reflex). Composition root manual cukup untuk game ini.
 - **Addressables.** Build kecil; ScriptableObject yang dimuat lewat Addressables juga bisa berperilaku berbeda antara editor dan build.
 - **ECS/DOTS.** Hanya ada beberapa objek fisika.
+- **SpriteShape** dan **animasi sprite per frame.** Level berupa gambar penuh dengan collider manual, dan animasi lewat transformasi (5.4).
 - **Event channel untuk semuanya.** Hanya untuk hal lintas sistem (lihat 6).
 
 Pertimbangan **WebGL**: hindari alokasi di `Update`/`FixedUpdate` (tanpa LINQ, tanpa `new` di loop panas); gunakan pooling untuk partikel/efek yang sering muncul; jangan memakai thread; jangan bergantung pada `Resources` atau file sistem.
@@ -653,3 +679,5 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.2 | 2026-10-03 | Asumsi dikonfirmasi: PascalCase/camelCase C#, komentar Bahasa Indonesia dan identifier Inggris, Unity Input System. |
 | 0.3 | 2026-10-03 | Input PC: Panah dan A/D aktif bersamaan. Ditambah 5.3 Placeholder Art (shape sederhana di child Visual). |
 | 0.4 | 2026-10-03 | **Kontrol direvisi** ke Thrust + Belok Kiri + Belok Kanan: `RocketMotor` dipecah jadi `RocketThrustMotor` dan `RocketTurnMotor`; event `OnControlInputChanged`; `RocketControlInput`; `IRocketInputSource`; dukungan rebinding. **Perbaikan:** `GameState` dan `RocketControlInput` dipindah ke layer Data karena menjadi payload event channel (sebelumnya melanggar aturan dependensi). |
+| 0.5 | 2026-10-03 | Ditambah 7.6 Level Frame dan Kamera: `LevelFrameConfig` (Data), `LevelCameraFitter` (Presentation), `LevelFrameGizmo` (Editor), cek frame di `LevelValidator`; resolusi referensi 1280 x 720. |
+| 0.6 | 2026-10-03 | Level = gambar penuh per level + collision manual (boundary dan platform); SpriteShape dihapus. Animasi lewat transformasi di engine (5.4). Template level, validator, dan tabel Visual disesuaikan. |

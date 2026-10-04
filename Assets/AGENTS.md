@@ -20,6 +20,7 @@ Baca seluruhnya sebelum mengerjakan tugas apa pun.
 |---|---|---|
 | 1 | `Assets/Docs/PROJECT_ROCKET_PRD.md` | **Apa** yang dibuat: gameplay, aturan win/lose, puzzle, level |
 | 2 | `Assets/Docs/ARCHITECTURE.md` | **Bagaimana** menyusun kode: layer, event, level prefab, **Code Guidelines (Bagian 13)** |
+| 3 | `Assets/Docs/ART_GUIDELINES.md` | **Art:** arah visual, palet, **ukuran aset (1280 x 720, 40 px = 1 unit)**, penamaan file, pengaturan import. Baca saat menyentuh sprite, animasi, atau import aset |
 
 Aturan prioritas:
 - Konflik soal **gameplay/aturan game** → PRD menang.
@@ -43,7 +44,7 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 - Roket **diam di Start Pad** (state `Ready`) sampai tombol pertama ditekan; input itu langsung dipakai.
 - Box: diambil **otomatis**, **menggantung berayun** (joint), lepas otomatis **hanya** di Box Pad **berwarna sama**, bisa diambil lagi. Pintu terbuka **hanya selama** Box ada di Switch Pad. Home Pad terpisah dari Switch Pad.
 - Box tidak memicu win. Hanya Box yang mengaktifkan Switch Pad.
-- Kamera statis (orthographic), landscape, satu level per layar (MVP).
+- Kamera statis (orthographic) mengacu pada **Level Frame 32 x 18 unit (referensi 1280 x 720 px)**, berpusat di (0, 0); `LevelRoot` selalu di (0, 0, 0). Semua isi level di dalam frame; kamera menyesuaikan rasio layar lewat `LevelCameraFitter` (PRD 7.5). Ukuran frame **hanya** dibaca dari `LevelFrameConfig`, jangan hardcode.
 
 ---
 
@@ -55,6 +56,8 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 - ScriptableObject **read-only saat runtime**; state runtime di field kelas biasa.
 - Event lintas sistem = **ScriptableObject event channel**. Di dalam satu prefab = referensi langsung.
 - **Level = prefab**, dimuat ke scene `Gameplay` oleh `LevelLoader`. Restart = `SetActive(false)` level lama → `Destroy` → `Instantiate` ulang.
+- **Art level = satu gambar penuh per level** (1280 x 720, PPU 40, posisi (0, 0)) dengan **collision manual** (`PolygonCollider2D`/`EdgeCollider2D`) hanya untuk boundary dan platform. **Tidak memakai SpriteShape.** Objek (Box, Pad, Pintu, dst) memakai satu sprite yang sama; warna Box/Pad lewat **tint** dari `BoxColorDefinition`.
+- **Animasi lewat transformasi di engine** (Animation clip atau ParticleSystem pada child `Visual`), bukan animasi sprite per frame. Jangan menambah library tween tanpa izin.
 - **Dilarang** tanpa persetujuan: singleton global, DI container, Addressables, ECS/DOTS, framework baru.
 
 ---
@@ -105,15 +108,15 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 
 Centang item saat selesai. Satu milestone per sesi.
 
-- [ ] **M1 Setup proyek:** struktur folder, 5 asmdef + Editor, layer dan matriks Physics 2D, paket (Input System, 2D SpriteShape)
-- [ ] **M2 Data:** `RocketConfig`, event channel (`VoidEventChannel` dkk), `RocketControlInput`, `GameState`
+- [ ] **M1 Setup proyek:** struktur folder, 5 asmdef + Editor, layer dan matriks Physics 2D, paket (Input System)
+- [ ] **M2 Data:** `RocketConfig`, `LevelFrameConfig`, event channel (`VoidEventChannel` dkk), `RocketControlInput`, `GameState`
 - [ ] **M3 Core + tes:** `GameStateMachine`, `OutcomeResolver`, `LevelProgression` + EditMode tests
 - [ ] **M4 Input:** `InputActionAsset` (Thrust, TurnLeft, TurnRight dengan banyak binding), `IRocketInputSource`, `KeyboardInputSource`, `TouchInputSource` (3 tombol, multi-touch), `InputReader`
 - [ ] **M5 Roket sandbox:** `RocketThrustMotor`, `RocketTurnMotor`, `RocketBodyActivator`, `TipDetector` di scene uji (tuning kontrol agar mudah dikuasai)
-- [ ] **M6 Level dasar end-to-end:** `LevelRoot`, `StartPad`, `LandingZone`, `LevelData`, `LevelCatalog`, `LevelLoader`, `GameStateManager`; Level 1–4 bisa dimainkan, win/lose/restart jalan
+- [ ] **M6 Level dasar end-to-end:** `LevelRoot`, `StartPad`, `LandingZone`, `LevelData`, `LevelCatalog`, `LevelLoader`, `GameStateManager`, `LevelCameraFitter`; Level 1–4 bisa dimainkan, win/lose/restart jalan
 - [ ] **M7 Puzzle Box:** `BoxColorDefinition`, `Box`, `Grabber`, `BoxAttachment`, `BoxPad`, `HomePad`, `SwitchPad`, `Door`
 - [ ] **M8 Presentation:** visual **placeholder shape sederhana** (PRD 10.4), efek thruster/ledakan, audio, UI (menu, win, pause), tombol touch + Control Safe Zone
-- [ ] **M9 Tool editor:** `LevelValidator`, `PlayFromLevelTool`, `ControlSafeZoneGizmo`, `LevelTemplateCreator`
+- [ ] **M9 Tool editor:** `LevelValidator`, `PlayFromLevelTool`, `ControlSafeZoneGizmo`, `LevelFrameGizmo`, `LevelTemplateCreator`
 - [ ] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio)
 
 ---
