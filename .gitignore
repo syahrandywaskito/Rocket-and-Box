@@ -88,3 +88,6 @@ InitTestScene*.unity*
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# ai stuff
+.agents
