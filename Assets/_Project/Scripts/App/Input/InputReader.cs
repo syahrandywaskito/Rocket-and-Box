@@ -16,6 +16,9 @@ namespace ProjectRocket.App
         /// <summary>Event channel untuk menyiarkan perubahan data input 3 kendali roket ke roket dan sistem lainnya.</summary>
         [SerializeField] private RocketControlInputEventChannel controlInputChannel;
 
+        /// <summary>Event channel opsional untuk menerima input kendali sentuh dari antarmuka TouchButtonsUI.</summary>
+        [SerializeField] private RocketControlInputEventChannel touchInputChannel;
+
         /// <summary>Event yang dipicu saat terdeteksi aktivitas input aktual dari perangkat tertentu (Keyboard atau Touch).</summary>
         public event Action<ControlScheme> OnInputActivityDetected;
 
@@ -58,6 +61,32 @@ namespace ProjectRocket.App
             inputSources.Clear();
             inputSources.Add(keyboardInputSource);
             inputSources.Add(touchInputSource);
+        }
+
+        private void OnEnable()
+        {
+            if (touchInputChannel != null)
+            {
+                touchInputChannel.OnEventRaised += HandleTouchInputRaised;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (touchInputChannel != null)
+            {
+                touchInputChannel.OnEventRaised -= HandleTouchInputRaised;
+            }
+        }
+
+        private void HandleTouchInputRaised(RocketControlInput input)
+        {
+            if (touchInputSource != null)
+            {
+                touchInputSource.SetThrustPressed(input.Thrust);
+                touchInputSource.SetTurnLeftPressed(input.TurnLeft);
+                touchInputSource.SetTurnRightPressed(input.TurnRight);
+            }
         }
 
         /// <summary>

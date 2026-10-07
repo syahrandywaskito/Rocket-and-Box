@@ -1,3 +1,4 @@
+using ProjectRocket.Core;
 using UnityEngine;
 
 namespace ProjectRocket.Gameplay
@@ -5,7 +6,7 @@ namespace ProjectRocket.Gameplay
     /// <summary>
     /// Pad sakelar yang mendeteksi keberadaan Box berwarna cocok dan memicu perubahan status buka/tutup pada Pintu.
     /// </summary>
-    public class SwitchPad : BoxPad
+    public class SwitchPad : BoxPad, ISwitchStateProvider
     {
         /// <summary>Status apakah sakelar sedang aktif (ditekan oleh Box yang cocok).</summary>
         private bool isSwitchActive;

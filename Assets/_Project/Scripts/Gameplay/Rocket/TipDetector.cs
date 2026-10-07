@@ -67,7 +67,13 @@ namespace ProjectRocket.Gameplay
         /// <param name="otherCollider">Collider objek yang bersentuhan.</param>
         private void OnTriggerEnter2D(Collider2D otherCollider)
         {
-            if (tipCollider != null && otherCollider != null)
+            // Trigger collider adalah area sensor non-solid (mis. LandingArea trigger, Pad trigger) dan bukan rintangan fisik fatal (PRD 3.4)
+            if (otherCollider == null || otherCollider.isTrigger)
+            {
+                return;
+            }
+
+            if (tipCollider != null)
             {
                 if (!tipCollider.IsTouching(otherCollider))
                 {
@@ -75,10 +81,7 @@ namespace ProjectRocket.Gameplay
                 }
             }
 
-            if (otherCollider != null)
-            {
-                EvaluateContact(otherCollider.gameObject.layer);
-            }
+            EvaluateContact(otherCollider.gameObject.layer);
         }
 
         /// <summary>
@@ -105,9 +108,15 @@ namespace ProjectRocket.Gameplay
         /// <returns>True jika layer termasuk target rintangan berbahaya.</returns>
         private bool IsHazardLayer(int layer)
         {
-            // LandingZone adalah Safe Zone resmi: tidak pernah dianggap berbahaya bagi Tip
+            // LandingZone dan LandingArea adalah Safe Zone resmi: tidak pernah dianggap berbahaya bagi Tip (PRD 3.3 & 3.4)
             int landingZoneLayer = LayerMask.NameToLayer("LandingZone");
             if (landingZoneLayer != -1 && layer == landingZoneLayer)
+            {
+                return false;
+            }
+
+            int landingAreaLayer = LayerMask.NameToLayer("LandingArea");
+            if (landingAreaLayer != -1 && layer == landingAreaLayer)
             {
                 return false;
             }

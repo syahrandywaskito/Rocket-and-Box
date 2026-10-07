@@ -173,7 +173,7 @@ Catatan:
 | Switch Pad | `Pad_Switch.png` | Putih, ditint; bentuknya berbeda dari Home Pad |
 | Simbol pembeda warna | `Symbol_*.png` (satu per warna) | Ditumpuk di atas Box/Pad (aksesibilitas) |
 | Pintu | `Door.png` | Satu gambar |
-| Landing Zone | `LandingZone.png` | Hijau |
+| Landing Zone | `LandingZone.png` | Platform hijau. **Area Pendaratan (trigger) tidak digambar** di art |
 | Start Pad | `StartPad.png` | Netral |
 
 Dengan cara ini menambah warna Box baru cukup menambah asset `BoxColorDefinition` tanpa menggambar ulang.

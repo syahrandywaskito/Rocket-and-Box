@@ -169,7 +169,7 @@ GameObject:
   - component: {fileID: 3120311079661705437}
   - component: {fileID: 2996215269921177129}
   - component: {fileID: 1538472672598656952}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: LandingArea
   m_TagString: Untagged
   m_Icon: {fileID: 0}

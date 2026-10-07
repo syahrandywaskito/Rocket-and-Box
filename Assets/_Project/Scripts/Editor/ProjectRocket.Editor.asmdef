@@ -6,7 +6,9 @@
         "ProjectRocket.Core",
         "ProjectRocket.Gameplay",
         "ProjectRocket.Presentation",
-        "ProjectRocket.App"
+        "ProjectRocket.App",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

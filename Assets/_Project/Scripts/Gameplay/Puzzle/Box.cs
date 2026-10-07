@@ -1,3 +1,4 @@
+using ProjectRocket.Core;
 using ProjectRocket.Data;
 using UnityEngine;
 
@@ -7,7 +8,7 @@ namespace ProjectRocket.Gameplay
     /// Entitas kargo berfisika yang dapat diangkut roket dan digunakan untuk memicu pad sakelar berpasangan warna.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
-    public class Box : MonoBehaviour
+    public class Box : MonoBehaviour, IBoxStateProvider
     {
         [Header("Color & Identity")]
 

@@ -73,6 +73,9 @@ namespace ProjectRocket.Editor.Setup
                     landingAreaGo.transform.localScale = Vector3.one;
                 }
 
+                // LandingArea harus berada di layer LandingZone (Safe Zone), bukan layer Default (0)
+                landingAreaGo.layer = prefabRoot.layer;
+
                 // Setup BoxCollider2D trigger di atas permukaan platform
                 BoxCollider2D triggerCol = landingAreaGo.GetComponent<BoxCollider2D>();
                 if (triggerCol == null)

@@ -1,3 +1,4 @@
+using ProjectRocket.Core;
 using UnityEngine;
 
 namespace ProjectRocket.Gameplay
@@ -5,7 +6,7 @@ namespace ProjectRocket.Gameplay
     /// <summary>
     /// Pintu rintangan solid (layer Door) yang membuka jalurnya hanya saat sakelar SwitchPad pasangannya sedang aktif.
     /// </summary>
-    public class Door : MonoBehaviour
+    public class Door : MonoBehaviour, IDoorStateProvider
     {
         [Header("References")]
 

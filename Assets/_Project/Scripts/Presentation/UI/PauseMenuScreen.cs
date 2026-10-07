@@ -1,0 +1,103 @@
+using ProjectRocket.Data;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ProjectRocket.Presentation.UI
+{
+    /// <summary>
+    /// Menu jeda permainan: Resume, Restart, Settings, dan Main Menu.
+    /// </summary>
+    public class PauseMenuScreen : MonoBehaviour
+    {
+        [Header("Event Channels")]
+
+        /// <summary>Event channel untuk meminta pelanjutan permainan (Resume).</summary>
+        [SerializeField] private VoidEventChannel onResumeRequestedChannel;
+
+        /// <summary>Event channel untuk meminta pengulangan ronde (Restart).</summary>
+        [SerializeField] private VoidEventChannel onRestartRequestedChannel;
+
+        /// <summary>Event channel untuk meminta kembali ke menu utama.</summary>
+        [SerializeField] private VoidEventChannel onMainMenuRequestedChannel;
+
+        [Header("UI Buttons")]
+
+        [SerializeField] private Button resumeButton;
+        [SerializeField] private Button restartButton;
+        [SerializeField] private Button settingsButton;
+        [SerializeField] private Button mainMenuButton;
+
+        [Header("Router Reference")]
+
+        [SerializeField] private ScreenRouter screenRouter;
+
+        private void Awake()
+        {
+            if (resumeButton != null) resumeButton.onClick.AddListener(HandleResumeClicked);
+            if (restartButton != null) restartButton.onClick.AddListener(HandleRestartClicked);
+            if (settingsButton != null) settingsButton.onClick.AddListener(HandleSettingsClicked);
+            if (mainMenuButton != null) mainMenuButton.onClick.AddListener(HandleMainMenuClicked);
+        }
+
+        private void OnDestroy()
+        {
+            if (resumeButton != null) resumeButton.onClick.RemoveListener(HandleResumeClicked);
+            if (restartButton != null) restartButton.onClick.RemoveListener(HandleRestartClicked);
+            if (settingsButton != null) settingsButton.onClick.RemoveListener(HandleSettingsClicked);
+            if (mainMenuButton != null) mainMenuButton.onClick.RemoveListener(HandleMainMenuClicked);
+        }
+
+        private void HandleResumeClicked()
+        {
+            gameObject.SetActive(false);
+
+            if (onResumeRequestedChannel != null)
+            {
+                onResumeRequestedChannel.RaiseEvent();
+            }
+
+            if (screenRouter != null)
+            {
+                screenRouter.ShowHUD();
+            }
+        }
+
+        private void HandleRestartClicked()
+        {
+            gameObject.SetActive(false);
+
+            if (onRestartRequestedChannel != null)
+            {
+                onRestartRequestedChannel.RaiseEvent();
+            }
+
+            if (screenRouter != null)
+            {
+                screenRouter.ShowHUD();
+            }
+        }
+
+        private void HandleSettingsClicked()
+        {
+            if (screenRouter != null)
+            {
+                screenRouter.ShowSettings(this);
+            }
+        }
+
+        private void HandleMainMenuClicked()
+        {
+            gameObject.SetActive(false);
+
+            if (onMainMenuRequestedChannel != null)
+            {
+                onMainMenuRequestedChannel.RaiseEvent();
+            }
+
+            if (screenRouter != null)
+            {
+                screenRouter.ShowMainMenu();
+            }
+        }
+    }
+}
