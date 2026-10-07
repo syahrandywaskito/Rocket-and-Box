@@ -1,0 +1,162 @@
+using ProjectRocket.Core;
+using ProjectRocket.Data;
+using UnityEngine;
+
+namespace ProjectRocket.Gameplay
+{
+    /// <summary>
+    /// Trigger di sisi atas platform Landing Zone.
+    /// Mendeteksi bagian roket mana pun (termasuk Tip) berada di dalam area,
+    /// memperbarui LandingHoldTimer setiap langkah fisika (0,2 detik hold terus-menerus),
+    /// dan menyiarkan event OnLandingZoneReached saat hold selesai.
+    /// </summary>
+    [RequireComponent(typeof(Collider2D))]
+    public class LandingArea : MonoBehaviour
+    {
+        [Header("Event Channels")]
+
+        /// <summary>Event channel untuk menyiarkan laporan bahwa hold pendaratan telah berhasil terpenuhi.</summary>
+        [SerializeField] private VoidEventChannel onLandingZoneReachedChannel;
+
+        [Header("Hold Settings")]
+
+        /// <summary>Durasi wajib berada di area pendaratan secara stabil terus-menerus (detik).</summary>
+        [SerializeField] private float holdDurationSeconds = 0.2f;
+
+        /// <summary>Toleransi waktu roket keluar area sesaat sebelum timer di-reset (detik).</summary>
+        [SerializeField] private float exitGraceSeconds = 0.05f;
+
+        [Header("Detection Settings")]
+
+        /// <summary>LayerMask lapisan badan roket yang sah untuk memicu timer pendaratan.</summary>
+        [SerializeField] private LayerMask rocketBodyLayers;
+
+        /// <summary>Timer murni perhitungan durasi penahanan pendaratan.</summary>
+        private LandingHoldTimer holdTimer;
+
+        /// <summary>Jumlah collider roket yang saat ini sedang tumpang tindih di dalam area trigger.</summary>
+        private int overlappingRocketPartsCount;
+
+        /// <summary>Status apakah kemenangan pendaratan telah berhasil dilaporkan pada ronde ini.</summary>
+        private bool hasReportedLanding;
+
+        /// <summary>Nilai progres hold saat ini (0.0 sampai 1.0) untuk kebutuhan umpan balik visual.</summary>
+        public float HoldProgress => holdTimer?.HoldProgress ?? 0f;
+
+        /// <summary>Status apakah durasi hold telah berhasil terpenuhi.</summary>
+        public bool IsHoldComplete => holdTimer?.IsHoldComplete ?? false;
+
+        /// <summary>
+        /// Menginisialisasi timer dan memastikan trigger collider aktif saat komponen dibangkitkan.
+        /// </summary>
+        private void Awake()
+        {
+            holdTimer = new LandingHoldTimer(holdDurationSeconds, exitGraceSeconds);
+
+            Collider2D col = GetComponent<Collider2D>();
+            if (col != null)
+            {
+                col.isTrigger = true;
+            }
+        }
+
+        /// <summary>
+        /// Menangkap masuknya collider roket ke dalam Area Pendaratan.
+        /// </summary>
+        /// <param name="other">Collider objek yang masuk.</param>
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            if (IsRocketLayer(other.gameObject.layer))
+            {
+                overlappingRocketPartsCount++;
+            }
+        }
+
+        /// <summary>
+        /// Menangkap keluarnya collider roket dari Area Pendaratan.
+        /// </summary>
+        /// <param name="other">Collider objek yang keluar.</param>
+        private void OnTriggerExit2D(Collider2D other)
+        {
+            if (IsRocketLayer(other.gameObject.layer))
+            {
+                overlappingRocketPartsCount = Mathf.Max(0, overlappingRocketPartsCount - 1);
+            }
+        }
+
+        /// <summary>
+        /// Memperbarui timer hold pada setiap langkah fisika (FixedUpdate).
+        /// </summary>
+        private void FixedUpdate()
+        {
+            if (hasReportedLanding)
+            {
+                return;
+            }
+
+            if (holdTimer == null)
+            {
+                holdTimer = new LandingHoldTimer(holdDurationSeconds, exitGraceSeconds);
+            }
+
+            bool isInside = overlappingRocketPartsCount > 0;
+            if (holdTimer.Update(isInside, Time.fixedDeltaTime))
+            {
+                ReportLanding();
+            }
+        }
+
+        /// <summary>
+        /// Memeriksa apakah layer tergolong bagian roket (Badan roket atau Tip roket).
+        /// Box atau rintangan lain tidak dihitung.
+        /// </summary>
+        /// <param name="layer">Nomor layer objek.</param>
+        /// <returns>True jika layer merupakan bagian roket yang sah.</returns>
+        private bool IsRocketLayer(int layer)
+        {
+            int tipLayer = LayerMask.NameToLayer("Tip");
+            if (tipLayer != -1 && layer == tipLayer)
+            {
+                return true;
+            }
+
+            return (rocketBodyLayers.value & (1 << layer)) != 0;
+        }
+
+        /// <summary>
+        /// Menandai keberhasilan hold pendaratan dan menyiarkan sinyal ke event channel.
+        /// </summary>
+        private void ReportLanding()
+        {
+            hasReportedLanding = true;
+
+            if (onLandingZoneReachedChannel != null)
+            {
+                onLandingZoneReachedChannel.RaiseEvent();
+            }
+        }
+
+        /// <summary>
+        /// Mengatur ulang timer dan status area pendaratan untuk ronde percobaan baru.
+        /// </summary>
+        public void ResetArea()
+        {
+            hasReportedLanding = false;
+            overlappingRocketPartsCount = 0;
+            holdTimer?.Reset();
+        }
+
+        /// <summary>
+        /// Menggambar visual batas Area Pendaratan di Scene view saat objek dipilih.
+        /// </summary>
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = new Color(0.2f, 0.8f, 1f, 0.4f);
+            Collider2D col = GetComponent<Collider2D>();
+            if (col != null)
+            {
+                Gizmos.DrawWireCube(col.bounds.center, col.bounds.size);
+            }
+        }
+    }
+}

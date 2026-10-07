@@ -36,8 +36,8 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 - Kontrol: **Thrust** mendorong roket ke arah hadapnya; **Belok Kiri/Kanan** memutar roket, terpisah dari Thrust. Thrust dan Belok bisa ditekan bersamaan.
 - Input PC (default, semua binding aktif bersamaan): Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan. Harus bisa di-**rebind** (UI Settings Post-MVP, tapi struktur input mendukungnya sejak awal). Mobile: Thrust di kiri-bawah, Belok Kiri/Kanan di kanan-bawah, dengan multi-touch.
 - **Lose hanya satu:** **Tip** menyentuh benda solid apa pun (platform, batas level, Pintu tertutup, Box yang tidak dibawa). **Landing Zone adalah Safe Zone dan bukan benda bahaya.** Tidak ada pengecekan sudut miring atau kecepatan jatuh.
-- **Win:** bagian roket **mana pun, termasuk Tip,** menyentuh Landing Zone → langsung menang. Sudut dan kecepatan **tidak dicek**; tidak ada syarat mendarat tegak.
-- Jika kontak Landing Zone dan Tip crash terjadi di frame yang sama → **Win menang**. Hasil hanya diputuskan sekali; laporan setelahnya diabaikan.
+- **Win:** roket (bagian mana pun, termasuk Tip) harus berada di **Area Pendaratan** (trigger collider di sisi atas platform Landing Zone) **terus-menerus selama 0,2 detik** (`holdDurationSeconds`; timer reset jika keluar; toleransi `exitGraceSeconds`). Menyentuh platform dari samping atau bawah tanpa di area **tidak** mengisi timer. Sudut dan kecepatan **tidak dicek**; tidak ada syarat mendarat tegak. **Tip menyentuh platform Landing Zone aman**, tetapi Tip menyentuh benda lain tetap lose.
+- Win diputuskan **setelah hold selesai**. Tip crash sebelum itu → **Lose**. Jika crash dan hold selesai di frame yang sama → **Win menang**. Hasil hanya diputuskan sekali; laporan setelahnya diabaikan.
 - Setelah menang, roket **tidak boleh dibekukan atau dihentikan mendadak**: kontrol dimatikan, physics tetap berjalan, drag dinaikkan bertahap (`RocketWinSettler`, parameter `winSettle*` di `RocketConfig`), nyala thruster memudar, layar win muncul setelah jeda singkat (`winScreenDelaySeconds`).
 - Pemain bebas menggerakkan roket (miring, terbalik, menyeret badan). Badan roket menyentuh platform = tabrakan biasa.
 - Level **tertutup** oleh Boundary yang berbahaya bagi Tip. **Tidak ada** Kill Plane.
@@ -57,6 +57,8 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 - ScriptableObject **read-only saat runtime**; state runtime di field kelas biasa.
 - Event lintas sistem = **ScriptableObject event channel**. Di dalam satu prefab = referensi langsung.
 - **Level = prefab**, dimuat ke scene `Gameplay` oleh `LevelLoader`. Restart = `SetActive(false)` level lama → `Destroy` → `Instantiate` ulang.
+- **UI:** uGUI + Canvas Scaler 1280 x 720 (Expand). **Satu kelas per layar** di Presentation, `ScreenRouter` untuk navigasi. UI **hanya mengirim/mendengarkan event**, tanpa logika game (PRD 9.2 sampai 9.5, ARCHITECTURE 9.6). Level Select berupa **grid 5 x 3**. Jangan menambah layar di luar daftar PRD tanpa izin.
+- **Deteksi platform:** `ControlSchemeDetector` menentukan `ControlScheme` (Keyboard/Touch) dari **gabungan sinyal**, bukan hanya `Application.isMobilePlatform`. Tombol virtual, peringatan rotasi, dan tutorial bergantung pada `ControlScheme`; sistem lain **tidak** memeriksa platform sendiri (PRD 9.6, ARCHITECTURE 9.7). **Tutorial belum didefinisikan: jangan mengarang kontennya.**
 - **Art level = satu gambar penuh per level** (1280 x 720, PPU 40, posisi (0, 0)) dengan **collision manual** (`PolygonCollider2D`/`EdgeCollider2D`) hanya untuk boundary dan platform. **Tidak memakai SpriteShape.** Objek (Box, Pad, Pintu, dst) memakai satu sprite yang sama; warna Box/Pad lewat **tint** dari `BoxColorDefinition`.
 - **Animasi lewat transformasi di engine** (Animation clip atau ParticleSystem pada child `Visual`), bukan animasi sprite per frame. Jangan menambah library tween tanpa izin.
 - **Dilarang** tanpa persetujuan: singleton global, DI container, Addressables, ECS/DOTS, framework baru.
@@ -109,14 +111,14 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 
 Centang item saat selesai. Satu milestone per sesi.
 
-- [ ] **M1 Setup proyek:** struktur folder, 5 asmdef + Editor, layer dan matriks Physics 2D, paket (Input System)
-- [ ] **M2 Data:** `RocketConfig`, `LevelFrameConfig`, event channel (`VoidEventChannel` dkk), `RocketControlInput`, `GameState`
-- [ ] **M3 Core + tes:** `GameStateMachine`, `OutcomeResolver`, `LevelProgression` + EditMode tests
-- [ ] **M4 Input:** `InputActionAsset` (Thrust, TurnLeft, TurnRight dengan banyak binding), `IRocketInputSource`, `KeyboardInputSource`, `TouchInputSource` (3 tombol, multi-touch), `InputReader`
-- [ ] **M5 Roket sandbox:** `RocketThrustMotor`, `RocketTurnMotor`, `RocketBodyActivator`, `TipDetector` di scene uji (tuning kontrol agar mudah dikuasai)
-- [ ] **M6 Level dasar end-to-end:** `LevelRoot`, `StartPad`, `LandingZone`, `LevelData`, `LevelCatalog`, `LevelLoader`, `GameStateManager`, `LevelCameraFitter`, `RocketWinSettler`; Level 1–4 bisa dimainkan, win/lose/restart jalan
-- [ ] **M7 Puzzle Box:** `BoxColorDefinition`, `Box`, `Grabber`, `BoxAttachment`, `BoxPad`, `HomePad`, `SwitchPad`, `Door`
-- [ ] **M8 Presentation:** visual **placeholder shape sederhana** (PRD 10.4), efek thruster/ledakan, audio, UI (menu, win, pause), tombol touch + Control Safe Zone
+- [x] **M1 Setup proyek:** struktur folder, 5 asmdef + Editor, layer dan matriks Physics 2D, paket (Input System)
+- [x] **M2 Data:** `RocketConfig`, `LevelFrameConfig`, event channel (`VoidEventChannel` dkk), `RocketControlInput`, `GameState`, `ControlScheme`
+- [x] **M3 Core + tes:** `GameStateMachine`, `OutcomeResolver`, `LevelProgression`, `LandingHoldTimer`, `ControlSchemeResolver` + EditMode tests
+- [x] **M4 Input:** `InputActionAsset` (Thrust, TurnLeft, TurnRight dengan banyak binding), `IRocketInputSource`, `KeyboardInputSource`, `TouchInputSource` (3 tombol, multi-touch), `InputReader`; `ControlSchemeDetector`, `PlatformSignalReader` + `Assets/Plugins/WebGL/PlatformSignals.jslib`
+- [x] **M5 Roket sandbox:** `RocketThrustMotor`, `RocketTurnMotor`, `RocketBodyActivator`, `TipDetector` di scene uji (tuning kontrol agar mudah dikuasai)
+- [x] **M6 Level dasar end-to-end:** `LevelRoot`, `StartPad`, `LandingZone`, `LevelData`, `LevelCatalog`, `LevelLoader`, `GameStateManager`, `LevelCameraFitter`, `RocketWinSettler`; Level 1–4 bisa dimainkan, win/lose/restart jalan
+- [x] **M7 Puzzle Box:** `BoxColorDefinition`, `Box`, `Grabber`, `BoxAttachment`, `BoxPad`, `HomePad`, `SwitchPad`, `Door`
+- [ ] **M8 Presentation:** visual **placeholder shape sederhana** (PRD 10.4), efek thruster/ledakan, audio, **UI lengkap** (Start, Main Menu, Level Select grid, Settings, HUD, Pause, Win, peringatan rotasi; PRD 9.2 sampai 9.4), tombol touch + Control Safe Zone
 - [ ] **M9 Tool editor:** `LevelValidator`, `PlayFromLevelTool`, `ControlSafeZoneGizmo`, `LevelFrameGizmo`, `LevelTemplateCreator`
 - [ ] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio)
 

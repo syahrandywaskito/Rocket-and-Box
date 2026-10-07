@@ -45,6 +45,12 @@ namespace ProjectRocket.Gameplay
         /// <param name="targetLayer">Nomor layer objek yang bersentuhan.</param>
         private void EvaluateContact(int targetLayer)
         {
+            // Jika LandingArea tersedia, pendaratan sah hanya dipicu via trigger LandingArea dengan hold timer (PRD 3.3)
+            if (landingArea != null)
+            {
+                return;
+            }
+
             if (hasReportedLanding)
             {
                 return;
@@ -86,12 +92,34 @@ namespace ProjectRocket.Gameplay
             }
         }
 
+        [Header("Landing Area")]
+
+        /// <summary>Komponen LandingArea (trigger pendaratan dengan hold timer) pada child LandingZone.</summary>
+        [SerializeField] private LandingArea landingArea;
+
+        /// <summary>Mendapatkan referensi ke LandingArea trigger.</summary>
+        public LandingArea Area => landingArea;
+
         /// <summary>
-        /// Mengatur ulang status zona pendaratan untuk ronde baru.
+        /// Menginisialisasi referensi LandingArea otomatis dari child jika belum di-assign.
+        /// </summary>
+        private void Awake()
+        {
+            if (landingArea == null)
+            {
+                landingArea = GetComponentInChildren<LandingArea>();
+            }
+        }
+
+        /// <summary>
+        /// Mengatur ulang status zona pendaratan dan child area untuk ronde baru.
         /// </summary>
         public void ResetZone()
         {
-            hasReportedLanding = false;
+            if (landingArea != null)
+            {
+                landingArea.ResetArea();
+            }
         }
     }
 }

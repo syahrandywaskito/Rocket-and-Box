@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using ProjectRocket.Core;
+using ProjectRocket.Data;
 using UnityEngine;
 
 namespace ProjectRocket.App
@@ -13,6 +15,9 @@ namespace ProjectRocket.App
 
         /// <summary>Event channel untuk menyiarkan perubahan data input 3 kendali roket ke roket dan sistem lainnya.</summary>
         [SerializeField] private RocketControlInputEventChannel controlInputChannel;
+
+        /// <summary>Event yang dipicu saat terdeteksi aktivitas input aktual dari perangkat tertentu (Keyboard atau Touch).</summary>
+        public event Action<ControlScheme> OnInputActivityDetected;
 
         /// <summary>Daftar seluruh sumber input yang aktif.</summary>
         private readonly List<IRocketInputSource> inputSources = new List<IRocketInputSource>(2);
@@ -60,8 +65,33 @@ namespace ProjectRocket.App
         /// </summary>
         private void Update()
         {
+            CheckInputActivity();
             RocketControlInput currentInput = AggregateControlInput();
             BroadcastInputIfChanged(currentInput);
+        }
+
+        /// <summary>
+        /// Memeriksa apakah terdapat aktivitas aktif dari sumber keyboard atau sentuh untuk sinkronisasi skema kendali.
+        /// </summary>
+        private void CheckInputActivity()
+        {
+            if (keyboardInputSource != null)
+            {
+                RocketControlInput kb = keyboardInputSource.GetControlInput();
+                if (kb.Thrust || kb.TurnLeft || kb.TurnRight)
+                {
+                    OnInputActivityDetected?.Invoke(ControlScheme.Keyboard);
+                }
+            }
+
+            if (touchInputSource != null)
+            {
+                RocketControlInput touch = touchInputSource.GetControlInput();
+                if (touch.Thrust || touch.TurnLeft || touch.TurnRight)
+                {
+                    OnInputActivityDetected?.Invoke(ControlScheme.Touch);
+                }
+            }
         }
 
         /// <summary>
