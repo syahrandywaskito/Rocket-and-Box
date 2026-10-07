@@ -16,6 +16,9 @@ namespace ProjectRocket.Presentation.UI
 
         [Header("Data References")]
 
+        /// <summary>Wadah data sesi aktif permainan.</summary>
+        [SerializeField] private GameSession gameSession;
+
         /// <summary>Katalog seluruh level permainan.</summary>
         [SerializeField] private LevelCatalog levelCatalog;
 
@@ -56,18 +59,21 @@ namespace ProjectRocket.Presentation.UI
 
         private void HandlePlayClicked()
         {
-            if (levelCatalog != null && levelCatalog.TotalLevels > 0)
+            LevelData targetLevel = null;
+
+            // Prioritaskan level terakhir dari sesi aktif jika ada
+            if (gameSession != null && gameSession.CurrentLevelData != null)
             {
-                LevelData targetLevel = levelCatalog.GetLevelData(0);
-                if (onLevelSelectedChannel != null && targetLevel != null)
-                {
-                    onLevelSelectedChannel.RaiseEvent(targetLevel);
-                }
+                targetLevel = gameSession.CurrentLevelData;
+            }
+            else if (levelCatalog != null && levelCatalog.TotalLevels > 0)
+            {
+                targetLevel = levelCatalog.GetLevelData(0);
             }
 
-            if (screenRouter != null)
+            if (targetLevel != null && onLevelSelectedChannel != null)
             {
-                screenRouter.ShowHUD();
+                onLevelSelectedChannel.RaiseEvent(targetLevel);
             }
         }
 

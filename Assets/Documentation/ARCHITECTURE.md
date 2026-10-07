@@ -231,13 +231,17 @@ Roket **bukan** bagian prefab level. Roket adalah prefab terpisah yang dibuat `L
 ### 7.2 Alur Runtime
 
 ```
-Pilih level → LevelLoader membaca LevelData dari LevelCatalog
+MainMenu: Pilih level / Play → MainMenuScreen / LevelSelectScreen me-raise OnLevelSelected
+→ SceneLoader menyimpan LevelData ke GameSession
+→ SceneLoader memuat scene "Game"
+→ Game: LevelLoader membaca LevelData dari GameSession (fallback: initialLevelIndex)
 → Instantiate prefab level ke LevelRoot
 → Spawn roket di StartPad
 → OnLevelLoaded → state Ready
 → input pertama → Playing
 → Win  (OnLevelCompleted)      → LevelLoader memuat level berikutnya
 → Lose (OnRocketDestroyed)     → jeda singkat → OnRestartRequested → LevelLoader memuat ulang level yang sama
+→ Main Menu requested          → WinScreen / PauseMenuScreen me-raise OnMainMenuRequested → SceneLoader memuat scene "MainMenu"
 ```
 
 ### 7.3 Restart = Instantiate Ulang [DECIDED]
@@ -394,8 +398,8 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `KeyboardInputSource` / `TouchInputSource` | Membaca input dari satu jenis perangkat (implementasi `IRocketInputSource`). Keyboard memakai binding default: Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan; semua binding aktif bersamaan |
 | `ControlRebindingService` | **[Post-MVP]** Menjalankan rebinding tombol dan menyimpan override lewat `SaveService` |
 | `SaveService` | Menyimpan dan membaca progress level |
-| `GameSession` | Menyimpan level terpilih dan progress selama sesi (C# biasa, hidup di scene Bootstrap) |
-| `SceneLoader` | Memuat scene (MainMenu, Gameplay) atas permintaan event navigasi |
+| `GameSession` | Menyimpan level terpilih dan data sesi aktif (`ScriptableObject` di Data/Session) |
+| `SceneLoader` | Memuat scene (`MainMenu`, `Game`) atas event `OnLevelSelected` dan `OnMainMenuRequested` |
 | `ControlSchemeDetector` | Mengumpulkan sinyal platform dan input, memanggil `ControlSchemeResolver`, dan me-raise `OnControlSchemeChanged`. Punya field `forcedControlScheme` untuk uji di Editor |
 | `PlatformSignalReader` | Membaca sinyal platform: `Application.isMobilePlatform` dan, di build WebGL, sinyal browser lewat plugin JS `PlatformSignals.jslib` |
 

@@ -39,7 +39,10 @@ namespace ProjectRocket.App
 
         [Header("Configuration")]
 
-        /// <summary>Indeks level awal yang dimuat saat game pertama kali dijalankan (0-indexed).</summary>
+        /// <summary>Wadah sesi aktif permainan untuk membaca level terpilih antar scene.</summary>
+        [SerializeField] private GameSession gameSession;
+
+        /// <summary>Indeks level awal yang dimuat jika tidak ada sesi level terpilih (0-indexed).</summary>
         [SerializeField] private int initialLevelIndex = 0;
 
         /// <summary>Indeks level aktif saat ini (0-indexed).</summary>
@@ -94,12 +97,29 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
-        /// Memuat level awal saat permainan pertama kali dimulai.
+        /// Memuat level awal atau level terpilih dari sesi saat scene dimulai.
         /// </summary>
         private void Start()
         {
-            currentLevelIndex = initialLevelIndex;
+            currentLevelIndex = ResolveInitialLevelIndex();
             LoadLevel(currentLevelIndex);
+        }
+
+        /// <summary>
+        /// Menentukan indeks level awal: mengambil dari GameSession jika valid, atau fallback ke initialLevelIndex.
+        /// </summary>
+        private int ResolveInitialLevelIndex()
+        {
+            if (gameSession != null && gameSession.CurrentLevelData != null && levelCatalog != null)
+            {
+                int sessionIndex = levelCatalog.IndexOf(gameSession.CurrentLevelData);
+                if (sessionIndex >= 0)
+                {
+                    return sessionIndex;
+                }
+            }
+
+            return initialLevelIndex;
         }
 
         /// <summary>
@@ -155,6 +175,12 @@ namespace ProjectRocket.App
 
             CleanupCurrentInstances();
             SpawnLevelAndRocket(levelData);
+
+            if (gameSession != null)
+            {
+                gameSession.CurrentLevelData = levelData;
+            }
+
             BroadcastLevelLoaded(levelData);
         }
 

@@ -395,7 +395,13 @@ Aturan:
 
 ### 9.2 UI di Luar Game (Menu)
 
-Alur: `Bootstrap → Start (klik/tap untuk mulai) → Main Menu → Level Select → Gameplay`.
+Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → Level Select → Gameplay (Scene Game)`.
+
+- **Pemisahan Scene [DECIDED]:** UI menu utama berada di scene `MainMenu`, sedangkan gameplay berada di scene `Game` (atau `Gameplay`).
+- **Transisi Scene [DECIDED]:**
+  - Menekan **Play/Continue** di `MainMenuScreen` atau memilih salah satu ubin di `LevelSelectScreen` menaikkan event `OnLevelSelected`.
+  - Komponen `SceneLoader` mendengarkan `OnLevelSelected`, menyimpan referensi level ke `GameSession`, lalu memuat scene gameplay (`Game`).
+  - Dari layar jeda (`PauseMenuScreen`) atau layar menang (`WinScreen`), memilih tombol menu utama menaikkan event `OnMainMenuRequested`, di mana `SceneLoader` akan memuat kembali scene `MainMenu`.
 
 | Layar | Isi | MVP? |
 |---|---|---|

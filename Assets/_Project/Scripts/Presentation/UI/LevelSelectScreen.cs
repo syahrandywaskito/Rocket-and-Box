@@ -148,11 +148,6 @@ namespace ProjectRocket.Presentation.UI
             {
                 onLevelSelectedChannel.RaiseEvent(selectedLevel);
             }
-
-            if (screenRouter != null)
-            {
-                screenRouter.ShowHUD();
-            }
         }
     }
 }

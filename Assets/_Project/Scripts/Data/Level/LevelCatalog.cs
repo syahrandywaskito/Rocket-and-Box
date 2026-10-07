@@ -41,5 +41,20 @@ namespace ProjectRocket.Data
         {
             return levels != null && index >= 0 && index < levels.Count;
         }
+
+        /// <summary>
+        /// Mencari indeks urutan dari LevelData tertentu dalam katalog.
+        /// </summary>
+        /// <param name="levelData">Objek data level yang dicari.</param>
+        /// <returns>Indeks level (0-indexed) atau -1 jika tidak ditemukan.</returns>
+        public int IndexOf(LevelData levelData)
+        {
+            if (levels == null || levelData == null)
+            {
+                return -1;
+            }
+
+            return levels.IndexOf(levelData);
+        }
     }
 }
