@@ -24,6 +24,9 @@ namespace ProjectRocket.App
         /// <summary>Event channel penerima sinyal bahwa level baru telah selesai dimuat.</summary>
         [SerializeField] private LevelDataEventChannel onLevelLoadedChannel;
 
+        /// <summary>Event channel penerima sinyal bahwa animasi kemunculan roket telah selesai.</summary>
+        [SerializeField] private VoidEventChannel onRocketSpawnFinishedChannel;
+
         [Header("Outgoing Event Channels")]
 
         /// <summary>Event channel penyiar perubahan status GameState ke seluruh sistem permainan.</summary>
@@ -38,13 +41,18 @@ namespace ProjectRocket.App
         /// <summary>Event channel peminta muat ulang level ke level loader setelah kegagalan.</summary>
         [SerializeField] private VoidEventChannel onRestartRequestedChannel;
 
+        [Header("Configuration")]
+
+        /// <summary>Konfigurasi parameter roket (opsional, untuk menyelaraskan durasi timing transisi).</summary>
+        [SerializeField] private RocketConfig rocketConfig;
+
         [Header("Timing")]
 
         /// <summary>Durasi jeda waktu sebelum meminta restart setelah roket hancur dalam satuan detik.</summary>
         [SerializeField] private float restartDelaySeconds = 0.8f;
 
         /// <summary>Durasi jeda waktu setelah mendarat di Landing Zone sebelum memuat level berikutnya dalam satuan detik.</summary>
-        [SerializeField] private float winDelaySeconds = 1.0f;
+        [SerializeField] private float winDelaySeconds = 0.8f;
 
         /// <summary>Mesin logika status permainan (C# murni).</summary>
         private GameStateMachine stateMachine;
@@ -111,6 +119,11 @@ namespace ProjectRocket.App
             {
                 onLevelLoadedChannel.OnEventRaised += HandleLevelLoaded;
             }
+
+            if (onRocketSpawnFinishedChannel != null)
+            {
+                onRocketSpawnFinishedChannel.OnEventRaised += HandleRocketSpawnFinished;
+            }
         }
 
         /// <summary>
@@ -136,6 +149,22 @@ namespace ProjectRocket.App
             if (onLevelLoadedChannel != null)
             {
                 onLevelLoadedChannel.OnEventRaised -= HandleLevelLoaded;
+            }
+
+            if (onRocketSpawnFinishedChannel != null)
+            {
+                onRocketSpawnFinishedChannel.OnEventRaised -= HandleRocketSpawnFinished;
+            }
+        }
+
+        /// <summary>
+        /// Menangani selesainya animasi spawn roket dan beralih ke GameState.Playing.
+        /// </summary>
+        private void HandleRocketSpawnFinished()
+        {
+            if (stateMachine.CurrentState == GameState.Spawning)
+            {
+                stateMachine.TryTransitionTo(GameState.Playing);
             }
         }
 
@@ -243,7 +272,8 @@ namespace ProjectRocket.App
         /// <returns>Enumerator coroutine.</returns>
         private IEnumerator DelayWinRoutine()
         {
-            yield return new WaitForSeconds(winDelaySeconds);
+            float delay = rocketConfig != null ? rocketConfig.WinTransitionDelaySeconds : winDelaySeconds;
+            yield return new WaitForSeconds(delay);
 
             if (onLevelCompletedChannel != null)
             {

@@ -725,6 +725,7 @@ GameObject:
   - component: {fileID: 5519388948112043531}
   - component: {fileID: 1140000000000080}
   - component: {fileID: 1140000000000090}
+  - component: {fileID: 1140000000000095}
   m_Layer: 6
   m_Name: Rocket
   m_TagString: Untagged
@@ -1000,3 +1001,19 @@ MonoBehaviour:
   hazardLayers:
     serializedVersion: 2
     m_Bits: 12033
+--- !u!114 &1140000000000095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7231812192856831506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8aeedb899d95430983850694b1b02e17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Gameplay::ProjectRocket.Gameplay.RocketSpawnTimer
+  visualTransform: {fileID: 0}
+  config: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
+  onRocketSpawnFinishedChannel: {fileID: 11400000, guid: c84f5d19ba464e32938ca1c57134dd42, type: 2}
+

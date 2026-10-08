@@ -17,7 +17,9 @@ MonoBehaviour:
   linearDrag: 0.8
   angularDrag: 5.5
   maxAngularVelocityDegreesPerSecond: 130
+  spawnDurationSeconds: 0.35
   regrabCooldownSeconds: 0.5
   winSettleDurationSeconds: 1
+  winTransitionDelaySeconds: 0.8
   winSettleLinearDrag: 3.5
   winSettleAngularDrag: 9

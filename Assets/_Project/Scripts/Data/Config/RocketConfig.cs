@@ -27,6 +27,11 @@ namespace ProjectRocket.Data
         /// <summary>Batas kecepatan sudut putaran roket maksimum dalam derajat per detik.</summary>
         [SerializeField] private float maxAngularVelocityDegreesPerSecond = 130f;
 
+        [Header("Spawn")]
+
+        /// <summary>Durasi animasi kemunculan pop roket di Start Pad dalam satuan detik.</summary>
+        [SerializeField] private float spawnDurationSeconds = 0.35f;
+
         [Header("Cargo & Grab")]
 
         /// <summary>Durasi jeda waktu sebelum Box yang telah dilepas dapat diambil kembali dalam detik.</summary>
@@ -36,6 +41,9 @@ namespace ProjectRocket.Data
 
         /// <summary>Durasi peredaman bertahap setelah menang agar roket berhenti lembut dalam satuan detik.</summary>
         [SerializeField] private float winSettleDurationSeconds = 1.0f;
+
+        /// <summary>Jeda waktu setelah roket mengendap lembut sebelum transisi langsung ke level berikutnya.</summary>
+        [SerializeField] private float winTransitionDelaySeconds = 0.8f;
 
         /// <summary>Nilai hambatan linier akhir saat peredaman menang agar roket melambat lembut.</summary>
         [SerializeField] private float winSettleLinearDrag = 3.5f;
@@ -69,6 +77,11 @@ namespace ProjectRocket.Data
         public float MaxAngularVelocityDegreesPerSecond => maxAngularVelocityDegreesPerSecond;
 
         /// <summary>
+        /// Mendapatkan durasi animasi kemunculan pop roket di Start Pad.
+        /// </summary>
+        public float SpawnDurationSeconds => spawnDurationSeconds;
+
+        /// <summary>
         /// Mendapatkan durasi jeda waktu pengambilan kembali Box.
         /// </summary>
         public float RegrabCooldownSeconds => regrabCooldownSeconds;
@@ -77,6 +90,11 @@ namespace ProjectRocket.Data
         /// Mendapatkan durasi peredaman bertahap setelah menang.
         /// </summary>
         public float WinSettleDurationSeconds => winSettleDurationSeconds;
+
+        /// <summary>
+        /// Mendapatkan jeda waktu sebelum transisi langsung ke level berikutnya.
+        /// </summary>
+        public float WinTransitionDelaySeconds => winTransitionDelaySeconds;
 
         /// <summary>
         /// Mendapatkan nilai hambatan linier akhir saat peredaman menang.

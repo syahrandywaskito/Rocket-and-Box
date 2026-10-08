@@ -465,12 +465,14 @@ MonoBehaviour:
   onTipCrashedChannel: {fileID: 11400000, guid: 99fe0166a62642758c3aec2f74947522, type: 2}
   onLandingZoneReachedChannel: {fileID: 11400000, guid: 37d97497ff024ab58688a37339378697, type: 2}
   onLevelLoadedChannel: {fileID: 11400000, guid: 13166a8fffe84f9b994db05d40f68793, type: 2}
+  onRocketSpawnFinishedChannel: {fileID: 11400000, guid: c84f5d19ba464e32938ca1c57134dd42, type: 2}
   gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
   onRocketDestroyedChannel: {fileID: 11400000, guid: 747464e22b4c4956989d4cc88b3fbef7, type: 2}
   onLevelCompletedChannel: {fileID: 11400000, guid: b7c7a44a4a2e4f4ca9f72c511e773b43, type: 2}
   onRestartRequestedChannel: {fileID: 11400000, guid: 005b06611c4b46268e5aa2b696b50b71, type: 2}
+  rocketConfig: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
   restartDelaySeconds: 0.8
-  winDelaySeconds: 1
+  winDelaySeconds: 0.8
 --- !u!1 &605534151
 GameObject:
   m_ObjectHideFlags: 0
