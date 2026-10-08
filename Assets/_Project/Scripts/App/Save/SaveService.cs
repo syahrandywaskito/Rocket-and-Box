@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectRocket.Data;
 using UnityEngine;
 
 namespace ProjectRocket.App
@@ -12,10 +13,11 @@ namespace ProjectRocket.App
         [Header("Event Channels")]
 
         [Tooltip("Event channel sinyal pop-up tutorial telah ditutup.")]
-        [SerializeField] private ProjectRocket.Data.TutorialDataEventChannel onTutorialClosedChannel;
+        [SerializeField] private TutorialDataEventChannel onTutorialClosedChannel;
 
         private const string TutorialKeyPrefix = "TutorialSeen_";
         private const string LevelProgressKey = "HighestUnlockedLevel";
+        private const string GraphicsQualityKey = "Settings_GraphicsQuality";
 
         private readonly HashSet<string> seenTutorialsCache = new HashSet<string>();
 
@@ -88,6 +90,23 @@ namespace ProjectRocket.App
         public void ResetTutorialProgress()
         {
             seenTutorialsCache.Clear();
+        }
+
+        /// <summary>
+        /// Mendapatkan preferensi kualitas resolusi grafis yang tersimpan (PRD 9.5, A-36). Default: High.
+        /// </summary>
+        public GraphicsQuality GetGraphicsQuality()
+        {
+            return (GraphicsQuality)PlayerPrefs.GetInt(GraphicsQualityKey, (int)GraphicsQuality.High);
+        }
+
+        /// <summary>
+        /// Menyimpan preferensi kualitas resolusi grafis ke penyimpanan lokal (PRD 9.5, A-36).
+        /// </summary>
+        public void SetGraphicsQuality(GraphicsQuality quality)
+        {
+            PlayerPrefs.SetInt(GraphicsQualityKey, (int)quality);
+            PlayerPrefs.Save();
         }
     }
 }

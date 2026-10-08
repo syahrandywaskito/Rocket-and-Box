@@ -17,10 +17,12 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Event channel untuk mendengarkan skema kontrol yang aktif.</summary>
         [SerializeField] private ControlSchemeEventChannel onControlSchemeChangedChannel;
 
-        [Header("UI Controls")]
-
         [SerializeField] private Toggle musicToggle;
         [SerializeField] private Toggle sfxToggle;
+        [SerializeField] private TMPro.TMP_Dropdown qualityDropdown;
+        [SerializeField] private Button lowQualityButton;
+        [SerializeField] private Button mediumQualityButton;
+        [SerializeField] private Button highQualityButton;
         [SerializeField] private GameObject keyboardRebindingPanel;
         [SerializeField] private Button backButton;
 
@@ -28,11 +30,15 @@ namespace ProjectRocket.Presentation.UI
 
         [SerializeField] private ScreenRouter screenRouter;
 
+        private const string GraphicsQualityKey = "Settings_GraphicsQuality";
+
         public static bool IsMusicEnabled { get; private set; } = true;
         public static bool IsSfxEnabled { get; private set; } = true;
+        public static GraphicsQuality CurrentQuality { get; private set; } = GraphicsQuality.High;
 
         private void Awake()
         {
+            CurrentQuality = (GraphicsQuality)PlayerPrefs.GetInt(GraphicsQualityKey, (int)GraphicsQuality.High);
             if (musicToggle != null)
             {
                 musicToggle.isOn = IsMusicEnabled;
@@ -48,6 +54,27 @@ namespace ProjectRocket.Presentation.UI
             if (backButton != null)
             {
                 backButton.onClick.AddListener(HandleBackClicked);
+            }
+
+            if (qualityDropdown != null)
+            {
+                qualityDropdown.value = (int)CurrentQuality;
+                qualityDropdown.onValueChanged.AddListener(HandleQualityDropdownChanged);
+            }
+
+            if (lowQualityButton != null)
+            {
+                lowQualityButton.onClick.AddListener(() => SetGraphicsQuality(GraphicsQuality.Low));
+            }
+
+            if (mediumQualityButton != null)
+            {
+                mediumQualityButton.onClick.AddListener(() => SetGraphicsQuality(GraphicsQuality.Medium));
+            }
+
+            if (highQualityButton != null)
+            {
+                highQualityButton.onClick.AddListener(() => SetGraphicsQuality(GraphicsQuality.High));
             }
         }
 
@@ -72,6 +99,29 @@ namespace ProjectRocket.Presentation.UI
             if (musicToggle != null) musicToggle.onValueChanged.RemoveListener(HandleMusicToggled);
             if (sfxToggle != null) sfxToggle.onValueChanged.RemoveListener(HandleSfxToggled);
             if (backButton != null) backButton.onClick.RemoveListener(HandleBackClicked);
+            if (qualityDropdown != null) qualityDropdown.onValueChanged.RemoveListener(HandleQualityDropdownChanged);
+        }
+
+        private void HandleQualityDropdownChanged(int index)
+        {
+            SetGraphicsQuality((GraphicsQuality)index);
+        }
+
+        /// <summary>
+        /// Mengatur kualitas grafis aktif, menyimpan ke preferensi, dan menyiarkan event perubahan.
+        /// </summary>
+        public void SetGraphicsQuality(GraphicsQuality quality)
+        {
+            CurrentQuality = quality;
+            PlayerPrefs.SetInt(GraphicsQualityKey, (int)quality);
+            PlayerPrefs.Save();
+
+            if (qualityDropdown != null && qualityDropdown.value != (int)quality)
+            {
+                qualityDropdown.value = (int)quality;
+            }
+
+            NotifySettingsChanged();
         }
 
         private void HandleMusicToggled(bool isOn)

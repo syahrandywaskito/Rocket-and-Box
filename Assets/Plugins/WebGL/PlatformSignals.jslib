@@ -23,5 +23,11 @@ mergeInto(LibraryManager.library, {
             return isMobile ? 1 : 0;
         }
         return 0;
+    },
+
+    WebGL_SetDevicePixelRatioLimit: function(limit) {
+        if (typeof window !== 'undefined' && typeof window.setDevicePixelRatioLimit === 'function') {
+            window.setDevicePixelRatioLimit(limit);
+        }
     }
 });
