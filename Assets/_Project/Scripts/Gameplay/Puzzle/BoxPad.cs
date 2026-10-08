@@ -48,32 +48,12 @@ namespace ProjectRocket.Gameplay
         }
 
         /// <summary>
-        /// Menerapkan warna visual awal dari BoxColorDefinition.
-        /// </summary>
-        protected virtual void Start()
-        {
-            ApplyVisualColor();
-        }
-
-        /// <summary>
-        /// Menerapkan warna visual SpriteRenderer sesuai warna identitas pad.
-        /// </summary>
-        public void ApplyVisualColor()
-        {
-            if (padRenderer != null && acceptedColor != null)
-            {
-                padRenderer.color = acceptedColor.DisplayColor;
-            }
-        }
-
-        /// <summary>
         /// Mengatur definisi warna pad secara dinamis (misal pada pengujian unit).
         /// </summary>
         /// <param name="newAcceptedColor">Definisi warna baru.</param>
         public void SetAcceptedColor(BoxColorDefinition newAcceptedColor)
         {
             acceptedColor = newAcceptedColor;
-            ApplyVisualColor();
         }
 
         /// <summary>

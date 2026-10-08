@@ -1,5 +1,6 @@
 using ProjectRocket.Core;
 using ProjectRocket.Data;
+using ProjectRocket.Presentation.Puzzle;
 using UnityEngine;
 
 namespace ProjectRocket.Presentation.Visual
@@ -13,18 +14,17 @@ namespace ProjectRocket.Presentation.Visual
         [Header("Renderers")]
 
         [SerializeField] private SpriteRenderer baseRenderer;
-        [SerializeField] private SpriteRenderer symbolRenderer;
 
-        [Header("Color Definition")]
+        [Header("Visual Set")]
 
-        [SerializeField] private BoxColorDefinition colorDefinition;
+        [SerializeField] private BoxColorVisualSet visualSet;
 
         private IBoxStateProvider stateProvider;
 
         private void Awake()
         {
             stateProvider = GetComponentInParent<IBoxStateProvider>();
-            ApplyColor();
+            ApplyVisual();
         }
 
         private void OnEnable()
@@ -44,29 +44,24 @@ namespace ProjectRocket.Presentation.Visual
         }
 
         /// <summary>
-        /// Mengatur definisi warna dan simbol secara runtime.
+        /// Mengatur visual set secara runtime.
         /// </summary>
-        public void SetColorDefinition(BoxColorDefinition definition)
+        public void SetVisualSet(BoxColorVisualSet set)
         {
-            colorDefinition = definition;
-            ApplyColor();
+            visualSet = set;
+            ApplyVisual();
         }
 
-        private void ApplyColor()
+        private void ApplyVisual()
         {
-            if (colorDefinition == null)
+            if (visualSet == null || baseRenderer == null)
             {
                 return;
             }
 
-            if (baseRenderer != null)
+            if (visualSet.BoxSprite != null)
             {
-                baseRenderer.color = colorDefinition.DisplayColor;
-            }
-
-            if (symbolRenderer != null && colorDefinition.SymbolSprite != null)
-            {
-                symbolRenderer.sprite = colorDefinition.SymbolSprite;
+                baseRenderer.sprite = visualSet.BoxSprite;
             }
         }
 

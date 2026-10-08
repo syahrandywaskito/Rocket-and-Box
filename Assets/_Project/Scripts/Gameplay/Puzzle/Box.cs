@@ -73,24 +73,7 @@ namespace ProjectRocket.Gameplay
             }
         }
 
-        /// <summary>
-        /// Menerapkan warna visual awal berdasarkan BoxColorDefinition.
-        /// </summary>
-        private void Start()
-        {
-            ApplyColorVisual();
-        }
 
-        /// <summary>
-        /// Mengatur warna SpriteRenderer sesuai warna identitas BoxColorDefinition.
-        /// </summary>
-        public void ApplyColorVisual()
-        {
-            if (boxRenderer != null && colorDefinition != null)
-            {
-                boxRenderer.color = colorDefinition.DisplayColor;
-            }
-        }
 
         /// <summary>Referensi komponen BoxAttachment yang saat ini membawa kargo ini.</summary>
         private BoxAttachment currentCarrier;
@@ -137,7 +120,6 @@ namespace ProjectRocket.Gameplay
         public void SetColorDefinition(BoxColorDefinition newColorDefinition)
         {
             colorDefinition = newColorDefinition;
-            ApplyColorVisual();
         }
 
         /// <summary>
