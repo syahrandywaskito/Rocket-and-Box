@@ -90,4 +90,4 @@ InitTestScene*.unity*
 Thumbs.db
 
 # ai stuff
-.agents
+.agents/

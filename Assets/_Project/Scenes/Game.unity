@@ -357,124 +357,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &892205813
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 892205815}
-  - component: {fileID: 892205814}
-  - component: {fileID: 892205816}
-  m_Layer: 0
-  m_Name: InputReader
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &892205814
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 892205813}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9fb076338d1fc53bc82644c39014d577, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.InputReader
-  controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
---- !u!4 &892205815
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 892205813}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &892205816
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 892205813}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ec5432a077bb7f04a9b3fd3d7e913bcf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.ControlSchemeDetector
-  controlSchemeChangedChannel: {fileID: 11400000, guid: b5e6b389b0d5cbd45ab234855a9f4815, type: 2}
-  forcedControlScheme: 0
-  inputReader: {fileID: 892205814}
---- !u!1 &1852610478
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1852610479}
-  - component: {fileID: 1852610480}
-  m_Layer: 0
-  m_Name: System
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1852610479
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1852610478}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1852610480
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1852610478}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fbb4a5b0f891c4112860396cf07b47df, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.GameStateManager
-  controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
-  onTipCrashedChannel: {fileID: 11400000, guid: 99fe0166a62642758c3aec2f74947522, type: 2}
-  onLandingZoneReachedChannel: {fileID: 11400000, guid: 37d97497ff024ab58688a37339378697, type: 2}
-  onLevelLoadedChannel: {fileID: 11400000, guid: 13166a8fffe84f9b994db05d40f68793, type: 2}
-  onRocketSpawnFinishedChannel: {fileID: 11400000, guid: c84f5d19ba464e32938ca1c57134dd42, type: 2}
-  gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
-  onRocketDestroyedChannel: {fileID: 11400000, guid: 747464e22b4c4956989d4cc88b3fbef7, type: 2}
-  onLevelCompletedChannel: {fileID: 11400000, guid: b7c7a44a4a2e4f4ca9f72c511e773b43, type: 2}
-  onLevelTransitionStartedChannel: {fileID: 11400000, guid: 4337d781904646488ddd6c74334c738c, type: 2}
-  onRestartRequestedChannel: {fileID: 11400000, guid: 005b06611c4b46268e5aa2b696b50b71, type: 2}
-  rocketConfig: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
-  restartDelaySeconds: 0.8
-  winDelaySeconds: 0.8
 --- !u!1 &605534151
 GameObject:
   m_ObjectHideFlags: 0
@@ -554,6 +436,68 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &892205813
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 892205815}
+  - component: {fileID: 892205814}
+  - component: {fileID: 892205816}
+  m_Layer: 0
+  m_Name: InputReader
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &892205814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 892205813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fb076338d1fc53bc82644c39014d577, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.InputReader
+  controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
+  touchInputChannel: {fileID: 0}
+--- !u!4 &892205815
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 892205813}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &892205816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 892205813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec5432a077bb7f04a9b3fd3d7e913bcf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.ControlSchemeDetector
+  controlSchemeChangedChannel: {fileID: 11400000, guid: b5e6b389b0d5cbd45ab234855a9f4815, type: 2}
+  forcedControlScheme: 0
+  inputReader: {fileID: 892205814}
 --- !u!1 &1706495888
 GameObject:
   m_ObjectHideFlags: 0
@@ -658,6 +602,95 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &1852610478
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1852610479}
+  - component: {fileID: 1852610480}
+  - component: {fileID: 1852610482}
+  - component: {fileID: 1852610481}
+  m_Layer: 0
+  m_Name: System
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1852610479
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1852610478}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1852610480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1852610478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbb4a5b0f891c4112860396cf07b47df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.GameStateManager
+  controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
+  onTipCrashedChannel: {fileID: 11400000, guid: 99fe0166a62642758c3aec2f74947522, type: 2}
+  onLandingZoneReachedChannel: {fileID: 11400000, guid: 37d97497ff024ab58688a37339378697, type: 2}
+  onLevelLoadedChannel: {fileID: 11400000, guid: 13166a8fffe84f9b994db05d40f68793, type: 2}
+  onTutorialRequestedChannel: {fileID: 11400000, guid: 0a7cdaca19ec45c43af73d680d3953dc, type: 2}
+  onTutorialClosedChannel: {fileID: 11400000, guid: 7ee2c1708b1de664da385cdb84816fff, type: 2}
+  onRocketSpawnFinishedChannel: {fileID: 11400000, guid: c84f5d19ba464e32938ca1c57134dd42, type: 2}
+  gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
+  onRocketDestroyedChannel: {fileID: 11400000, guid: 747464e22b4c4956989d4cc88b3fbef7, type: 2}
+  onLevelCompletedChannel: {fileID: 11400000, guid: b7c7a44a4a2e4f4ca9f72c511e773b43, type: 2}
+  onLevelTransitionStartedChannel: {fileID: 11400000, guid: 4337d781904646488ddd6c74334c738c, type: 2}
+  onRestartRequestedChannel: {fileID: 11400000, guid: 005b06611c4b46268e5aa2b696b50b71, type: 2}
+  rocketConfig: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
+  restartDelaySeconds: 0.8
+  winDelaySeconds: 0.8
+--- !u!114 &1852610481
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1852610478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86b92e4744645d446907ebd7c6f62868, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.TutorialTrigger
+  onLevelLoadedChannel: {fileID: 11400000, guid: 13166a8fffe84f9b994db05d40f68793, type: 2}
+  onTutorialRequestedChannel: {fileID: 11400000, guid: 0a7cdaca19ec45c43af73d680d3953dc, type: 2}
+  saveService: {fileID: 1852610482}
+--- !u!114 &1852610482
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1852610478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b24fc26de95d8354fbb9972430070242, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.SaveService
+  onTutorialClosedChannel: {fileID: 11400000, guid: 7ee2c1708b1de664da385cdb84816fff, type: 2}
 --- !u!1 &2100000000
 GameObject:
   m_ObjectHideFlags: 0
@@ -790,7 +823,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4294110182
   m_fontColor: {r: 0.9, g: 0.92, b: 0.95, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
