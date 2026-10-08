@@ -18,8 +18,11 @@ namespace ProjectRocket.Gameplay
         /// <summary>SpriteRenderer pad untuk mewarnai visual pad sesuai warna yang diterima.</summary>
         [SerializeField] private SpriteRenderer padRenderer;
 
-        /// <summary>Kargo Box berwarna cocok yang saat ini sedang berada di atas pad.</summary>
+        /// <summary>Kargo Box berwarna cocok yang saat ini sedang berada di atas pad (salah satu, untuk kompatibilitas).</summary>
         private Box currentOccupyingBox;
+
+        /// <summary>Daftar seluruh kargo Box berwarna cocok yang saat ini berada di atas pad.</summary>
+        private readonly System.Collections.Generic.HashSet<Box> occupyingBoxes = new System.Collections.Generic.HashSet<Box>();
 
         /// <summary>
         /// Mendapatkan definisi warna yang diterima pad ini.
@@ -32,9 +35,14 @@ namespace ProjectRocket.Gameplay
         public Box CurrentOccupyingBox => currentOccupyingBox;
 
         /// <summary>
-        /// Mendapatkan status apakah pad saat ini sedang ditempati oleh Box dengan warna yang cocok.
+        /// Mendapatkan jumlah Box berwarna cocok yang saat ini berada di atas pad.
         /// </summary>
-        public bool HasMatchingBox => currentOccupyingBox != null;
+        public int OccupyingBoxCount => occupyingBoxes.Count;
+
+        /// <summary>
+        /// Mendapatkan status apakah pad saat ini sedang ditempati oleh setidaknya satu Box dengan warna yang cocok.
+        /// </summary>
+        public bool HasMatchingBox => occupyingBoxes.Count > 0;
 
         /// <summary>
         /// Menginisialisasi komponen dan mencari SpriteRenderer otomatis jika belum diisi.
@@ -94,7 +102,7 @@ namespace ProjectRocket.Gameplay
                 candidateBox.ReleaseFromCarrier();
             }
 
-            if (currentOccupyingBox != candidateBox)
+            if (occupyingBoxes.Add(candidateBox))
             {
                 currentOccupyingBox = candidateBox;
                 OnMatchingBoxEnter(candidateBox);
@@ -119,7 +127,7 @@ namespace ProjectRocket.Gameplay
             }
 
             // Catat kargo yang menempati pad jika belum terdaftar dan tidak sedang dibawa roket
-            if (currentOccupyingBox != candidateBox && !candidateBox.IsCarried)
+            if (!candidateBox.IsCarried && occupyingBoxes.Add(candidateBox))
             {
                 currentOccupyingBox = candidateBox;
                 OnMatchingBoxEnter(candidateBox);
@@ -132,18 +140,31 @@ namespace ProjectRocket.Gameplay
         /// <param name="other">Collider objek yang keluar.</param>
         private void OnTriggerExit2D(Collider2D other)
         {
-            if (other == null || currentOccupyingBox == null)
+            if (other == null || occupyingBoxes.Count == 0)
             {
                 return;
             }
 
             Box exitingBox = other.GetComponentInParent<Box>();
-            if (exitingBox == currentOccupyingBox)
+            if (exitingBox != null && occupyingBoxes.Remove(exitingBox))
             {
-                Box previousBox = currentOccupyingBox;
-                currentOccupyingBox = null;
-                OnMatchingBoxExit(previousBox);
+                if (currentOccupyingBox == exitingBox)
+                {
+                    currentOccupyingBox = occupyingBoxes.Count > 0 ? GetAnyOccupyingBox() : null;
+                }
+
+                OnMatchingBoxExit(exitingBox);
             }
+        }
+
+        private Box GetAnyOccupyingBox()
+        {
+            foreach (Box box in occupyingBoxes)
+            {
+                return box;
+            }
+
+            return null;
         }
 
         /// <summary>

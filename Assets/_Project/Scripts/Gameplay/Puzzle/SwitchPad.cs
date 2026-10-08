@@ -8,35 +8,65 @@ namespace ProjectRocket.Gameplay
     /// </summary>
     public class SwitchPad : BoxPad, ISwitchStateProvider
     {
-        /// <summary>Status apakah sakelar sedang aktif (ditekan oleh Box yang cocok).</summary>
+        [Header("Requirement")]
+
+        /// <summary>Jumlah Box berwarna cocok yang harus berada di atas pad agar sakelar aktif (PRD 3.2, ARCHITECTURE 9.4).</summary>
+        [Tooltip("Jumlah kargo Box yang harus berada di atas pad agar pintu terbuka (default: 1).")]
+        [SerializeField] private int requiredBoxCount = 1;
+
+        /// <summary>Status apakah sakelar sedang aktif (ditekan oleh jumlah Box yang memenuhi syarat).</summary>
         private bool isSwitchActive;
 
         /// <summary>Event lokal saat status sakelar berubah (true = aktif/tertekan, false = nonaktif/lepas).</summary>
         public event System.Action<bool> OnSwitchStateChanged;
 
         /// <summary>
-        /// Mendapatkan status apakah sakelar saat ini sedang aktif ditekan oleh Box yang cocok.
+        /// Mendapatkan jumlah Box yang disyaratkan untuk mengaktifkan sakelar ini.
+        /// </summary>
+        public int RequiredBoxCount => requiredBoxCount;
+
+        /// <summary>
+        /// Mendapatkan status apakah sakelar saat ini sedang aktif ditekan oleh Box yang cocok (jumlah Box >= requiredBoxCount).
         /// </summary>
         public bool IsActive => isSwitchActive;
 
         /// <summary>
-        /// Dipanggil saat Box berwarna cocok mendarat di atas SwitchPad, mengaktifkan sakelar dan membuka pintu.
+        /// Mengatur jumlah Box yang dibutuhkan pad ini secara dinamis (misal konfigurasi level atau pengujian unit).
+        /// </summary>
+        /// <param name="count">Jumlah Box minimal.</param>
+        public void SetRequiredBoxCount(int count)
+        {
+            requiredBoxCount = Mathf.Max(1, count);
+            UpdateSwitchState();
+        }
+
+        /// <summary>
+        /// Dipanggil saat Box berwarna cocok mendarat di atas SwitchPad, mengevaluasi status sakelar.
         /// </summary>
         /// <param name="box">Objek Box yang mendarat.</param>
         protected override void OnMatchingBoxEnter(Box box)
         {
             base.OnMatchingBoxEnter(box);
-            SetSwitchActive(true);
+            UpdateSwitchState();
         }
 
         /// <summary>
-        /// Dipanggil saat Box berwarna cocok diangkat dari SwitchPad, menonaktifkan sakelar dan menutup pintu kembali.
+        /// Dipanggil saat Box berwarna cocok diangkat dari SwitchPad, mengevaluasi status sakelar.
         /// </summary>
         /// <param name="box">Objek Box yang meninggalkan pad.</param>
         protected override void OnMatchingBoxExit(Box box)
         {
             base.OnMatchingBoxExit(box);
-            SetSwitchActive(false);
+            UpdateSwitchState();
+        }
+
+        /// <summary>
+        /// Memperbarui status aktif sakelar berdasarkan jumlah Box saat ini di atas pad.
+        /// </summary>
+        private void UpdateSwitchState()
+        {
+            bool shouldBeActive = OccupyingBoxCount >= requiredBoxCount;
+            SetSwitchActive(shouldBeActive);
         }
 
         /// <summary>

@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6100000000000010}
   - component: {fileID: 2120000000000010}
   - component: {fileID: 1140000000000010}
+  - component: {fileID: 8937031086722734998}
   m_Layer: 11
   m_Name: Box
   m_TagString: Untagged
@@ -184,3 +185,17 @@ MonoBehaviour:
   boxBody: {fileID: 5000000000000010}
   boxCollider: {fileID: 6100000000000010}
   boxRenderer: {fileID: 2120000000000010}
+--- !u!114 &8937031086722734998
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000000000000010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf1e051c02438e24481cdff6fe2c150f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Visual.BoxVisual
+  baseRenderer: {fileID: 2120000000000010}
+  visualSet: {fileID: 0}
