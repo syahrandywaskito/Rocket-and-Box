@@ -85,6 +85,7 @@ MonoBehaviour:
   rocketBody: {fileID: 9100953083646991393}
   grabAnchorPoint: {fileID: 4000000000000050}
   rocketCollidersToIgnore: []
+  config: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
 --- !u!114 &1140000000000052
 MonoBehaviour:
   m_ObjectHideFlags: 0

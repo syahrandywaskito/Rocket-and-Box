@@ -19,6 +19,9 @@ MonoBehaviour:
   maxAngularVelocityDegreesPerSecond: 130
   spawnDurationSeconds: 0.35
   regrabCooldownSeconds: 0.5
+  grabJointDistance: 0.8
+  grabJointFrequency: 4
+  grabJointDampingRatio: 0.5
   winSettleDurationSeconds: 1
   winTransitionDelaySeconds: 0.8
   winSettleLinearDrag: 3.5

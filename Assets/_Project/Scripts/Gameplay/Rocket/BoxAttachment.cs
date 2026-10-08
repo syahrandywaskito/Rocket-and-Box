@@ -1,3 +1,4 @@
+using ProjectRocket.Data;
 using UnityEngine;
 
 namespace ProjectRocket.Gameplay
@@ -18,8 +19,11 @@ namespace ProjectRocket.Gameplay
         /// <summary>Kumpulan collider pada roket yang tabrakannya diabaikan terhadap kargo saat sedang digantung.</summary>
         [SerializeField] private Collider2D[] rocketCollidersToIgnore;
 
+        /// <summary>Konfigurasi parameter roket untuk tuning joint gantung kargo.</summary>
+        [SerializeField] private RocketConfig config;
+
         /// <summary>Komponen joint fisika aktif yang menghubungkan roket dan kargo.</summary>
-        private HingeJoint2D activeJoint;
+        private SpringJoint2D activeJoint;
 
         /// <summary>Referensi kargo Box yang saat ini sedang terkait pada roket.</summary>
         private Box currentAttachedBox;
@@ -80,11 +84,20 @@ namespace ProjectRocket.Gameplay
             // 1. Abaikan tabrakan antara seluruh collider roket (termasuk Tip) dengan Box yang dibawa
             SetRocketCollisionIgnored(box.Collider, true);
 
-            // 2. Buat HingeJoint2D pada GameObject rocketBody agar joint terikat ke badan utama roket
+            // 2. Buat SpringJoint2D pada GameObject rocketBody agar kargo menggantung dengan jarak dan terasa memantul (PRD 3.2 & ARCHITECTURE 7.4)
             GameObject jointHost = rocketBody != null ? rocketBody.gameObject : gameObject;
-            activeJoint = jointHost.AddComponent<HingeJoint2D>();
+            activeJoint = jointHost.AddComponent<SpringJoint2D>();
             activeJoint.connectedBody = box.Rigidbody;
             activeJoint.autoConfigureConnectedAnchor = false;
+            activeJoint.autoConfigureDistance = false;
+
+            float distance = config != null ? config.GrabJointDistance : 0.8f;
+            float frequency = config != null ? config.GrabJointFrequency : 4.0f;
+            float dampingRatio = config != null ? config.GrabJointDampingRatio : 0.5f;
+
+            activeJoint.distance = distance;
+            activeJoint.frequency = frequency;
+            activeJoint.dampingRatio = dampingRatio;
 
             // Anchor dihitung relatif terhadap sumbu lokal badan roket
             Vector2 localAnchor = jointHost.transform.InverseTransformPoint(grabAnchorPoint.position);

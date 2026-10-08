@@ -37,6 +37,15 @@ namespace ProjectRocket.Data
         /// <summary>Durasi jeda waktu sebelum Box yang telah dilepas dapat diambil kembali dalam detik.</summary>
         [SerializeField] private float regrabCooldownSeconds = 0.5f;
 
+        /// <summary>Jarak gantung diam antara GrabPoint dan kargo Box dalam satuan meter (world unit).</summary>
+        [SerializeField] private float grabJointDistance = 0.8f;
+
+        /// <summary>Tingkat kekakuan osilasi per SpringJoint2D dalam Hertz (frequency).</summary>
+        [SerializeField] private float grabJointFrequency = 4.0f;
+
+        /// <summary>Rasio peredaman getaran SpringJoint2D (0 = tanpa redaman, 1 = redaman kritis).</summary>
+        [SerializeField] private float grabJointDampingRatio = 0.5f;
+
         [Header("Win Settle")]
 
         /// <summary>Durasi peredaman bertahap setelah menang agar roket berhenti lembut dalam satuan detik.</summary>
@@ -85,6 +94,21 @@ namespace ProjectRocket.Data
         /// Mendapatkan durasi jeda waktu pengambilan kembali Box.
         /// </summary>
         public float RegrabCooldownSeconds => regrabCooldownSeconds;
+
+        /// <summary>
+        /// Mendapatkan jarak gantung diam antara GrabPoint dan kargo Box.
+        /// </summary>
+        public float GrabJointDistance => grabJointDistance;
+
+        /// <summary>
+        /// Mendapatkan frekuensi kekakuan osilasi per SpringJoint2D.
+        /// </summary>
+        public float GrabJointFrequency => grabJointFrequency;
+
+        /// <summary>
+        /// Mendapatkan rasio peredaman osilasi SpringJoint2D.
+        /// </summary>
+        public float GrabJointDampingRatio => grabJointDampingRatio;
 
         /// <summary>
         /// Mendapatkan durasi peredaman bertahap setelah menang.
