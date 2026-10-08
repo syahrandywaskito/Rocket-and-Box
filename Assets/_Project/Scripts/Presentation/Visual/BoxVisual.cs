@@ -20,9 +20,11 @@ namespace ProjectRocket.Presentation.Visual
         [SerializeField] private BoxColorVisualSet visualSet;
 
         private IBoxStateProvider stateProvider;
+        private Vector3 initialScale;
 
         private void Awake()
         {
+            initialScale = transform.localScale;
             stateProvider = GetComponentInParent<IBoxStateProvider>();
             ApplyVisual();
         }
@@ -67,8 +69,8 @@ namespace ProjectRocket.Presentation.Visual
 
         private void HandleCarriedStateChanged(bool isCarried)
         {
-            // Respon skala halus saat kargo diangkat/dilepas (PRD 10.2: pop skala kecil)
-            transform.localScale = isCarried ? new Vector3(1.08f, 1.08f, 1f) : Vector3.one;
+            // Respon skala halus relatif terhadap ukuran dasar saat kargo diangkat/dilepas (PRD 10.2)
+            transform.localScale = isCarried ? initialScale * 1.08f : initialScale;
         }
     }
 }
