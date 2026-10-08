@@ -1,4 +1,4 @@
-# Project Rocket — Art Guidelines (v0.3)
+# Project Rocket — Art Guidelines (v0.4)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan arah art di PRD 10.1** (sebelumnya pencil vector ala Doodle Jump di Figma).
@@ -34,7 +34,7 @@ Referensi gaya: **Conservation of Bass** (Emlise, happysquared, sunnydazey, Hoko
 2. **Warna solid.** Tanpa gradient, shadow, glow, atau tekstur berat.
 3. **Satu warna dominan per objek.**
 4. **Kontras tinggi** terhadap latar gelap.
-5. **Tip (ujung atas roket) selalu berwarna pink menonjol**, karena Tip adalah bahaya utama game.
+5. **Tip (ujung atas roket) harus selalu kontras tinggi** terhadap area sekitarnya dan terbaca jelas sebagai weakspot. Warnanya **tidak harus pink** dan boleh berbeda per area (tema area belum didefinisikan). Pink dipakai sebagai default sementara.
 6. Konsisten: ketebalan, radius sudut, dan gaya tepi sama di semua aset.
 
 ---
@@ -61,14 +61,14 @@ Berangkat dari palet tema Monokai klasik; bukan palet persis game referensi. Sim
 | Background | `#272822` |
 | Platform / terrain | `#3E3D32` |
 | Rocket body | `#F8F8F2` |
-| **Tip (bahaya)** | `#F92672` |
+| **Tip (bahaya)** | `#F92672` (default sementara; boleh berbeda per area, wajib kontras) |
 | Landing Zone | `#A6E22E` |
 | Box / Pad (warna 1) | `#FD971F` |
 | Box / Pad (warna 2) | `#66D9EF` |
 | Box / Pad (warna 3) | `#AE81FF` |
 | Box / Pad (warna 4) | `#E6DB74` |
 
-Warna Box/Pad di sini harus sama dengan warna di asset `BoxColorDefinition` di Unity.
+Warna Box/Pad di sini hanya **panduan menggambar** sprite per warna. Engine tidak menyimpan kode warna, hanya **ID warna** (Blue, Red, Yellow, ...).
 
 ---
 
@@ -168,15 +168,14 @@ Catatan:
 
 | Objek | Gambar | Catatan |
 |---|---|---|
-| Box | `Box.png` | Digambar **putih (`#FFFFFF`)** agar bisa diberi warna lewat **tint** dari `BoxColorDefinition` **[ASSUMPTION]** |
-| Home Pad | `Pad_Home.png` | Putih, ditint |
-| Switch Pad | `Pad_Switch.png` | Putih, ditint; bentuknya berbeda dari Home Pad |
-| Simbol pembeda warna | `Symbol_*.png` (satu per warna) | Ditumpuk di atas Box/Pad (aksesibilitas) |
+| Box | `Box_<Warna>.png` (mis. `Box_Red.png`) | **Satu sprite per warna**, simbol pembeda sudah digambar di dalamnya **[DECIDED v0.4]** |
+| Home Pad | `Pad_Home_<Warna>.png` | Satu sprite per warna, simbol di dalamnya |
+| Switch Pad | `Pad_Switch_<Warna>.png` | Satu sprite per warna; bentuknya berbeda dari Home Pad |
 | Pintu | `Door.png` | Satu gambar |
 | Landing Zone | `LandingZone.png` | Platform hijau. **Area Pendaratan (trigger) tidak digambar** di art |
 | Start Pad | `StartPad.png` | Netral |
 
-Dengan cara ini menambah warna Box baru cukup menambah asset `BoxColorDefinition` tanpa menggambar ulang.
+Menambah warna baru berarti menggambar tiga sprite baru (Box, Home Pad, Switch Pad) lalu membuat satu `BoxColorDefinition` (ID) dan satu `BoxColorVisualSet` di Unity.
 
 ### 6.4 Collision
 
@@ -204,7 +203,7 @@ Dengan cara ini menambah warna Box baru cukup menambah asset `BoxColorDefinition
 - **Tip tetap pink** dan terlihat jelas.
 - **Collider tidak ikut beranimasi**, jadi animasi tidak boleh mengubah ukuran atau posisi collider.
 
-### 7.2 Daftar Animasi (MVP) [ASSUMPTION]
+### 7.2 Daftar Animasi (MVP) [DECIDED]
 
 | Elemen | Animasi transformasi |
 |---|---|
@@ -213,10 +212,20 @@ Dengan cara ini menambah warna Box baru cukup menambah asset `BoxColorDefinition
 | Pintu | Bergeser atau berskala saat buka/tutup |
 | Box / Pad | "Pop" skala kecil saat Box menempel atau lepas |
 | Menang | "Pop" skala pada Landing Zone atau roket |
+| Roket spawn | Pop skala kecil ke besar pada child `Visual` (collider tidak diskala), lalu jatuh ke Start Pad |
+| Transisi level | Layar menutup lalu membuka (mis. wipe/fade/skala), tanpa layar win |
 
 Semua nilai (durasi, kurva, kekuatan) dituning di engine.
 
 ---
+
+### 7.3 Animasi Tutorial (Pop-up) [DECIDED: pendekatan; ASSUMPTION: ukuran]
+
+- **Mode utama:** urutan sprite per frame yang diputar berulang (animasi sederhana). Unity tidak memutar GIF langsung. **Mode cadangan:** animasi transformasi di engine. Sistem mendukung keduanya.
+- Penamaan: `Tutorial_<Mekanik>_01.png`, `_02.png`, dst. (mis. `Tutorial_Thrust_01.png`). Disarankan 4 sampai 8 frame, 8 sampai 12 fps, loop.
+- Ukuran frame awal **16:9, 480 x 270 px** (kelipatan 40 agar rapi) **[ASSUMPTION]**; dituning sesuai ukuran pop-up.
+- Varian Touch memakai ikon tombol (`Icon_*`); varian Keyboard memakai teks huruf tombol. Teks tidak digambar di sprite.
+- Lokasi: `Assets/_Project/Art/UI/Tutorial/`.
 
 ## 8. Ekspor dan Import ke Unity
 
@@ -242,9 +251,9 @@ Aset memakai pola **`Kategori_Nama_Keadaan_Frame`** (PascalCase dipisah undersco
 |---|---|
 | `Rocket_Body.png` | Badan roket (termasuk Tip pink) |
 | `Rocket_Flame.png` | Nyala thruster (satu gambar, dianimasikan lewat transformasi) |
-| `Box.png` | Box dasar berwarna putih, ditint dari `BoxColorDefinition` |
-| `Pad_Switch.png`, `Pad_Home.png` | Pad dasar berwarna putih, ditint |
-| `Symbol_Star.png`, `Symbol_Dot.png`, ... | Simbol pembeda warna |
+| `Box_<Warna>.png` | Box per warna, dengan simbol pembeda |
+| `Pad_Switch_<Warna>.png`, `Pad_Home_<Warna>.png` | Pad per warna, dengan simbol pembeda |
+| `Icon_Thrust.png`, `Icon_TurnLeft.png`, `Icon_TurnRight.png` | Ikon tombol untuk tutorial varian Touch |
 | `Door.png` | Pintu (satu gambar) |
 | `LevelArt_05.png` | Gambar level 5 (1280 x 720) |
 
@@ -253,9 +262,9 @@ Lokasi:
 ```
 Assets/_Project/Art/
  ├─ Characters/Rocket/    (Rocket_Body, Rocket_Flame)
- ├─ LevelElements/        (Box, Pad_Home, Pad_Switch, Door, LandingZone, StartPad, Symbol_*)
+ ├─ LevelElements/        (Box_*, Pad_Home_*, Pad_Switch_*, Door, LandingZone, StartPad)
  ├─ Levels/               (LevelArt_01.png, LevelArt_02.png, ...)
- ├─ Backgrounds/          (background di luar gambar level)
+ ├─ Backgrounds/          (background di luar gambar level; warna mengikuti area)
  └─ UI/
 
 ArtSource/                (di root repo, di luar Assets: file proyek Krita, .kra)
@@ -292,7 +301,7 @@ File proyek Krita (`.kra`, sumber) disimpan di `ArtSource/` **di luar `Assets/`*
 - [ ] Latar transparan, margin 2 sampai 4 px
 - [ ] Nama sesuai pola Bagian 9
 - [ ] Gambar level 1280 x 720, boundary 40 px di tepi, pas memenuhi Level Frame
-- [ ] Objek dasar berwarna putih jika ditint; pivot sesuai Bagian 7
+- [ ] Sprite per warna lengkap (Box, Home Pad, Switch Pad) dengan simbol pembeda; pivot sesuai Bagian 7
 - [ ] Tip pink dan terlihat jelas
 - [ ] Import: PPU 40, filter, mipmap, kompresi sesuai Bagian 8
 - [ ] Disimpan di folder yang benar; file sumber di `ArtSource/`
@@ -309,7 +318,7 @@ File proyek Krita (`.kra`, sumber) disimpan di `ArtSource/` **di luar `Assets/`*
 | Objek memakai satu gambar yang sama dan dipakai terus | **[DECIDED]** |
 | Animasi lewat transformasi di engine (bukan per frame) | **[DECIDED]** |
 | Palet dan ukuran awal elemen (Bagian 3 dan 5) | Nilai awal; **dituning saat playtest** |
-| Box/Pad digambar putih dan diberi warna lewat tint | [ASSUMPTION] |
+| Sprite Box/Pad per warna (tanpa tint) | [DECIDED] |
 | Daftar animasi dan pivot (Bagian 7) | [ASSUMPTION] |
 | Custom Physics Shape untuk membantu collision | [VERIFY] |
 | Nama preset brush dan letak menu di versi Krita yang dipakai | [VERIFY] |
@@ -323,3 +332,4 @@ File proyek Krita (`.kra`, sumber) disimpan di `ArtSource/` **di luar `Assets/`*
 | 0.1 | 2026-10-03 | Draft awal: arah art (referensi Conservation of Bass), palet, brush MediBang, ukuran pasti 1280 x 720, alur art level hibrida, panduan animasi, ekspor dan import Unity, penamaan |
 | 0.2 | 2026-10-03 | **Level:** satu gambar penuh per level + collision manual (boundary dan platform saja), SpriteShape tidak dipakai. Objek satu gambar yang dipakai ulang (tint untuk warna). **Animasi:** transformasi di engine, bukan per frame. Arah flat minimal dikonfirmasi. |
 | 0.3 | 2026-10-03 | Tool art diganti dari MediBang ke **Krita**: brush dan pengaturan (Bagian 4), grid 40 px dan snap, cara membuat dokumen level 1280 x 720 dan boundary 40 px. |
+| 0.4 | 2026-10-08 | **Sinkron PRD v0.17:** sprite per warna (tanpa tint, tanpa `Symbol_*` terpisah); Tip harus kontras, tidak harus pink; animasi spawn dan transisi level; Bagian 7.3 animasi tutorial (urutan sprite, ikon tombol Touch). |

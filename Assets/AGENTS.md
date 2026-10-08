@@ -35,17 +35,17 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 
 - Kontrol: **Thrust** mendorong roket ke arah hadapnya; **Belok Kiri/Kanan** memutar roket, terpisah dari Thrust. Thrust dan Belok bisa ditekan bersamaan.
 - Input PC (default, semua binding aktif bersamaan): Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan. Harus bisa di-**rebind** (UI Settings Post-MVP, tapi struktur input mendukungnya sejak awal). Mobile: Thrust di kiri-bawah, Belok Kiri/Kanan di kanan-bawah, dengan multi-touch.
-- **Lose hanya satu:** **Tip** menyentuh benda solid apa pun (platform, batas level, Pintu tertutup, Box yang tidak dibawa). **Landing Zone adalah Safe Zone dan bukan benda bahaya.** Tidak ada pengecekan sudut miring atau kecepatan jatuh.
+- **Lose hanya satu:** **Tip** menyentuh benda solid apa pun (platform, batas level, Pintu tertutup, **Box yang tidak dibawa**). **Landing Zone dan Start Pad adalah Safe Zone** (bukan benda bahaya bagi Tip). Tidak ada pengecekan sudut miring atau kecepatan jatuh.
 - **Win:** roket (bagian mana pun, termasuk Tip) harus berada di **Area Pendaratan** (trigger collider di sisi atas platform Landing Zone) **terus-menerus selama 0,2 detik** (`holdDurationSeconds`; timer reset jika keluar; toleransi `exitGraceSeconds`). Menyentuh platform dari samping atau bawah tanpa di area **tidak** mengisi timer. Sudut dan kecepatan **tidak dicek**; tidak ada syarat mendarat tegak. **Tip menyentuh platform Landing Zone aman**, tetapi Tip menyentuh benda lain tetap lose.
 - Win diputuskan **setelah hold selesai**. Tip crash sebelum itu → **Lose**. Jika crash dan hold selesai di frame yang sama → **Win menang**. Hasil hanya diputuskan sekali; laporan setelahnya diabaikan.
-- Setelah menang, roket **tidak boleh dibekukan atau dihentikan mendadak**: kontrol dimatikan, physics tetap berjalan, drag dinaikkan bertahap (`RocketWinSettler`, parameter `winSettle*` di `RocketConfig`), nyala thruster memudar, layar win muncul setelah jeda singkat (`winScreenDelaySeconds`).
+- Setelah menang, roket **tidak boleh dibekukan atau dihentikan mendadak**: kontrol dimatikan, physics tetap berjalan, drag dinaikkan bertahap (`RocketWinSettler`, `winSettle*`), nyala thruster memudar, lalu setelah `winTransitionDelaySeconds` terjadi **transisi langsung ke level berikutnya. Tidak ada layar win.** Tidak ada level berikutnya → Level Select.
 - Pemain bebas menggerakkan roket (miring, terbalik, menyeret badan). Badan roket menyentuh platform = tabrakan biasa.
 - Level **tertutup** oleh Boundary yang berbahaya bagi Tip. **Tidak ada** Kill Plane.
 - **Tidak ada** fuel, timer, atau tekanan waktu.
-- Roket **diam di Start Pad** (state `Ready`) sampai tombol pertama ditekan; input itu langsung dipakai.
-- Box: diambil **otomatis**, **menggantung berayun** (joint), lepas otomatis **hanya** di Box Pad **berwarna sama**, bisa diambil lagi. Pintu terbuka **hanya selama** Box ada di Switch Pad. Home Pad terpisah dari Switch Pad.
+- Roket **muncul dengan efek pop** (skala kecil ke besar) lalu jatuh ke Start Pad. Kontrol mati selama `spawnDurationSeconds` (state `Spawning`), setelah itu `Playing`. **Tidak ada freeze menunggu input** (state `Ready` sudah dihapus).
+- Box: diambil **otomatis**, menggantung lewat **`SpringJoint2D`** (ada jarak dari roket, terasa memantul), **maksimal 1 Box dibawa**, **tanpa tabrakan** dengan roket pembawanya, lepas otomatis **hanya** di Box Pad **berwarna sama**, bisa diambil lagi setelah `regrabCooldownSeconds`. Pintu terbuka **hanya selama** jumlah Box di Switch Pad ≥ `requiredBoxCount` (awal 1). Home Pad terpisah dari Switch Pad.
 - Box tidak memicu win. Hanya Box yang mengaktifkan Switch Pad.
-- Kamera statis (orthographic) mengacu pada **Level Frame 32 x 18 unit (referensi 1280 x 720 px)**, berpusat di (0, 0); `LevelRoot` selalu di (0, 0, 0). Semua isi level di dalam frame; kamera menyesuaikan rasio layar lewat `LevelCameraFitter` (PRD 7.5). Ukuran frame **hanya** dibaca dari `LevelFrameConfig`, jangan hardcode.
+- Kamera statis (orthographic) mengacu pada **Level Frame 32 x 18 unit (referensi 1280 x 720 px)**, berpusat di (0, 0); `LevelRoot` selalu di (0, 0, 0). Semua isi level di dalam frame; kamera menyesuaikan rasio layar lewat `LevelCameraFitter` (PRD 7.5); area di luar frame berwarna latar area. Ukuran frame **hanya** dibaca dari `LevelFrameConfig`, jangan hardcode.
 
 ---
 
@@ -58,9 +58,9 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 - Event lintas sistem = **ScriptableObject event channel**. Di dalam satu prefab = referensi langsung.
 - **Level = prefab**, dimuat ke scene `Gameplay` oleh `LevelLoader`. Restart = `SetActive(false)` level lama → `Destroy` → `Instantiate` ulang.
 - **UI:** uGUI + Canvas Scaler 1280 x 720 (Expand). **Satu kelas per layar** di Presentation, `ScreenRouter` untuk navigasi. UI **hanya mengirim/mendengarkan event**, tanpa logika game (PRD 9.2 sampai 9.5, ARCHITECTURE 9.6). Level Select berupa **grid 5 x 3**. Jangan menambah layar di luar daftar PRD tanpa izin.
-- **Deteksi platform:** `ControlSchemeDetector` menentukan `ControlScheme` (Keyboard/Touch) dari **gabungan sinyal**, bukan hanya `Application.isMobilePlatform`. Tombol virtual, peringatan rotasi, dan tutorial bergantung pada `ControlScheme`; sistem lain **tidak** memeriksa platform sendiri (PRD 9.6, ARCHITECTURE 9.7). **Tutorial belum didefinisikan: jangan mengarang kontennya.**
-- **Art level = satu gambar penuh per level** (1280 x 720, PPU 40, posisi (0, 0)) dengan **collision manual** (`PolygonCollider2D`/`EdgeCollider2D`) hanya untuk boundary dan platform. **Tidak memakai SpriteShape.** Objek (Box, Pad, Pintu, dst) memakai satu sprite yang sama; warna Box/Pad lewat **tint** dari `BoxColorDefinition`.
-- **Animasi lewat transformasi di engine** (Animation clip atau ParticleSystem pada child `Visual`), bukan animasi sprite per frame. Jangan menambah library tween tanpa izin.
+- **Deteksi platform:** `ControlSchemeDetector` menentukan `ControlScheme` (Keyboard/Touch) dari **gabungan sinyal**, bukan hanya `Application.isMobilePlatform`; skema pindah ke Keyboard **hanya** oleh penekanan tombol keyboard. Tombol virtual, peringatan rotasi, dan tutorial bergantung pada `ControlScheme`; sistem lain **tidak** memeriksa platform sendiri (PRD 9.6, ARCHITECTURE 9.7). **Tutorial pop-up** (PRD 9.7) boleh dibuat strukturnya; **isi teks/animasi per mekanik belum ditulis: jangan mengarang**.
+- **Art level = satu gambar penuh per level** (1280 x 720, PPU 40, posisi (0, 0)) dengan **collision manual** (`PolygonCollider2D`/`EdgeCollider2D`) hanya untuk boundary dan platform. **Tidak memakai SpriteShape.** Box, Home Pad, dan Switch Pad punya **sprite sendiri per warna** (bukan tint); `BoxColorDefinition` hanya berisi **ID warna**, pemetaan ke sprite lewat `BoxColorVisualSet` (Presentation).
+- **Animasi lewat transformasi di engine** (Animation clip atau ParticleSystem pada child `Visual`), bukan animasi sprite per frame. **Pengecualian:** animasi tutorial pop-up boleh urutan sprite (PRD 9.7). Jangan menambah library tween tanpa izin.
 - **Dilarang** tanpa persetujuan: singleton global, DI container, Addressables, ECS/DOTS, framework baru.
 
 ---
@@ -119,6 +119,18 @@ Centang item saat selesai. Satu milestone per sesi.
 - [x] **M6 Level dasar end-to-end:** `LevelRoot`, `StartPad`, `LandingZone`, `LevelData`, `LevelCatalog`, `LevelLoader`, `GameStateManager`, `LevelCameraFitter`, `RocketWinSettler`; Level 1–4 bisa dimainkan, win/lose/restart jalan
 - [x] **M7 Puzzle Box:** `BoxColorDefinition`, `Box`, `Grabber`, `BoxAttachment`, `BoxPad`, `HomePad`, `SwitchPad`, `Door`
 - [x] **M8 Presentation:** visual **placeholder shape sederhana** (PRD 10.4), efek thruster/ledakan, audio, **UI lengkap** (Start, Main Menu, Level Select grid, Settings, HUD, Pause, Win, peringatan rotasi; PRD 9.2 sampai 9.4), tombol touch + Control Safe Zone
+- [ ] **M8b Refaktor v0.17** (kode M1–M8 disesuaikan dengan keputusan terbaru; pecah per sub-butir, satu sub-butir per sesi):
+  - [ ] a. `GameState`: hapus `Ready`, tambah `Spawning` dan `ShowingTutorial`; update `GameStateMachine`, `OutcomeResolver`, dan EditMode tests
+  - [ ] b. `RocketBodyActivator`: jangan bekukan physics; tambah `RocketSpawnTimer` + `OnRocketSpawnFinished` + `RocketSpawnVisual`; `RocketConfig` tambah `spawnDurationSeconds`, `regrabCooldownSeconds`, `winTransitionDelaySeconds`
+  - [ ] c. Hapus `WinScreen`, `EndScreen`, `winScreenDelaySeconds`; tambah `LevelTransitionScreen`, event transisi, `OnLevelSelectRequested`; `LevelLoader` dan `SceneLoader` menyesuaikan
+  - [ ] d. Layer `StartPad`; `TipDetector` mengabaikan `LandingZone` dan `StartPad`; update matriks Physics 2D
+  - [ ] e. Box: `SpringJoint2D` (jarak + pantul), `regrabCooldownSeconds` menggantikan aturan keluar-kontak; pastikan tidak ada tabrakan Box dibawa × roket
+  - [ ] f. `BoxColorDefinition` hanya ID; tambah `BoxColorVisualSet`; hapus tint dan simbol runtime; sprite per warna
+  - [ ] g. `SwitchPad`: `requiredBoxCount` (awal 1) dan penghitung Box
+  - [ ] h. HUD: hapus indikator warna Box jika ada
+  - [ ] i. `ControlSchemeResolver`: pindah ke Keyboard hanya oleh tombol keyboard (update tes)
+  - [ ] j. Tutorial: `TutorialData`, `LevelData.tutorials`, `TutorialTrigger`, `TutorialPopupScreen`, simpan status di `SaveService` (tanpa isi konten)
+  - [ ] k. Settings: kualitas grafis + `RenderScaleApplier` (boleh digabung ke M10)
 - [ ] **M9 Tool editor:** `LevelValidator`, `PlayFromLevelTool`, `ControlSafeZoneGizmo`, `LevelFrameGizmo`, `LevelTemplateCreator`
 - [ ] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio)
 

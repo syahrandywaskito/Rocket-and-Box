@@ -1,8 +1,8 @@
-# Project Rocket — PRD / GDD / System Design (v0.15)
+# Project Rocket — PRD / GDD / System Design (v0.17)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
-> Dokumen ini **belum** mencakup arsitektur kode detail (akan ditulis terpisah di `ARCHITECTURE.md`).
+> Arsitektur kode detail ada di `ARCHITECTURE.md`; arah visual dan ukuran aset ada di `ART_GUIDELINES.md`. Dokumen ini hanya mengatur **apa** yang dibuat.
 
 ---
 
@@ -11,6 +11,7 @@
 - **[LOCKED]** / **[DECIDED]**: keputusan final. Jangan diubah tanpa persetujuan developer.
 - **[ASSUMPTION]**: asumsi sementara. Boleh diikuti, tapi buat implementasi yang mudah diubah dan beri komentar di kode.
 - **Open Questions** (Bagian 14): belum diputuskan. **Jangan menebak**; tanyakan ke developer.
+- **Register Asumsi** (Bagian 14.2): daftar semua [ASSUMPTION] yang menunggu konfirmasi developer, lengkap dengan ID (A-01 dst.). Rujuk ID itu di komentar kode jika implementasi bergantung padanya.
 - Jika ada konflik antara dokumen ini dan prompt, tanyakan dulu.
 - Prioritaskan: **simple, readable, mudah di-tuning**. Game ini kecil; hindari over-engineering.
 - Jangan menambahkan mekanik, syarat win/lose, atau sistem (fuel, timer, skor) yang tidak tertulis di sini.
@@ -25,7 +26,7 @@
 | Genre | Physics Puzzle (2D) |
 | Engine | Unity **6000.6.0f1**, render pipeline **URP 2D** **[DECIDED]** |
 | Orientasi | **Landscape** **[DECIDED]** |
-| Dimensi | 2D side-view **[ASSUMPTION]** |
+| Dimensi | 2D side-view, satu layar (one screen), bukan top-down **[DECIDED]** |
 | Platform target | **Web (Unity WebGL)**, jalan di PC dan mobile browser secara seamless **[DECIDED]** |
 | Input | **Tiga kontrol**: Thrust (naik), Belok Kiri, Belok Kanan, di semua platform **[DECIDED]** |
 | Art style | Flat minimal ala Conservation of Bass, dibuat di **Krita** (kanvas 1280 x 720); lihat `ART_GUIDELINES.md` **[DECIDED]** |
@@ -50,11 +51,13 @@
 ### 3.1 Loop Utama
 
 ```
-Level dimulai: roket diam di Start Pad
-   → Pemain menekan tombol pertama → roket mulai bergerak
-   → (Level dengan puzzle) ambil Box → letakkan di Switch → Pintu terbuka
-   → Roket berada di Area Pendaratan (sisi atas Landing Zone) selama 0,2 detik → WIN → level berikutnya
-   → Tip menyentuh apa pun yang solid → LOSE → restart instan (kembali ke Start Pad)
+Level dimulai (jika ada mekanik baru: pop-up tutorial, game dijeda sampai ditutup)
+   → Roket muncul dengan efek pop (kecil ke besar) dan jatuh ke Start Pad; kontrol mati selama pop
+   → Kontrol aktif; level berjalan (tidak ada state diam menunggu input)
+   → (Level dengan puzzle) ambil Box → letakkan di Switch Pad → Pintu terbuka
+   → Roket berada di Area Pendaratan (sisi atas Landing Zone) selama 0,2 detik → WIN
+   → Roket mengendap lembut → transisi langsung ke level berikutnya (tanpa layar win)
+   → Tip menyentuh benda solid → LOSE → restart instan (roket muncul lagi di Start Pad)
 ```
 
 ### 3.2 Kontrol [LOCKED, direvisi v0.8]
@@ -71,13 +74,13 @@ Level dimulai: roket diam di Start Pad
 Aturan:
 - Semua binding untuk satu aksi aktif **bersamaan** (misalnya `W` dan Spasi sama-sama berarti Thrust).
 - Thrust dan Belok bisa ditekan **bersamaan** (roket berbelok sambil mendorong, lintasan melengkung).
-- Belok Kiri + Belok Kanan bersamaan saling meniadakan (roket tidak berputar) **[ASSUMPTION]**.
+- Belok Kiri + Belok Kanan bersamaan saling meniadakan (roket tidak berputar) **[DECIDED]**.
 - Tombol PC **dapat diubah pemain di Settings** (rebinding). Fitur UI-nya Post-MVP, tetapi arsitektur input harus mendukungnya sejak awal (ARCHITECTURE Bagian 2).
 - Layout mobile dan Control Safe Zone: lihat Bagian 9.
 
 Mengambil dan melepas Box **sepenuhnya otomatis**; tidak ada tombol tambahan untuk itu (lihat 3.5).
 
-### 3.3 Win Condition [LOCKED, direvisi v0.15]
+### 3.3 Win Condition [LOCKED, direvisi v0.17]
 
 > **Revisi v0.15:** Landing Zone terdiri dari **platform solid** dan **Area Pendaratan** (trigger collider di sisi atasnya). Win butuh roket berada di Area Pendaratan **selama `holdDurationSeconds` (awal 0,2 detik)**. Landing Zone tetap Safe Zone: Tip menyentuhnya tidak menghancurkan roket.
 
@@ -85,19 +88,19 @@ Roket berhasil mencapai **Landing Zone** di posisi lain dari titik awal.
 
 **Struktur Landing Zone:**
 - **Platform solid** tempat roket bisa mendarat atau bersandar.
-- **Area Pendaratan:** trigger collider yang menempel di **sisi atas** platform. Lebarnya mengikuti platform; tinggi awal sekitar 1 unit (40 px) di atas permukaan **[ASSUMPTION]**, dituning. Area ini **tidak digambar di art**; di editor ditampilkan sebagai gizmo.
+- **Area Pendaratan:** trigger collider yang menempel di **sisi atas** platform. Lebarnya mengikuti platform; tinggi awal sekitar 1 unit (40 px) di atas permukaan **[DECIDED: nilai awal]**, dituning. Area ini **tidak digambar di art**; di editor ditampilkan sebagai gizmo.
 
 **Kriteria:** bagian roket mana pun (termasuk Tip) berada **di dalam Area Pendaratan terus-menerus selama 0,2 detik**, lalu langsung **win**.
 
-- Timer berjalan hanya saat roket berada di dalam area. Jika roket **keluar** dari area, timer **di-reset**. Toleransi singkat `exitGraceSeconds` (awal 0,05 detik) mencegah keluar-masuk sesaat mereset timer **[ASSUMPTION]**.
+- Timer berjalan hanya saat roket berada di dalam area. Jika roket **keluar** dari area, timer **di-reset**. Toleransi singkat `exitGraceSeconds` (awal 0,05 detik) mencegah keluar-masuk sesaat mereset timer **[DECIDED: nilai awal]**.
 - Menyentuh platform Landing Zone dari samping atau bawah tanpa berada di dalam area **tidak** mengisi timer.
 - **Selama hold, kontrol dan physics berjalan normal** (tidak ada freeze). Pemain boleh terus bergerak.
 - Tip menyentuh platform Landing Zone aman. Tip menyentuh **benda lain** selama hold tetap **lose**.
 - Sudut dan kecepatan **tidak dicek**; tidak ada syarat mendarat tegak. **Jangan menambah syarat selain hold.**
 - `holdDurationSeconds`, `exitGraceSeconds`, dan ukuran area adalah serialized field di prefab `LandingZone`, dituning saat playtest.
-- Umpan balik visual saat roket berada di area (misalnya Landing Zone berdenyut) **[ASSUMPTION]**.
+- Umpan balik visual saat roket berada di area (misalnya Landing Zone berdenyut) sebagai penanda roket sudah berada di Landing Zone **[DECIDED]**.
 
-**Perilaku setelah menang [DECIDED: tidak boleh freeze; ASSUMPTION: detailnya]:** roket **tidak boleh berhenti kaku atau membeku** saat menang. Kontrol dimatikan, **physics tetap berjalan**, dan roket **berhenti dengan lembut** lewat peredaman bertahap (drag naik halus selama `winSettleDurationSeconds`), bukan kecepatan yang langsung dipotong jadi nol. Nyala thruster **memudar**, efek win dimainkan, dan layar win muncul setelah jeda singkat (`winScreenDelaySeconds`). Setelah win diputuskan, tabrakan Tip berikutnya diabaikan dan tidak bisa berubah menjadi lose.
+**Perilaku setelah menang [DECIDED: tidak boleh freeze; tanpa layar win, v0.17]:** roket **tidak boleh berhenti kaku atau membeku**. Kontrol dimatikan, **physics tetap berjalan**, roket **berhenti dengan lembut** lewat peredaman bertahap (drag naik halus selama `winSettleDurationSeconds`), nyala thruster **memudar**, dan efek win dimainkan. Setelah jeda `winTransitionDelaySeconds` terjadi **transisi langsung ke level berikutnya** (gaya Conservation of Bass), **tanpa layar win dan tanpa tombol**. Jika tidak ada level berikutnya, pemain kembali ke Level Select (OQ-26). Setelah win diputuskan, tabrakan Tip berikutnya diabaikan dan tidak bisa berubah menjadi lose.
 
 **Box tidak memicu win dan tidak mengisi timer.** Hanya bagian roket yang dihitung.
 
@@ -110,7 +113,7 @@ Roket berhasil mencapai **Landing Zone** di posisi lain dari titik awal.
 - Platform dan rintangan statis
 - **Batas level (Level Boundary)** [DECIDED, OQ-4]
 - Pintu yang tertutup
-- Box **[ASSUMPTION]**, konsisten dengan "apa pun"
+- **Box yang tidak dibawa roket** **[DECIDED]** (Box yang sedang dibawa tidak bertabrakan dengan roket, lihat 3.5)
 
 **Pengecualian:** **Landing Zone** adalah Safe Zone dan **bukan** benda bahaya bagi Tip (lihat 3.3).
 
@@ -147,21 +150,21 @@ Di bagian bawah roket ada **Grab Point** yang mengambil **Box** secara otomatis.
 | **Pintu** | Rintangan solid. Terbuka hanya saat Switch Pad terisi Box yang cocok. Saat tertutup, Tip yang menyentuhnya = hancur. |
 
 **Aturan:**
-- **Re-grab:** setelah Box lepas di pad, Box **tidak langsung diambil lagi** sampai Grab Point sempat **keluar dari kontak** dengan Box itu (mencegah Box terambil kembali di frame yang sama saat pelepasan). Alternatif sederhana: jeda singkat yang bisa di-tuning (`regrabCooldown`). **[ASSUMPTION]**
-- Roket membawa **maksimal satu Box** pada satu waktu **[ASSUMPTION]**.
-- Box yang sedang dibawa **tidak bertabrakan** dengan roket pembawanya (termasuk Tip); jika tidak, Box yang berayun bisa membunuh roket sendiri. **[ASSUMPTION]**
+- **Re-grab [DECIDED]:** setelah Box lepas di pad, Box **tidak bisa diambil lagi** selama jeda singkat `regrabCooldownSeconds` (nilai awal 0,5 detik, dituning). Tidak ada aturan "keluar dari kontak".
+- Roket membawa **maksimal satu Box** pada satu waktu **[DECIDED]**.
+- Box yang sedang dibawa **tidak bertabrakan sama sekali** dengan roket pembawanya (termasuk Tip dan badan), agar Box tidak mendorong atau menggoyang roket **[DECIDED v0.17]**.
 - Aturan Tip × Box (hancur) hanya berlaku untuk Box yang **tidak** sedang dibawa roket tersebut.
-- Badan roket tidak mengaktifkan Switch Pad; hanya Box yang cocok. **[ASSUMPTION]**
-- Pintu yang menutup saat roket berada di dalamnya diperlakukan sebagai tabrakan biasa (Tip menyentuh = lose). **[ASSUMPTION]**
-- **Jangan bergantung pada warna saja.** Beri setiap warna **simbol/bentuk** tambahan di art (misalnya titik, garis, bintang) agar tetap terbaca oleh pemain buta warna. **[ASSUMPTION]**
-- Jenis joint yang tepat (kandidat: `HingeJoint2D`, `DistanceJoint2D`, `SpringJoint2D`) ditentukan di `ARCHITECTURE.md`. Yang dikunci: Box **menggantung dan berayun**.
-- Untuk MVP cukup satu rantai (1 Box → 1 Switch Pad → 1 Pintu). Desain data harus tetap memungkinkan banyak warna di kemudian hari.
+- Badan roket tidak mengaktifkan Switch Pad; hanya Box yang cocok **[DECIDED]**.
+- Pintu yang menutup saat roket berada di dalamnya diperlakukan sebagai tabrakan biasa; Tip menyentuh = lose **[DECIDED]**.
+- **Jangan bergantung pada warna saja [DECIDED]:** setiap warna punya **simbol/bentuk** tambahan yang ikut digambar di sprite Box, Home Pad, dan Switch Pad (buta warna).
+- **Joint Box [DECIDED arah: `SpringJoint2D`; parameter dituning]:** Box menggantung dengan **jarak dari Grab Point** dan terasa **memantul (bouncy)**. Parameter di `RocketConfig`: jarak diam, frequency, damping ratio.
+- **Vertical slice:** satu rantai (1 Box → 1 Switch Pad → 1 Pintu), dengan Switch Pad memakai `requiredBoxCount` (awal 1). **Setelah slice:** Switch Pad butuh lebih dari satu Box; Switch Pad **menghitung** jumlah Box di atasnya dan Pintu terbuka saat jumlah ≥ `requiredBoxCount`. Desain data menyiapkan ini sejak sekarang; banyak warna juga didukung.
 
 ---
 
 ## 4. Mekanik Fisika (High Level)
 
-### 4.1 Pendekatan yang Direkomendasikan [ASSUMPTION]
+### 4.1 Pendekatan Fisika Kontrol [DECIDED arah; nilai dituning lewat playtest]
 
 **Rigidbody2D (Dynamic)** dengan dua tugas yang **terpisah**:
 
@@ -183,7 +186,10 @@ Semua parameter diekspos di Inspector (ScriptableObject atau serialized field), 
 | `winSettleDurationSeconds`, `winSettleLinearDrag`, `winSettleAngularDrag` | Peredaman bertahap setelah menang agar roket berhenti lembut, bukan membeku |
 | `turnAcceleration` | Seberapa cepat kecepatan putar mencapai target saat Belok ditekan atau dilepas |
 | `boxMass` | Massa Box (mempengaruhi seberapa berat roket saat membawa Box) |
-| `grabJoint*` | Parameter joint penggantung Box (panjang/jarak, redaman ayunan) |
+| `grabJoint*` | Parameter `SpringJoint2D` Box: jarak diam, frequency (kekakuan), damping ratio (redaman ayunan/pantulan) |
+| `spawnDurationSeconds` | Durasi efek spawn roket; kontrol mati selama ini (awal 0,6 detik) |
+| `regrabCooldownSeconds` | Jeda sebelum Box bisa diambil lagi setelah lepas di pad (awal 0,5 detik) |
+| `winTransitionDelaySeconds` | Jeda dari win diputuskan sampai transisi level mulai (awal 1,0 detik) |
 
 **Tidak ada** parameter fuel, timer, atau batas tilt/kecepatan.
 
@@ -217,20 +223,23 @@ Hanya gambaran sistem. Pembagian class dan pola kode ada di dokumen arsitektur t
 | **Level Boundary** | Dinding pembatas level; berbahaya bagi Tip |
 | **Level Manager** | Memuat level, menempatkan roket di Start Pad, restart dan transisi |
 | **Game State Manager** | Mengelola state game (lihat 5.2) |
-| **UI** | Menu, HUD, tombol touch, layar win/pause |
+| **UI** | Menu, HUD, tombol touch, pause, tutorial pop-up, transisi level |
 | **Level Data** | Definisi level (lihat 7) |
 | **Audio / VFX** | Thruster, ledakan, grab, pintu, win |
 
 ### 5.2 Game State
 
 ```
-Ready → Playing → Won
-                ↘ Lost → (restart cepat) → Ready
+Loading → (ShowingTutorial) → Spawning → Playing → Won → transisi → level berikutnya
+                                           ↘ Lost → (restart instan) → Spawning
+                              Paused (dari Playing)
 ```
 
-- **Ready [DECIDED, OQ-6]:** roket **selalu diam di Start Pad** (physics dibekukan/kinematik). State ini berlangsung sampai pemain menekan **salah satu kontrol** (Thrust, Belok Kiri, atau Belok Kanan) **[ASSUMPTION: menekan Belok saja juga memulai]**.
-- Pada input pertama: state → `Playing`, physics roket aktif, dan input itu langsung diterapkan (tidak ada input yang "hilang").
-- **Won [DECIDED: tidak freeze]:** roket **tidak dibekukan**; kontrol dimatikan, physics tetap berjalan, roket berhenti lembut lewat peredaman bertahap, layar win muncul setelah jeda `winScreenDelaySeconds` (3.3).
+- **ShowingTutorial [DECIDED konsep, A-33]:** hanya jika level memperkenalkan mekanik baru yang belum pernah dilihat. Game dijeda sampai pop-up ditutup (9.7).
+- **Spawning [DECIDED, menggantikan `Ready`/OQ-6]:** roket muncul dengan efek pop (skala kecil ke besar) dan jatuh ke Start Pad. **Kontrol mati** selama `spawnDurationSeconds`; **physics tidak dibekukan** (tidak ada freeze). Setelah itu state → `Playing`. Level dianggap sudah dimulai sejak roket muncul.
+- **Playing:** kontrol aktif.
+- **Won [DECIDED: tidak freeze]:** roket **tidak dibekukan**; kontrol dimatikan, physics tetap berjalan, peredaman bertahap, lalu transisi langsung ke level berikutnya setelah `winTransitionDelaySeconds` (3.3). Tanpa layar win.
+- **Lost:** efek hancur, jeda singkat, restart instan; roket muncul lagi lewat `Spawning`.
 - Restart/retry mengembalikan **seluruh level** ke kondisi awal: roket di Start Pad, Box di posisi awal, Switch nonaktif, Pintu tertutup.
 - Transisi state hanya oleh **Game State Manager**; sistem lain hanya mengirim event.
 
@@ -254,18 +263,20 @@ Rocket (Rigidbody2D + body collider)
 
 | Yang bersentuhan | Hasil |
 |---|---|
-| **Tip** × Platform / Level Boundary / Pintu tertutup / Box (selain Box yang dibawa roket itu) | **LOSE** |
+| **Tip** × Platform / Level Boundary / Pintu tertutup / **Box yang tidak dibawa roket itu** | **LOSE** |
+| **Tip** × Start Pad | Aman (Start Pad bukan benda bahaya) **[DECIDED v0.17]** |
+| **Box yang dibawa** × Roket (badan dan Tip) | Tidak bertabrakan sama sekali **[DECIDED v0.17]** |
 | **Badan roket (non-Tip)** × Platform / Level Boundary / Pintu | Tabrakan fisika biasa |
 | **Bagian roket mana pun (termasuk Tip)** × Area Pendaratan | Timer hold berjalan selama roket berada di area; **WIN** setelah `holdDurationSeconds` tanpa terputus. **Tip × platform Landing Zone: aman** |
 | **Box** × Landing Zone | Tidak ada efek |
 | **Box** × Box Pad **warna sama** | Box lepas otomatis; jika Switch Pad, Pintu terbuka |
 | **Box** × Platform / Box Pad **warna lain** | Tabrakan biasa; Box tetap tergantung |
-| **Badan roket** × Box Pad | Tidak ada efek **[ASSUMPTION]** |
+| **Badan roket** × Box Pad | Tidak ada efek **[DECIDED]** |
 | **GrabPoint** × Box | Box menempel otomatis dan tergantung |
 
 Aturan penting:
 - Lose dan win hanya boleh terpicu **sekali** per percobaan; kejadian pertama yang berlaku.
-- Win baru diputuskan **setelah hold selesai**. Jika Tip crash (ke platform dll.) terjadi **sebelum** hold selesai → **LOSE**. Jika crash dan hold selesai terjadi pada frame yang sama → **WIN menang** **[ASSUMPTION]**. Setelah hasil diputuskan, laporan berikutnya diabaikan.
+- Win baru diputuskan **setelah hold selesai**. Jika Tip crash (ke platform dll.) terjadi **sebelum** hold selesai → **LOSE**. Jika crash dan hold selesai terjadi pada frame yang sama → **WIN menang** **[DECIDED]**. Setelah hasil diputuskan, laporan berikutnya diabaikan.
 - Saat lose: hentikan kontrol, mainkan efek hancur, tunggu singkat, restart (lihat Pillar 4).
 
 ---
@@ -276,11 +287,11 @@ Aturan penting:
 |---|---|---|---|
 | Platform / terrain | Ya | Gambar level (Krita) + collider manual | Benda solid; berbahaya bagi Tip |
 | Level Boundary | Ya | Collider manual di gambar level | Dinding tertutup di sekeliling level; berbahaya bagi Tip |
-| Start Pad | Ya | Prefab (manual) | Titik awal; roket diam di sini sampai input pertama |
+| Start Pad | Ya | Prefab (manual) | Titik muncul roket (efek pop lalu jatuh ke pad). **Aman bagi Tip** |
 | Landing Zone | Ya | Prefab (manual) | Platform solid + Area Pendaratan (trigger di sisi atas); titik tujuan |
 | Box | Ya | Prefab (manual) | Benda yang dibawa roket; punya warna |
 | Home Pad | Ya | Prefab (manual) | Tempat Box mulai; menerima Box-nya sendiri |
-| Switch Pad | Ya | Prefab (manual) | Box Pad yang terhubung ke Pintu |
+| Switch Pad | Ya | Prefab (manual) | Box Pad yang terhubung ke Pintu. Menghitung Box di atasnya (`requiredBoxCount`, awal 1) |
 | Pintu | Ya | Prefab (manual) | Menghalangi jalan; terbuka saat Switch Pad terisi |
 | Moving Obstacle | Tidak | | Rintangan bergerak |
 | Wind / Gravity Zone | Tidak | | Area yang mengubah gaya/gravitasi |
@@ -312,9 +323,11 @@ Aturan penting:
 | 5 | **Pengenalan Box**: ambil Box, letakkan di Switch, Pintu terbuka, mendarat |
 | 6+ | Box di tempat sulit, rute lebih rumit, Tip-safe path |
 
-### 7.3 Format Data Level [ASSUMPTION]
+### 7.3 Format Data Level [DECIDED]
 
 Level dibuat sebagai Scene atau Prefab di Unity, dengan metadata (nama, nomor, urutan) di **ScriptableObject** (`LevelData`). Sediakan ruang di `LevelData` untuk mode kamera (default **Static**) agar mode **Follow** bisa ditambah kemudian tanpa mengubah struktur. Detail ditentukan di dokumen arsitektur.
+
+Tambahan v0.17: `LevelData` juga memuat daftar `TutorialData` untuk mekanik baru yang diperkenalkan level itu (9.7). Area/tema environment belum ada di data; ditambahkan setelah area didefinisikan.
 
 ### 7.4 Alur Pembuatan Level (Level Authoring) [DECIDED]
 
@@ -323,7 +336,7 @@ Setiap level **digambar manual sebagai satu gambar** di Krita (1280 x 720), lalu
 1. **Gambar level** di Krita pada kanvas 1280 x 720 (konvensi lengkap di `ART_GUIDELINES.md`), ekspor PNG.
 2. **Import ke Unity** (PPU 40) dan taruh sebagai `SpriteRenderer` di prefab level pada posisi (0, 0), sehingga pas memenuhi Level Frame.
 3. **Buat collision hanya untuk boundary dan platform:** `PolygonCollider2D` (area solid) dan/atau `EdgeCollider2D` (garis), diedit manual di Scene view mengikuti gambar, dengan layer `Platform`/`Boundary`. Dekorasi tidak punya collision.
-4. **Taruh objek** (Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu) sebagai prefab. Setiap objek memakai **satu gambar yang sama untuk semua level**; warna Box/Pad diberikan lewat tint dari `BoxColorDefinition` **[ASSUMPTION]**.
+4. **Taruh objek** (Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu) sebagai prefab. Setiap objek memakai **gambar yang sama untuk semua level**. Box, Home Pad, dan Switch Pad punya **sprite sendiri per warna** (bukan tint); warnanya dipilih lewat **ID warna** dari `BoxColorDefinition` **[DECIDED v0.17]**.
 5. Buat `LevelData` dan masukkan ke `LevelCatalog` (ARCHITECTURE 7.4).
 
 Catatan dan konsekuensi:
@@ -332,7 +345,7 @@ Catatan dan konsekuensi:
 - Memori: sekitar 3,5 MB per level di memori (1280 x 720 RGBA). Hanya satu level dimuat sekaligus, tetapi ukuran build WebGL bertambah seiring jumlah level.
 - **SpriteShape tidak dipakai.**
 
-### 7.5 Level Frame dan Kamera [DECIDED: ukuran; ASSUMPTION: perilaku fit]
+### 7.5 Level Frame dan Kamera [DECIDED: ukuran dan perilaku fit (opsi B)]
 
 Masalah yang diselesaikan: level digambar di Prefab Mode tanpa acuan kamera, sehingga sulit menentukan posisi tengah. Solusinya satu **Level Frame** yang menjadi acuan tunggal untuk kamera dan semua level.
 
@@ -347,7 +360,7 @@ Masalah yang diselesaikan: level digambar di Prefab Mode tanpa acuan kamera, seh
 
 Aturan:
 - **Semua isi level berada di dalam frame**, dan Level Boundary tepat di tepi frame.
-- **Kamera menyesuaikan layar, bukan sebaliknya:** seluruh frame selalu terlihat penuh di rasio layar apa pun. Layar lebih lebar menambah ruang di kiri-kanan, layar lebih sempit menambah ruang di atas-bawah. Area tambahan itu hanya background, jadi **background harus cukup besar**.
+- **Kamera menyesuaikan layar, bukan sebaliknya:** seluruh frame selalu terlihat penuh di rasio layar apa pun. Layar lebih lebar menambah ruang di kiri-kanan, layar lebih sempit menambah ruang di atas-bawah. Area tambahan itu hanya background, jadi **background harus cukup besar**. Warna latar area tambahan itu **mengikuti warna area (tema) level tersebut** [DECIDED v0.17]; sebelum area didefinisikan, pakai satu warna latar default. Di HP lebar, tombol touch boleh duduk di area tambahan.
 - **Art dari Krita:** gambar level berukuran 1280 x 720 dengan **Pixels Per Unit = 40** agar 1:1 dengan Level Frame (lihat `ART_GUIDELINES.md`).
 - **Bantuan saat menggambar level:** gizmo frame di Scene view (juga di Prefab Mode), Game view diatur ke 1280 x 720, dan Grid and Snap 0.5 atau 1 unit.
 - **Control Safe Zone** dalam unit pada frame ini: sekitar 6,4 x 6,3 unit (kiri-bawah, Thrust) dan 9,6 x 6,3 unit (kanan-bawah, Belok).
@@ -377,7 +390,7 @@ Aturan:
 Catatan wajib:
 - **Multi-touch harus berfungsi**: Thrust (satu jempol) dan Belok (jempol lain) harus bisa ditekan bersamaan.
 - Tombol touch cukup besar, tidak tertutup jari, dan tidak memicu zoom/scroll browser.
-- Input pertama (tombol mana pun) memulai level dari state `Ready`.
+- Kontrol aktif setelah efek spawn roket selesai (state `Playing`). Tidak ada state menunggu input pertama.
 - Satu input abstrak (`isThrusting`, `isTurningLeft`, `isTurningRight`) untuk semua platform, agar kontrol roket tidak peduli sumber input.
 - **Rebinding (Post-MVP):** pemain bisa mengubah tombol PC di Settings; pengaturan disimpan di penyimpanan browser. Default dapat dikembalikan.
 
@@ -401,14 +414,14 @@ Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → L
 - **Transisi Scene [DECIDED]:**
   - Menekan **Play/Continue** di `MainMenuScreen` atau memilih salah satu ubin di `LevelSelectScreen` menaikkan event `OnLevelSelected`.
   - Komponen `SceneLoader` mendengarkan `OnLevelSelected`, menyimpan referensi level ke `GameSession`, lalu memuat scene gameplay (`Game`).
-  - Dari layar jeda (`PauseMenuScreen`) atau layar menang (`WinScreen`), memilih tombol menu utama menaikkan event `OnMainMenuRequested`, di mana `SceneLoader` akan memuat kembali scene `MainMenu`.
+  - Dari layar jeda (`PauseMenuScreen`) memilih tombol menu utama menaikkan event `OnMainMenuRequested`, di mana `SceneLoader` akan memuat kembali scene `MainMenu`.
 
 | Layar | Isi | MVP? |
 |---|---|---|
 | **Start** | Layar klik/tap pertama. Membuka audio browser (audio baru bisa bunyi setelah interaksi) | Ya |
 | **Main Menu** | Judul game, **Play/Continue** (lanjut ke level terbuka terakhir), Level Select, Settings | Ya |
 | **Level Select** | Grid level (lihat 9.4) | Ya |
-| **Settings** | Musik on/off dan SFX on/off. Post-MVP: slider volume, rebinding tombol PC, reset progress, toggle fullscreen | Ya (minimal) |
+| **Settings** | Musik on/off, SFX on/off, dan **kualitas grafis** (resolusi render; lihat 9.5 dan A-36). Post-MVP: slider volume, rebinding tombol PC, reset progress, toggle fullscreen | Ya (minimal) |
 | **Peringatan rotasi** | Overlay "putar perangkat ke landscape" saat orientasi portrait di perangkat touch | Ya (web mobile) |
 | **Credits** | Daftar kredit | Opsional |
 
@@ -416,13 +429,14 @@ Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → L
 
 | Layar | Isi | MVP? |
 |---|---|---|
-| **HUD** | Nomor level, tombol **Pause**, tombol **Restart**; tombol touch di mobile (9.1). Opsional: indikator warna Box yang sedang dibawa **[ASSUMPTION]** | Ya |
+| **HUD** | Nomor level, tombol **Pause**, tombol **Restart**; tombol touch di mobile (9.1). **Tanpa indikator tambahan** (HUD sengaja minimal) **[DECIDED]** | Ya |
 | **Pause Menu** | Resume, Restart, Settings, Level Select / Main Menu | Ya |
-| **Layar Win** | Next Level, Retry, Level Select. Muncul setelah jeda `winScreenDelaySeconds` (3.3) | Ya |
+| **Transisi level** | Efek transisi singkat (layar menutup lalu membuka level baru) setelah win. **Tanpa layar win**, tanpa tombol | Ya |
+| **Tutorial Pop-up** | Muncul hanya saat ada mekanik baru; lihat 9.7 | Ya (struktur) |
 | **Lose** | **Tanpa layar penuh.** Restart otomatis cepat (≤ ~1 detik) dengan umpan balik singkat (efek hancur) | Ya |
-| **Layar Tamat** | Ucapan selamat setelah level terakhir, tombol Main Menu | Opsional |
+| **Setelah level terakhir** | Kembali ke Level Select (OQ-26); kelak ke Area Select | Ya |
 
-- Shortcut PC **[ASSUMPTION]**: `R` restart, `Esc` atau `P` pause. Dapat di-rebind di Post-MVP.
+- Shortcut PC **[DECIDED]**: `R` restart, `Esc` atau `P` pause. Dapat di-rebind di Post-MVP.
 - Tombol HUD (Pause, Restart) diletakkan di **sudut atas**, jauh dari Control Safe Zone (9.1) yang berada di pojok bawah.
 
 ### 9.4 Level Select [DECIDED]
@@ -440,12 +454,13 @@ Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → L
 ### 9.5 Prinsip UX dan Teknis UI
 
 - Restart ≤ ~1 detik; tidak ada teks panjang; level mengajar lewat desain.
-- **UI memakai uGUI** (Canvas Screen Space Overlay) dengan **Canvas Scaler**: Scale With Screen Size, reference **1280 x 720**, mode **Expand** **[ASSUMPTION]**.
+- **UI memakai uGUI** (Canvas Screen Space Overlay) dengan **Canvas Scaler**: Scale With Screen Size, reference **1280 x 720**, mode **Expand** **[DECIDED]**.
+- **Kualitas grafis [DECIDED konsep, A-36]:** pemain bisa mengatur kualitas/resolusi render di Settings (3 pilihan, memetakan batas `devicePixelRatio`). Alasan: resolusi rendah terasa mengganggu visual, jadi pemain yang kuat perangkatnya bisa memilih tinggi.
 - **Multi-touch tombol kontrol wajib diuji di perangkat nyata** (Thrust dan Belok sekaligus).
 - Hanya UI dengan **status yang dipakai**: tidak ada layar tambahan tanpa persetujuan (lihat AGENTS).
 - Tampilan UI mengikuti gaya flat dan palet (`ART_GUIDELINES.md`); placeholder dulu.
 
-### 9.6 Deteksi Platform dan Control Scheme [DECIDED: kebutuhan; ASSUMPTION: cara deteksi]
+### 9.6 Deteksi Platform dan Control Scheme [DECIDED]
 
 **Kebutuhan:** game mendeteksi otomatis apakah dimainkan di desktop atau browser mobile.
 
@@ -463,16 +478,26 @@ Dampak per Control Scheme:
 | Rebinding tombol di Settings (Post-MVP) | Tampil | Sembunyi |
 | Tutorial | Varian keyboard | Varian touch |
 
-**Cara deteksi [ASSUMPTION]:** gabungan beberapa sinyal, bukan satu sinyal saja:
+**Cara deteksi [DECIDED]:** gabungan beberapa sinyal, bukan satu sinyal saja:
 1. `Application.isMobilePlatform`. Dokumentasi Unity menyebut pada build web nilainya bisa `true` atau `false` menurut browser, dan **tidak selalu akurat** karena alasan privasi.
 2. **Sinyal browser lewat plugin JavaScript** (`PlatformSignals.jslib`): pointer utama kasar (`pointer: coarse`), jumlah titik sentuh, dan user agent. Perhatikan **iPad** yang sering melapor sebagai desktop (Mac) sehingga perlu dideteksi lewat dukungan sentuh.
-3. **Input aktual:** jika input sentuh pertama datang saat skema Keyboard → pindah ke Touch; jika tombol keyboard ditekan saat skema Touch → pindah ke Keyboard. Ini menangani laptop touchscreen dan tablet dengan keyboard.
+3. **Input aktual:** jika input sentuh pertama datang saat skema Keyboard → pindah ke Touch; jika **tombol keyboard** ditekan saat skema Touch → pindah ke Keyboard (hanya penekanan tombol keyboard, **bukan** gerakan mouse) **[DECIDED]**. Ini menangani laptop touchscreen dan tablet dengan keyboard.
 
 Aturan awal: **Touch** jika (flag mobile Unity) atau (user agent mobile) atau (pointer kasar **dan** ada titik sentuh); selain itu **Keyboard**. Ditentukan sekali di awal (sebelum UI tampil) dan bisa berubah lewat sinyal input aktual.
 
 **Pengujian:** Editor tidak punya browser mobile, jadi sediakan pengaturan paksa (`forcedControlScheme`) untuk uji di Editor. **Wajib diuji di perangkat mobile dan desktop nyata**, termasuk iPad dan laptop touchscreen.
 
-**Tutorial [BELUM DIDEFINISIKAN]:** isi tutorial belum ditentukan. Satu-satunya syarat saat ini: konten tutorial **dipilih berdasarkan Control Scheme**. Detail menyusul; agent tidak boleh mengarang isinya.
+**Tutorial:** konten dipilih berdasarkan Control Scheme. Konsep dan struktur ada di 9.7.
+
+### 9.7 Tutorial Pop-up [DECIDED: konsep; detail: A-33 s/d A-35]
+
+- **Bentuk:** jendela pop-up di tengah layar. **Animasi di tengah**, dan di bawahnya **penjelasan singkat** tentang mekanik dan tujuannya.
+- **Kapan muncul:** hanya saat level memperkenalkan **mekanik baru**. Level tanpa mekanik baru tidak menampilkan pop-up. Status "sudah dilihat" disimpan per mekanik.
+- **Game dijeda** selama pop-up tampil.
+- **Animasi:** utamanya **urutan sprite per frame** yang diputar berulang (animasi sederhana buatan developer). Jika tidak memungkinkan, pakai **animasi transformasi di engine**. Sistem harus mendukung **kedua mode** sejak awal. Unity tidak memutar file GIF langsung.
+- **Menyesuaikan perangkat (`ControlScheme`):** Keyboard menampilkan **huruf tombol**; Touch menampilkan **ikon** tombol Thrust, Belok Kiri, dan Belok Kanan.
+- **Menutup:** Touch: tombol **silang (X) di atas** atau tombol **OK di bawah** penjelasan. Keyboard: navigasi harus tetap lewat keyboard (A-34).
+- **Belum ditulis:** isi teks dan animasi per mekanik. **Jangan dikarang** oleh agent; hanya struktur dan sistemnya yang dibuat.
 
 ---
 
@@ -480,16 +505,18 @@ Aturan awal: **Touch** jika (flag mobile Unity) atau (user agent mobile) atau (p
 
 ### 10.1 Art Style [DECIDED, OQ-8; direvisi v0.9.1]
 
-Arah art, palet, tools (Krita, kanvas 1280 x 720), ukuran, dan alur aset dijelaskan di **`ART_GUIDELINES.md`**, yang **menggantikan** arah sebelumnya (pencil vector ala Doodle Jump di Figma). Ringkasnya: **flat minimal dengan tepi bersih** ala Conservation of Bass **[ASSUMPTION]**, Tip selalu pink menonjol.
+Arah art, palet, tools (Krita, kanvas 1280 x 720), ukuran, dan alur aset dijelaskan di **`ART_GUIDELINES.md`**, yang **menggantikan** arah sebelumnya (pencil vector ala Doodle Jump di Figma). Ringkasnya: **flat minimal dengan tepi bersih** ala Conservation of Bass **[DECIDED]**. **Tip harus selalu kontras** dan terbaca jelas sebagai weakspot; warnanya **tidak harus pink** dan boleh berbeda per area. Area/tema belum didefinisikan; ditentukan setelah sistem inti berjalan dan game enak dimainkan bahkan tanpa aset final.
 
 ### 10.2 Feel / Juice
 
 - Partikel/api thruster saat tombol Thrust ditekan
 - Nyala thruster **memudar** saat menang (tidak terputus mendadak)
-- Landing Zone memberi umpan balik visual (mis. berdenyut) saat roket sedang bertumpu **[ASSUMPTION]**
+- Landing Zone memberi umpan balik visual (mis. berdenyut) saat roket sedang bertumpu **[DECIDED]**
 - Efek hancur (coretan/ledakan doodle) dan screen shake ringan saat crash
 - Efek kecil saat Box menempel, Switch aktif, Pintu terbuka
 - Efek win
+- **Efek pop roket saat spawn** (skala kecil ke besar pada child `Visual`)
+- **Transisi level** setelah win (layar menutup lalu membuka)
 
 ### 10.3 Audio
 
@@ -507,7 +534,7 @@ Untuk sementara, **semua visual memakai placeholder berupa shape sederhana** ber
 | Level Boundary | Warna lebih gelap dari platform |
 | Start Pad | Persegi panjang pipih berwarna netral |
 | Landing Zone | Persegi panjang hijau |
-| Box | Persegi dengan warna sesuai `BoxColorDefinition` |
+| Box | Persegi dengan warna sesuai ID warna (placeholder; art final memakai sprite per warna) |
 | Home Pad / Switch Pad | Persegi pipih berwarna sama dengan Box-nya; Switch Pad diberi penanda berbeda (misalnya lingkaran kecil di tengah) |
 | Pintu | Persegi panjang tegak berwarna coklat; saat terbuka disembunyikan atau dibuat transparan |
 
@@ -527,9 +554,9 @@ Aturan:
 | Ukuran build | Jaga kecil agar loading cepat di mobile: kompres tekstur, hindari aset berlebihan |
 | Performa mobile | Unity WebGL di mobile browser didukung dengan batasan (memori, ukuran build). **Wajib dites di perangkat mobile nyata**, bukan hanya di PC. |
 | Layout layar | **Landscape** **[DECIDED]**; Level Frame 16:9 (32 x 18 unit, referensi 1280 x 720 px); kamera orthographic statis yang menyesuaikan rasio layar lewat `LevelCameraFitter` (lihat 7.5); Control Safe Zone di 9.1 |
-| Ukuran canvas web | Canvas mengisi container portal dan resolusi render mengikuti ukuran canvas (perilaku default Unity WebGL). Rasio non-16:9 ditangani kamera (7.5), bukan letterbox HTML **[ASSUMPTION]**. Cek persyaratan ukuran embed tiap portal tujuan. |
-| Resolusi render | HP beresolusi tinggi merender sangat banyak piksel; pertimbangkan `devicePixelRatio` lebih rendah untuk performa mobile. Diputuskan lewat uji perangkat nyata **[ASSUMPTION]** |
-| URP 2D | Hindari fitur berat (2D Lights, post-processing) kecuali sudah dites di mobile browser **[ASSUMPTION]** |
+| Ukuran canvas web | Canvas mengisi container portal dan resolusi render mengikuti ukuran canvas (perilaku default Unity WebGL). Rasio non-16:9 ditangani kamera (7.5), bukan letterbox HTML **[DECIDED]**. Cek persyaratan ukuran embed tiap portal tujuan. |
+| Resolusi render | HP beresolusi tinggi merender sangat banyak piksel; pertimbangkan `devicePixelRatio` lebih rendah untuk performa mobile. Batas awal 2x, diputuskan lewat uji perangkat nyata, dan **dapat diatur pemain** di Settings (A-36) **[DECIDED]** |
+| URP 2D | Hindari fitur berat (2D Lights, post-processing) kecuali sudah dites di mobile browser **[DECIDED]**; game harus tetap ringan untuk web |
 | Audio | Perlu interaksi pertama (lihat 10.3) |
 | Input | Satu abstraksi untuk keyboard dan touch (lihat 9) |
 | Penyimpanan | Hanya penyimpanan browser, bukan file sistem |
@@ -539,20 +566,24 @@ Aturan:
 
 ## 12. Scope
 
+### 12.0 Fokus Saat Ini: Vertical Slice [DECIDED]
+
+Prioritas: (1) mengendalikan roket, (2) win condition, (3) puzzle Box → Switch Pad. Level belum didesain. Rencana setelah slice: Switch Pad butuh banyak Box (menghitung jumlah), dan **area** environment (tema berbeda per area agar tidak membosankan).
+
 ### 12.1 MVP
 
 - [ ] Kontrol roket tiga input (Thrust, Belok Kiri, Belok Kanan) sesuai 3.2 (keyboard + touch)
 - [ ] Fisika roket dengan parameter yang bisa di-tuning
-- [ ] State `Ready`: roket diam di Start Pad sampai input pertama
+- [ ] Spawn roket dengan efek pop di Start Pad; kontrol mati selama pop, lalu aktif (tanpa freeze)
 - [ ] Lose: Tip menyentuh benda solid (platform, batas level, pintu, Box), **kecuali Landing Zone**
-- [ ] Win: roket berada di Area Pendaratan selama 0,2 detik (timer reset jika keluar); roket tidak dibekukan setelah menang
+- [ ] Win: roket berada di Area Pendaratan selama 0,2 detik (timer reset jika keluar); roket tidak dibekukan setelah menang; transisi langsung ke level berikutnya tanpa layar win
 - [ ] Level tertutup dengan Level Boundary
 - [ ] Puzzle dasar: Grab Point (otomatis) + Box tergantung berayun + pencocokan warna Box Pad + Switch Pad + Pintu
 - [ ] Level authoring: gambar level penuh + collider manual (boundary dan platform), objek prefab berbagi satu sprite
 - [ ] Tombol touch semi-transparan dengan Control Safe Zone (gizmo di editor)
 - [ ] Restart cepat yang me-reset seluruh level
 - [ ] Minimal 5-8 level dengan kurva kesulitan dasar (termasuk beberapa level puzzle box)
-- [ ] Game state manager dan UI dasar (menu, win, pause)
+- [ ] Game state manager dan UI dasar (menu, level select, tutorial pop-up, pause, transisi level)
 - [ ] Build WebGL yang jalan di PC dan mobile browser
 - [ ] Placeholder art berupa **shape sederhana** (lihat 10.4) dan SFX dasar
 
@@ -561,7 +592,7 @@ Aturan:
 - Moving obstacle, wind zone, gravity zone
 - Beberapa Box/Switch/Pintu per level
 - Bintang/skor berdasarkan jumlah percobaan
-- Polish art (pencil style penuh) dan audio
+- Polish art final (menggantikan placeholder shape) dan audio
 - Level lebih banyak
 - Rebinding tombol PC lewat Settings
 
@@ -575,39 +606,17 @@ Aturan:
 
 ---
 
-## 13. Rekomendasi Struktur Folder Unity [ASSUMPTION]
+## 13. Struktur Folder
 
-```
-Assets/
-├── _Project/
-│   ├── Art/             (gambar level, sprite objek; lihat ART_GUIDELINES.md)
-│   ├── Audio/
-│   ├── Prefabs/
-│   │   ├── Rocket/
-│   │   └── LevelElements/   (Box, Switch, Door, Platform, LandingZone, Boundary)
-│   ├── Scenes/
-│   │   ├── Menu/
-│   │   └── Levels/
-│   ├── ScriptableObjects/
-│   │   ├── RocketConfig/
-│   │   └── LevelData/
-│   ├── Scripts/
-│   │   ├── Core/        (game state, level manager)
-│   │   ├── Rocket/      (controller, tip detector, grabber)
-│   │   ├── Level/       (landing zone, box, switch, door, boundary)
-│   │   ├── Input/
-│   │   └── UI/
-│   └── UI/
-└── Docs/
-    ├── PROJECT_ROCKET_PRD.md   (dokumen ini)
-    └── ARCHITECTURE.md         (akan dibuat)
-```
+Struktur folder proyek **[DECIDED]** didefinisikan di **`ARCHITECTURE.md` Bagian 4** (satu sumber kebenaran, agar tidak ada dua versi yang berbeda). Dokumen ini tidak menduplikasinya.
 
 ---
 
-## 14. Open Questions dan Keputusan
+## 14. Open Questions, Keputusan, dan Register Asumsi
 
-### Sudah diputuskan
+### 14.1 Open Questions dan Keputusan
+
+#### Sudah diputuskan
 
 | ID | Keputusan |
 |---|---|
@@ -616,7 +625,7 @@ Assets/
 | OQ-3 | *Digantikan v0.8:* mapping thruster per tombol tidak dipakai lagi (lihat OQ-16 dan 3.2). |
 | OQ-4 | Batas level berbahaya bagi Tip. Level tertutup; tidak ada Kill Plane. |
 | OQ-5 | Tidak ada fuel atau batas thrust. |
-| OQ-6 | Roket diam di Start Pad sampai input pertama. |
+| OQ-6 | *Digantikan v0.17 oleh OQ-24:* tidak ada state diam menunggu input pertama. |
 | OQ-7 | Web (WebGL), PC dan mobile seamless, kontrol sederhana. |
 | OQ-8 | Art style: lihat `ART_GUIDELINES.md` (flat minimal, Krita, 1280 x 720). Menggantikan arah pencil vector di Figma. |
 | OQ-9 | Box diambil otomatis; lepas otomatis hanya saat menyentuh Box Pad **berwarna sama**; jika tidak, tetap tergantung sampai dikembalikan ke Home Pad. |
@@ -630,17 +639,84 @@ Assets/
 | OQ-17 | Landing Zone = **Safe Zone**: Tip menyentuhnya tidak crash. **Roket tidak boleh membeku** setelah menang; berhenti lembut lewat peredaman bertahap. Alasan: roket yang berhenti kaku saat menyentuh Landing Zone terasa kurang enak. |
 | OQ-18 | Win butuh **hold 0,2 detik** di Area Pendaratan (trigger collider di sisi atas platform Landing Zone); timer reset jika keluar, dengan toleransi singkat. Alasan: menyentuh sekilas terlalu mudah. |
 | OQ-19 | **Deteksi platform otomatis:** desktop tanpa tombol virtual, mobile langsung menampilkan tombol virtual; tutorial menyesuaikan (isi tutorial belum didefinisikan). Lihat 9.6. |
+| OQ-20 | Joint Box = **`SpringJoint2D`** (ada jarak dari roket, terasa memantul); parameter dituning lewat playtest. |
+| OQ-21 | **Tutorial pop-up** (9.7): animasi di tengah + penjelasan singkat, hanya saat mekanik baru, menyesuaikan Control Scheme; animasi urutan sprite (utama) atau transformasi (cadangan). |
+| OQ-22 | Fokus **vertical slice**: kontrol roket, win condition, puzzle Box → Switch Pad. Rencana setelah slice: Switch Pad butuh banyak Box (menghitung), dan area environment. |
+| OQ-23 | **Tanpa layar win**: setelah win, roket mengendap lalu transisi langsung ke level berikutnya (gaya Conservation of Bass). |
+| OQ-24 | **Spawn dengan efek pop**; kontrol mati selama pop; tidak ada freeze menunggu input. Menggantikan OQ-6. |
+| OQ-25 | **Start Pad aman bagi Tip.** |
+| OQ-26 | Setelah level terakhir kembali ke **Level Select** (kelak Area Select). |
+| OQ-27 | Box yang dibawa **tidak bertabrakan sama sekali** dengan roket; Box yang tidak dibawa = Tip menyentuh adalah lose. |
+| OQ-28 | Sprite **per warna** untuk Box, Home Pad, dan Switch Pad; `BoxColorDefinition` hanya berisi **ID warna**. |
+| OQ-29 | Tip harus **kontras**, tidak harus pink; warnanya per area. |
+| OQ-30 | **Kualitas grafis** dapat diatur pemain di Settings. |
 
-### Masih terbuka
+#### Masih terbuka
 
-Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas nanti:
+Tidak ada Open Question yang memblokir MVP. Yang masih terbuka:
 
 | Topik | Catatan |
 |---|---|
+| OQ-20 Jenis joint Box | `HingeJoint2D` / `DistanceJoint2D` / `SpringJoint2D` belum dipilih di dokumen mana pun. Pilih lewat prototipe M7 lalu catat di `ARCHITECTURE.md` |
+| OQ-21 Isi tutorial | Belum didefinisikan (9.6). Jangan dikarang |
+| OQ-22 Desain level 5-15 | Hanya level 1-6+ yang punya tujuan belajar (7.2); Level Select menyediakan 15 slot |
+| Isi tutorial | Struktur sudah ditetapkan (9.7). Teks dan animasi per mekanik belum ditulis; jangan dikarang |
+| Desain level | Belum ada. Dibuat setelah slice berjalan; kurva 7.2 tetap draft |
+| Area / tema | Belum didefinisikan: palet, background di luar frame, warna Tip per area. Ditentukan setelah sistem inti enak dimainkan |
+| Switch Pad multi-Box | Setelah slice (`requiredBoxCount`) |
 | Kamera Follow | Hanya jika level kelak lebih besar dari satu layar; struktur `LevelData` sudah menyisakan ruang (7.3) |
 | Jumlah Box/Switch/Pintu per level | Post-MVP; desain data harus mendukung banyak warna |
 | Nilai tuning (thrust, joint, safe zone, opacity) | Ditentukan lewat playtest, termasuk di perangkat mobile nyata |
-| Perilaku detail kontrol (4.1) | Asumsi: thrust searah hadap roket; belok bisa tanpa thrust; rotasi lewat kecepatan sudut target; menekan Belok saja memulai level. Dikonfirmasi lewat playtest; semua nilai di `RocketConfig` |
+| Perilaku detail kontrol (4.1) | Asumsi: thrust searah hadap roket; belok bisa tanpa thrust; rotasi lewat kecepatan sudut target. Dikonfirmasi lewat playtest; semua nilai di `RocketConfig` |
+
+---
+
+### 14.2 Register Asumsi
+
+Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Keputusan" mencatat hasil konfirmasi (v0.17). Catatan **DIUBAH/DIGANTI** berarti jawaban developer mengubah isi asumsi.
+
+| ID | Topik | Keputusan | Status |
+|---|---|---|---|
+| A-01 | Dimensi | 2D side-view, satu layar, bukan top-down | [x] |
+| A-02 | Belok Kiri + Kanan bersamaan | Saling meniadakan | [x] |
+| A-03 | Tinggi Area Pendaratan | Sekitar 1 unit (40 px), dituning | [x] |
+| A-04 | `exitGraceSeconds` | 0,05 detik | [x] |
+| A-05 | Umpan balik Landing Zone | Berdenyut saat roket di area | [x] |
+| A-06 | Setelah menang | **DIUBAH:** tanpa layar win; transisi langsung ke level berikutnya | [x] |
+| A-07 | Tip × Box yang tidak dibawa | Lose | [x] |
+| A-08 | Re-grab | **DIUBAH:** hanya `regrabCooldownSeconds` | [x] |
+| A-09 | Box dibawa | Maksimal satu | [x] |
+| A-10 | Box dibawa × roket | **DIUBAH:** tidak bertabrakan sama sekali | [x] |
+| A-11 | Badan roket × Switch/Box Pad | Tidak ada efek | [x] |
+| A-12 | Pintu menutup di atas roket | Tabrakan biasa, Tip menyentuh = lose | [x] |
+| A-13 | Simbol per warna | Ya, ikut digambar di sprite | [x] |
+| A-14 | Fisika kontrol | Thrust searah hadap tanpa torsi; belok lewat kecepatan sudut target | [x] |
+| A-15 | Start state | **DIGANTI:** tanpa `Ready`; spawn pop lalu jatuh ke Start Pad, kontrol mati selama pop | [x] |
+| A-16 | Crash dan hold selesai bersamaan | Win menang | [x] |
+| A-17 | Format `LevelData` | Disetujui | [x] |
+| A-18 | Sprite Box/Pad | **DIUBAH:** sprite per warna, tanpa tint; engine hanya menyimpan ID warna | [x] |
+| A-19 | Fit kamera non-16:9 | Opsi B; perubahan dilaporkan developer | [x] |
+| A-20 | Indikator warna Box di HUD | **DIUBAH:** tidak ada | [x] |
+| A-21 | Shortcut PC | `R` restart, `Esc`/`P` pause | [x] |
+| A-22 | uGUI + Canvas Scaler | Disetujui | [x] |
+| A-23 | Deteksi Touch/Keyboard | Disetujui; pindah ke Keyboard hanya oleh tombol keyboard | [x] |
+| A-24 | Deteksi sekali di Bootstrap | Disetujui | [x] |
+| A-25 | Objek Bootstrap + DontDestroyOnLoad | Dipahami dan disetujui | [x] |
+| A-26 | Warna Tip | **DIUBAH:** harus kontras, tidak harus pink, per area | [x] |
+| A-27 | Rasio non-16:9 | Opsi B; background mengikuti warna area | [x] |
+| A-28 | `devicePixelRatio` | Disetujui, dengan pengaturan oleh pemain (A-36) | [x] |
+| A-29 | Hindari 2D Lights/post-processing | Disetujui | [x] |
+| A-30 | Animasi transformasi | Disetujui; ditambah pop spawn dan transisi level | [x] |
+| A-31 | Testing EditMode Core | Disetujui | [x] |
+| A-32 | Spawn detail | Pop hanya pada child `Visual` (collider tidak diskala); physics aktif, roket jatuh pendek ke Start Pad; kontrol aktif setelah `spawnDurationSeconds` (awal 0,6 detik, tetap singkat agar restart terasa instan) | [ ] |
+| A-33 | Alur tutorial | Tampil setelah level dimuat dan sebelum spawn; game dijeda; sekali per mekanik; status disimpan di `SaveService`; `LevelData` memuat daftar `TutorialData` | [ ] |
+| A-34 | Navigasi PC pop-up | `Enter` atau `Esc` menutup; tombol OK terfokus otomatis; `W`/Spasi/`A`/`D` tidak menutup; input diabaikan sesaat setelah pop-up muncul | [ ] |
+| A-35 | Pemetaan ID → sprite | `BoxColorDefinition` (Data) hanya ID. Asset `BoxColorVisualSet` (Presentation) memetakan ID ke sprite Box, Home Pad, Switch Pad. Warna baru = 1 definition + 1 visual set | [ ] |
+| A-36 | Kualitas grafis | 3 pilihan di Settings (Tinggi/Sedang/Rendah) memetakan batas `devicePixelRatio` (awal 2,0 / 1,5 / 1,0); default ditentukan setelah uji perangkat M10 | [ ] |
+| A-37 | Alur transisi level | `OnLevelTransitionStarted` → layar menutup → `OnLevelTransitionCovered` → `LevelLoader` memuat level → `OnLevelLoaded` → layar membuka. Level terakhir → `OnLevelSelectRequested` | [ ] |
+| A-38 | `winTransitionDelaySeconds` | Awal 1,0 detik | [ ] |
+
+**Asumsi di `ART_GUIDELINES.md`** (dicatat agar lengkap): palet awal, preset brush Krita, ukuran awal elemen kelipatan 20 px, pivot sprite, daftar animasi MVP, ukuran frame animasi tutorial, dan `.kra` di `ArtSource/`.
 
 ---
 
@@ -690,3 +766,5 @@ Tidak ada Open Question kritis yang tersisa untuk MVP. Hal yang mungkin dibahas 
 | 0.13 | 2026-10-03 | Tool art diganti ke Krita. Bagian 1 dan 10.4 dibersihkan dari sisa arah lama (pencil vector/Figma). |
 | 0.14 | 2026-10-03 | **Win butuh hold 0,2 detik** bertumpu di atas Landing Zone (reset jika lepas, toleransi singkat); Tip tetap aman di Landing Zone. **UI dilengkapi:** UI di luar game, UI dalam game, Level Select grid 5 x 3, Settings, peringatan rotasi, prinsip teknis UI (Bagian 9.2 sampai 9.5). Status level di Progression. |
 | 0.15 | 2026-10-03 | **Hold di Landing Zone** didefinisikan ulang: roket harus berada di **Area Pendaratan** (trigger collider di sisi atas platform) selama 0,2 detik; `exitGraceSeconds` menggantikan parameter kontak. Level Select ditetapkan (DECIDED). **Ditambah 9.6:** deteksi platform dan Control Scheme (desktop tanpa tombol virtual, mobile menampilkan tombol virtual), tutorial menyesuaikan (isi belum didefinisikan). |
+| 0.16 | 2026-10-08 | **Perapian dokumen:** Bagian 13 diganti penunjuk ke ARCHITECTURE 4 (hapus duplikasi). Bagian 14 dipecah (14.1 keputusan, 14.2 **Register Asumsi** A-01 s/d A-31). Ditambah OQ-20 (jenis joint Box), OQ-21 (tutorial), OQ-22 (level 5-15). Sisa istilah "pencil style" dan penunjuk "ARCHITECTURE akan dibuat" dibersihkan. |
+| 0.17 | 2026-10-08 | **Konfirmasi asumsi:** semua A-01 s/d A-31 dijawab. **Perubahan keputusan:** tanpa layar win (transisi langsung); spawn pop menggantikan state `Ready`; Start Pad aman bagi Tip; Box dibawa tanpa tabrakan dengan roket; sprite per warna (tanpa tint, `BoxColorDefinition` hanya ID); joint `SpringJoint2D`; Tip tidak harus pink; tanpa indikator HUD; `regrabCooldown` saja; kualitas grafis diatur pemain. **Ditambah:** 9.7 Tutorial Pop-up, 12.0 Vertical Slice, OQ-20 s/d OQ-30, asumsi baru A-32 s/d A-38. |
