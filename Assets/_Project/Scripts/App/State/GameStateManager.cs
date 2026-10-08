@@ -38,6 +38,9 @@ namespace ProjectRocket.App
         /// <summary>Event channel penyiar hasil resmi keberhasilan penyelesaian level.</summary>
         [SerializeField] private VoidEventChannel onLevelCompletedChannel;
 
+        /// <summary>Event channel penyiar dimulainya penutupan transisi level setelah jeda kemenangan.</summary>
+        [SerializeField] private VoidEventChannel onLevelTransitionStartedChannel;
+
         /// <summary>Event channel peminta muat ulang level ke level loader setelah kegagalan.</summary>
         [SerializeField] private VoidEventChannel onRestartRequestedChannel;
 
@@ -263,11 +266,16 @@ namespace ProjectRocket.App
         {
             stateMachine.TryTransitionTo(GameState.Won);
 
+            if (onLevelCompletedChannel != null)
+            {
+                onLevelCompletedChannel.RaiseEvent();
+            }
+
             StartCoroutine(DelayWinRoutine());
         }
 
         /// <summary>
-        /// Menunggu jeda sesaat setelah pendaratan sebelum memancarkan sinyal penyelesaian level.
+        /// Menunggu jeda mengendap sesaat setelah pendaratan sebelum memulai transisi ke level berikutnya.
         /// </summary>
         /// <returns>Enumerator coroutine.</returns>
         private IEnumerator DelayWinRoutine()
@@ -275,9 +283,9 @@ namespace ProjectRocket.App
             float delay = rocketConfig != null ? rocketConfig.WinTransitionDelaySeconds : winDelaySeconds;
             yield return new WaitForSeconds(delay);
 
-            if (onLevelCompletedChannel != null)
+            if (onLevelTransitionStartedChannel != null)
             {
-                onLevelCompletedChannel.RaiseEvent();
+                onLevelTransitionStartedChannel.RaiseEvent();
             }
         }
 

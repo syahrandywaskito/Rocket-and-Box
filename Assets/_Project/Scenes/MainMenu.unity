@@ -806,13 +806,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.UI.ScreenRouter
   gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
   onMainMenuRequestedChannel: {fileID: 11400000, guid: 6db868be339c20c459c9361dc9efcc75, type: 2}
+  onLevelSelectRequestedChannel: {fileID: 11400000, guid: cd94fd5e14d141e884a6da54227e9969, type: 2}
   startScreen: {fileID: 1688347072}
   mainMenuScreen: {fileID: 1800000004}
   levelSelectScreen: {fileID: 1900000004}
   settingsScreen: {fileID: 2000000004}
   hudScreen: {fileID: 0}
   pauseMenuScreen: {fileID: 0}
-  winScreen: {fileID: 0}
 --- !u!114 &1706495894
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -828,6 +828,7 @@ MonoBehaviour:
   gameSession: {fileID: 11400000, guid: 53696453022046269cea7b754d86b677, type: 2}
   onLevelSelectedChannel: {fileID: 11400000, guid: ba74d97568e3cec42b32a33b799189c6, type: 2}
   onMainMenuRequestedChannel: {fileID: 11400000, guid: 6db868be339c20c459c9361dc9efcc75, type: 2}
+  onLevelSelectRequestedChannel: {fileID: 11400000, guid: cd94fd5e14d141e884a6da54227e9969, type: 2}
   gameSceneName: Game
   mainMenuSceneName: MainMenu
 --- !u!1 &1800000000

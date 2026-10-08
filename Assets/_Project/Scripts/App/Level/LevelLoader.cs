@@ -34,8 +34,13 @@ namespace ProjectRocket.App
         /// <summary>Event channel pendengar permintaan pindah ke level berikutnya.</summary>
         [SerializeField] private VoidEventChannel onNextLevelRequestedChannel;
 
-        /// <summary>Event channel pendengar keberhasilan penyelesaian level.</summary>
-        [SerializeField] private VoidEventChannel onLevelCompletedChannel;
+        /// <summary>Event channel pendengar bahwa layar transisi telah tertutup penuh.</summary>
+        [SerializeField] private VoidEventChannel onLevelTransitionCoveredChannel;
+
+        [Header("Outgoing Event Channels")]
+
+        /// <summary>Event channel peminta kembali ke pemilihan level jika seluruh level telah selesai.</summary>
+        [SerializeField] private VoidEventChannel onLevelSelectRequestedChannel;
 
         [Header("Configuration")]
 
@@ -69,9 +74,9 @@ namespace ProjectRocket.App
                 onNextLevelRequestedChannel.OnEventRaised += HandleNextLevelRequested;
             }
 
-            if (onLevelCompletedChannel != null)
+            if (onLevelTransitionCoveredChannel != null)
             {
-                onLevelCompletedChannel.OnEventRaised += HandleLevelCompleted;
+                onLevelTransitionCoveredChannel.OnEventRaised += HandleLevelTransitionCovered;
             }
         }
 
@@ -90,9 +95,9 @@ namespace ProjectRocket.App
                 onNextLevelRequestedChannel.OnEventRaised -= HandleNextLevelRequested;
             }
 
-            if (onLevelCompletedChannel != null)
+            if (onLevelTransitionCoveredChannel != null)
             {
-                onLevelCompletedChannel.OnEventRaised -= HandleLevelCompleted;
+                onLevelTransitionCoveredChannel.OnEventRaised -= HandleLevelTransitionCovered;
             }
         }
 
@@ -139,21 +144,31 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
-        /// Menangani penyelesaian level untuk secara otomatis melangkah ke level berikutnya.
+        /// Menangani sinyal bahwa layar transisi telah tertutup penuh untuk memuat level selanjutnya.
         /// </summary>
-        private void HandleLevelCompleted()
+        private void HandleLevelTransitionCovered()
         {
             AdvanceToNextLevel();
         }
 
         /// <summary>
-        /// Menghitung indeks level berikutnya menggunakan aturan Core LevelProgression dan memuatnya.
+        /// Menghitung indeks level berikutnya menggunakan aturan Core LevelProgression dan memuatnya, atau meminta kembali ke pemilihan level jika sudah level terakhir.
         /// </summary>
         private void AdvanceToNextLevel()
         {
             int totalLevels = levelCatalog != null ? levelCatalog.TotalLevels : 0;
-            currentLevelIndex = LevelProgression.GetNextLevelIndex(currentLevelIndex, totalLevels);
-            LoadLevel(currentLevelIndex);
+            if (LevelProgression.HasNextLevel(currentLevelIndex, totalLevels))
+            {
+                currentLevelIndex = LevelProgression.GetNextLevelIndex(currentLevelIndex, totalLevels);
+                LoadLevel(currentLevelIndex);
+            }
+            else
+            {
+                if (onLevelSelectRequestedChannel != null)
+                {
+                    onLevelSelectRequestedChannel.RaiseEvent();
+                }
+            }
         }
 
         /// <summary>

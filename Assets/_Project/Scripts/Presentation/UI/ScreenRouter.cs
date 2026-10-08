@@ -17,6 +17,9 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Event channel untuk mendengarkan permintaan kembali ke menu utama.</summary>
         [SerializeField] private VoidEventChannel onMainMenuRequestedChannel;
 
+        /// <summary>Event channel untuk mendengarkan permintaan membuka layar level select saat semua level tamat.</summary>
+        [SerializeField] private VoidEventChannel onLevelSelectRequestedChannel;
+
         [Header("Screens")]
 
         [SerializeField] private StartScreen startScreen;
@@ -25,7 +28,6 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private SettingsScreen settingsScreen;
         [SerializeField] private HudScreen hudScreen;
         [SerializeField] private PauseMenuScreen pauseMenuScreen;
-        [SerializeField] private WinScreen winScreen;
 
         /// <summary>Layar yang sebelumnya aktif sebelum membuka layar sementara (seperti Settings).</summary>
         private MonoBehaviour previousScreen;
@@ -41,6 +43,11 @@ namespace ProjectRocket.Presentation.UI
             {
                 onMainMenuRequestedChannel.OnEventRaised += HandleMainMenuRequested;
             }
+
+            if (onLevelSelectRequestedChannel != null)
+            {
+                onLevelSelectRequestedChannel.OnEventRaised += HandleLevelSelectRequested;
+            }
         }
 
         private void OnDisable()
@@ -53,6 +60,11 @@ namespace ProjectRocket.Presentation.UI
             if (onMainMenuRequestedChannel != null)
             {
                 onMainMenuRequestedChannel.OnEventRaised -= HandleMainMenuRequested;
+            }
+
+            if (onLevelSelectRequestedChannel != null)
+            {
+                onLevelSelectRequestedChannel.OnEventRaised -= HandleLevelSelectRequested;
             }
         }
 
@@ -68,7 +80,7 @@ namespace ProjectRocket.Presentation.UI
                     ShowPause();
                     break;
                 case GameState.Won:
-                    ShowWin();
+                    // Sesuai PRD v0.17 & ARCHITECTURE 7.2: Tidak ada layar win, transisi level otomatis via LevelTransitionScreen
                     break;
                 case GameState.Lost:
                     // Sesuai PRD 9.3: Lose tanpa layar penuh (restart otomatis cepat)
@@ -79,6 +91,11 @@ namespace ProjectRocket.Presentation.UI
         private void HandleMainMenuRequested()
         {
             ShowMainMenu();
+        }
+
+        private void HandleLevelSelectRequested()
+        {
+            ShowLevelSelect();
         }
 
         /// <summary>
@@ -151,17 +168,6 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Menampilkan layar Win setelah ronde berhasil diselesaikan.
-        /// </summary>
-        public void ShowWin()
-        {
-            if (winScreen != null)
-            {
-                winScreen.gameObject.SetActive(true);
-            }
-        }
-
-        /// <summary>
         /// Mengaktifkan layar target dan menonaktifkan layar lainnya.
         /// </summary>
         /// <param name="activeScreen">Komponen layar yang akan diaktifkan.</param>
@@ -173,7 +179,6 @@ namespace ProjectRocket.Presentation.UI
             if (settingsScreen != null) settingsScreen.gameObject.SetActive(settingsScreen == activeScreen);
             if (hudScreen != null) hudScreen.gameObject.SetActive(hudScreen == activeScreen);
             if (pauseMenuScreen != null) pauseMenuScreen.gameObject.SetActive(pauseMenuScreen == activeScreen);
-            if (winScreen != null) winScreen.gameObject.SetActive(winScreen == activeScreen);
         }
 
         /// <summary>
@@ -187,7 +192,6 @@ namespace ProjectRocket.Presentation.UI
             if (settingsScreen != null) settingsScreen.gameObject.SetActive(false);
             if (hudScreen != null) hudScreen.gameObject.SetActive(false);
             if (pauseMenuScreen != null) pauseMenuScreen.gameObject.SetActive(false);
-            if (winScreen != null) winScreen.gameObject.SetActive(false);
         }
     }
 }

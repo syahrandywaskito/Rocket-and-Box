@@ -20,6 +20,9 @@ namespace ProjectRocket.App
         [Tooltip("Event channel penyiar permintaan kembali ke menu utama dari dalam game.")]
         [SerializeField] private VoidEventChannel onMainMenuRequestedChannel;
 
+        [Tooltip("Event channel penyiar permintaan kembali ke layar pemilihan level saat seluruh level selesai.")]
+        [SerializeField] private VoidEventChannel onLevelSelectRequestedChannel;
+
         [Header("Scene Configuration")]
         [SerializeField] private string gameSceneName = "Game";
         [SerializeField] private string mainMenuSceneName = "MainMenu";
@@ -35,6 +38,11 @@ namespace ProjectRocket.App
             {
                 onMainMenuRequestedChannel.OnEventRaised += HandleMainMenuRequested;
             }
+
+            if (onLevelSelectRequestedChannel != null)
+            {
+                onLevelSelectRequestedChannel.OnEventRaised += HandleLevelSelectRequested;
+            }
         }
 
         private void OnDisable()
@@ -47,6 +55,11 @@ namespace ProjectRocket.App
             if (onMainMenuRequestedChannel != null)
             {
                 onMainMenuRequestedChannel.OnEventRaised -= HandleMainMenuRequested;
+            }
+
+            if (onLevelSelectRequestedChannel != null)
+            {
+                onLevelSelectRequestedChannel.OnEventRaised -= HandleLevelSelectRequested;
             }
         }
 
@@ -68,9 +81,20 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
-        /// Menangani event saat tombol kembali ke menu utama ditekan dari HUD/Pause/Win screen.
+        /// Menangani event saat tombol kembali ke menu utama ditekan dari HUD/Pause screen.
         /// </summary>
         private void HandleMainMenuRequested()
+        {
+            if (!string.IsNullOrEmpty(mainMenuSceneName))
+            {
+                SceneManager.LoadScene(mainMenuSceneName);
+            }
+        }
+
+        /// <summary>
+        /// Menangani event saat seluruh level berhasil ditamatkan: kembali ke scene menu utama.
+        /// </summary>
+        private void HandleLevelSelectRequested()
         {
             if (!string.IsNullOrEmpty(mainMenuSceneName))
             {
