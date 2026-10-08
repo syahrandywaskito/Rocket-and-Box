@@ -108,7 +108,7 @@ namespace ProjectRocket.Gameplay
         /// <returns>True jika layer termasuk target rintangan berbahaya.</returns>
         private bool IsHazardLayer(int layer)
         {
-            // LandingZone dan LandingArea adalah Safe Zone resmi: tidak pernah dianggap berbahaya bagi Tip (PRD 3.3 & 3.4)
+            // LandingZone, LandingArea, dan StartPad adalah Safe Zone resmi: tidak pernah dianggap berbahaya bagi Tip (PRD 3.3 & 3.4, ARCHITECTURE 10)
             int landingZoneLayer = LayerMask.NameToLayer("LandingZone");
             if (landingZoneLayer != -1 && layer == landingZoneLayer)
             {
@@ -117,6 +117,12 @@ namespace ProjectRocket.Gameplay
 
             int landingAreaLayer = LayerMask.NameToLayer("LandingArea");
             if (landingAreaLayer != -1 && layer == landingAreaLayer)
+            {
+                return false;
+            }
+
+            int startPadLayer = LayerMask.NameToLayer("StartPad");
+            if (startPadLayer != -1 && layer == startPadLayer)
             {
                 return false;
             }
