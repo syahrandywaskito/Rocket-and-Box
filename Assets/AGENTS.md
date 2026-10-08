@@ -119,18 +119,18 @@ Centang item saat selesai. Satu milestone per sesi.
 - [x] **M6 Level dasar end-to-end:** `LevelRoot`, `StartPad`, `LandingZone`, `LevelData`, `LevelCatalog`, `LevelLoader`, `GameStateManager`, `LevelCameraFitter`, `RocketWinSettler`; Level 1–4 bisa dimainkan, win/lose/restart jalan
 - [x] **M7 Puzzle Box:** `BoxColorDefinition`, `Box`, `Grabber`, `BoxAttachment`, `BoxPad`, `HomePad`, `SwitchPad`, `Door`
 - [x] **M8 Presentation:** visual **placeholder shape sederhana** (PRD 10.4), efek thruster/ledakan, audio, **UI lengkap** (Start, Main Menu, Level Select grid, Settings, HUD, Pause, Win, peringatan rotasi; PRD 9.2 sampai 9.4), tombol touch + Control Safe Zone
-- [ ] **M8b Refaktor v0.17** (kode M1–M8 disesuaikan dengan keputusan terbaru; pecah per sub-butir, satu sub-butir per sesi):
-  - [ ] a. `GameState`: hapus `Ready`, tambah `Spawning` dan `ShowingTutorial`; update `GameStateMachine`, `OutcomeResolver`, dan EditMode tests
-  - [ ] b. `RocketBodyActivator`: jangan bekukan physics; tambah `RocketSpawnTimer` + `OnRocketSpawnFinished` + `RocketSpawnVisual`; `RocketConfig` tambah `spawnDurationSeconds`, `regrabCooldownSeconds`, `winTransitionDelaySeconds`
-  - [ ] c. Hapus `WinScreen`, `EndScreen`, `winScreenDelaySeconds`; tambah `LevelTransitionScreen`, event transisi, `OnLevelSelectRequested`; `LevelLoader` dan `SceneLoader` menyesuaikan
-  - [ ] d. Layer `StartPad`; `TipDetector` mengabaikan `LandingZone` dan `StartPad`; update matriks Physics 2D
-  - [ ] e. Box: `SpringJoint2D` (jarak + pantul), `regrabCooldownSeconds` menggantikan aturan keluar-kontak; pastikan tidak ada tabrakan Box dibawa × roket
-  - [ ] f. `BoxColorDefinition` hanya ID; tambah `BoxColorVisualSet`; hapus tint dan simbol runtime; sprite per warna
-  - [ ] g. `SwitchPad`: `requiredBoxCount` (awal 1) dan penghitung Box
-  - [ ] h. HUD: hapus indikator warna Box jika ada
-  - [ ] i. `ControlSchemeResolver`: pindah ke Keyboard hanya oleh tombol keyboard (update tes)
-  - [ ] j. Tutorial: `TutorialData`, `LevelData.tutorials`, `TutorialTrigger`, `TutorialPopupScreen`, simpan status di `SaveService` (tanpa isi konten)
-  - [ ] k. Settings: kualitas grafis + `RenderScaleApplier` (boleh digabung ke M10)
+- [x] **M8b Refaktor v0.17** (kode M1–M8 disesuaikan dengan keputusan terbaru; pecah per sub-butir, satu sub-butir per sesi):
+  - [x] a. `GameState`: hapus `Ready`, tambah `Spawning` dan `ShowingTutorial`; update `GameStateMachine`, `OutcomeResolver`, dan EditMode tests
+  - [x] b. `RocketBodyActivator`: jangan bekukan physics; tambah `RocketSpawnTimer` + `OnRocketSpawnFinished` + `RocketSpawnVisual`; `RocketConfig` tambah `spawnDurationSeconds`, `regrabCooldownSeconds`, `winTransitionDelaySeconds`
+  - [x] c. Hapus `WinScreen`, `EndScreen`, `winScreenDelaySeconds`; tambah `LevelTransitionScreen`, event transisi, `OnLevelSelectRequested`; `LevelLoader` dan `SceneLoader` menyesuaikan
+  - [x] d. Layer `StartPad`; `TipDetector` mengabaikan `LandingZone` dan `StartPad`; update matriks Physics 2D
+  - [x] e. Box: `SpringJoint2D` (jarak + pantul), `regrabCooldownSeconds` menggantikan aturan keluar-kontak; pastikan tidak ada tabrakan Box dibawa × roket
+  - [x] f. `BoxColorDefinition` hanya ID; tambah `BoxColorVisualSet`; hapus tint dan simbol runtime; sprite per warna
+  - [x] g. `SwitchPad`: `requiredBoxCount` (awal 1) dan penghitung Box
+  - [x] h. HUD: hapus indikator warna Box jika ada
+  - [x] i. `ControlSchemeResolver`: pindah ke Keyboard hanya oleh tombol keyboard (update tes)
+  - [x] j. Tutorial: `TutorialData`, `LevelData.tutorials`, `TutorialTrigger`, `TutorialPopupScreen`, simpan status di `SaveService` (tanpa isi konten)
+  - [x] k. Settings: kualitas grafis + `RenderScaleApplier` (boleh digabung ke M10)
 - [ ] **M9 Tool editor:** `LevelValidator`, `PlayFromLevelTool`, `ControlSafeZoneGizmo`, `LevelFrameGizmo`, `LevelTemplateCreator`
 - [ ] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio)
 
