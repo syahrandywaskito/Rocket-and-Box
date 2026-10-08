@@ -796,10 +796,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Box
       objectReference: {fileID: 0}
-    - target: {fileID: 1140000000000010, guid: 84554c8038719c7c88317bcce4a2547c, type: 3}
-      propertyPath: colorDefinition
-      value: 
-      objectReference: {fileID: 11400000, guid: 116789c5251184f8b91bff6f94193779, type: 2}
     - target: {fileID: 4000000000000010, guid: 84554c8038719c7c88317bcce4a2547c, type: 3}
       propertyPath: m_LocalPosition.x
       value: -2.6682873

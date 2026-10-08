@@ -17,6 +17,9 @@ namespace ProjectRocket.Data
         /// <summary>Prefab level yang memuat geometri terrain, pad, dan rintangan.</summary>
         [SerializeField] private GameObject levelPrefab;
 
+        /// <summary>Daftar tutorial untuk mekanik baru yang diperkenalkan di level ini (PRD 9.7, A-33).</summary>
+        [SerializeField] private System.Collections.Generic.List<TutorialData> tutorials = new System.Collections.Generic.List<TutorialData>();
+
         /// <summary>
         /// Mendapatkan nomor urutan level.
         /// </summary>
@@ -31,5 +34,10 @@ namespace ProjectRocket.Data
         /// Mendapatkan referensi prefab level.
         /// </summary>
         public GameObject LevelPrefab => levelPrefab;
+
+        /// <summary>
+        /// Mendapatkan daftar tutorial mekanik baru pada level ini.
+        /// </summary>
+        public System.Collections.Generic.IReadOnlyList<TutorialData> Tutorials => tutorials;
     }
 }

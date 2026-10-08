@@ -181,7 +181,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c8bac0d32517ee386a66c67e2a2737a3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ProjectRocket.Gameplay::ProjectRocket.Gameplay.Box
-  colorDefinition: {fileID: 0}
+  colorDefinition: {fileID: 11400000, guid: 116789c5251184f8b91bff6f94193779, type: 2}
   boxBody: {fileID: 5000000000000010}
   boxCollider: {fileID: 6100000000000010}
   boxRenderer: {fileID: 2120000000000010}

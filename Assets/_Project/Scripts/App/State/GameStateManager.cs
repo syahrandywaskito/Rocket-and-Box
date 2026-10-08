@@ -24,6 +24,12 @@ namespace ProjectRocket.App
         /// <summary>Event channel penerima sinyal bahwa level baru telah selesai dimuat.</summary>
         [SerializeField] private LevelDataEventChannel onLevelLoadedChannel;
 
+        /// <summary>Event channel penerima permintaan menampilkan tutorial mekanik baru.</summary>
+        [SerializeField] private TutorialDataEventChannel onTutorialRequestedChannel;
+
+        /// <summary>Event channel penerima sinyal bahwa pop-up tutorial telah ditutup.</summary>
+        [SerializeField] private TutorialDataEventChannel onTutorialClosedChannel;
+
         /// <summary>Event channel penerima sinyal bahwa animasi kemunculan roket telah selesai.</summary>
         [SerializeField] private VoidEventChannel onRocketSpawnFinishedChannel;
 
@@ -123,6 +129,16 @@ namespace ProjectRocket.App
                 onLevelLoadedChannel.OnEventRaised += HandleLevelLoaded;
             }
 
+            if (onTutorialRequestedChannel != null)
+            {
+                onTutorialRequestedChannel.OnEventRaised += HandleTutorialRequested;
+            }
+
+            if (onTutorialClosedChannel != null)
+            {
+                onTutorialClosedChannel.OnEventRaised += HandleTutorialClosed;
+            }
+
             if (onRocketSpawnFinishedChannel != null)
             {
                 onRocketSpawnFinishedChannel.OnEventRaised += HandleRocketSpawnFinished;
@@ -154,9 +170,38 @@ namespace ProjectRocket.App
                 onLevelLoadedChannel.OnEventRaised -= HandleLevelLoaded;
             }
 
+            if (onTutorialRequestedChannel != null)
+            {
+                onTutorialRequestedChannel.OnEventRaised -= HandleTutorialRequested;
+            }
+
+            if (onTutorialClosedChannel != null)
+            {
+                onTutorialClosedChannel.OnEventRaised -= HandleTutorialClosed;
+            }
+
             if (onRocketSpawnFinishedChannel != null)
             {
                 onRocketSpawnFinishedChannel.OnEventRaised -= HandleRocketSpawnFinished;
+            }
+        }
+
+        /// <summary>
+        /// Menangani permintaan menampilkan pop-up tutorial dan beralih ke GameState.ShowingTutorial (PRD 9.7, A-33).
+        /// </summary>
+        private void HandleTutorialRequested(TutorialData data)
+        {
+            stateMachine.TryTransitionTo(GameState.ShowingTutorial);
+        }
+
+        /// <summary>
+        /// Menangani penutupan pop-up tutorial dan beralih kembali ke GameState.Spawning.
+        /// </summary>
+        private void HandleTutorialClosed(TutorialData data)
+        {
+            if (stateMachine.CurrentState == GameState.ShowingTutorial)
+            {
+                stateMachine.TryTransitionTo(GameState.Spawning);
             }
         }
 
