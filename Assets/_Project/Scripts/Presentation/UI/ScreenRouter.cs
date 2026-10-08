@@ -60,7 +60,7 @@ namespace ProjectRocket.Presentation.UI
         {
             switch (state)
             {
-                case GameState.Ready:
+                case GameState.Spawning:
                 case GameState.Playing:
                     ShowHUD();
                     break;

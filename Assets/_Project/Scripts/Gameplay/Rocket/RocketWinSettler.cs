@@ -71,7 +71,7 @@ namespace ProjectRocket.Gameplay
             {
                 StartSettleRoutine();
             }
-            else if (newState == GameState.Ready)
+            else if (newState == GameState.Spawning)
             {
                 StopSettleRoutine();
             }

@@ -32,7 +32,7 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private Button pauseButton;
         [SerializeField] private Button restartButton;
 
-        private GameState currentGameState = GameState.Ready;
+        private GameState currentGameState = GameState.Spawning;
 
         private void Awake()
         {
@@ -102,7 +102,7 @@ namespace ProjectRocket.Presentation.UI
 
             if (keyboard.escapeKey.wasPressedThisFrame || keyboard.pKey.wasPressedThisFrame)
             {
-                if (currentGameState == GameState.Playing || currentGameState == GameState.Ready)
+                if (currentGameState == GameState.Playing)
                 {
                     RequestPause();
                 }

@@ -16,8 +16,8 @@ namespace ProjectRocket.Core
         /// <summary>
         /// Menginisialisasi state machine dengan status awal tertentu.
         /// </summary>
-        /// <param name="initialState">Status awal saat state machine dibuat (default: Ready).</param>
-        public GameStateMachine(GameState initialState = GameState.Ready)
+        /// <param name="initialState">Status awal saat state machine dibuat (default: Spawning).</param>
+        public GameStateMachine(GameState initialState = GameState.Spawning)
         {
             currentState = initialState;
         }
@@ -47,8 +47,8 @@ namespace ProjectRocket.Core
         /// <summary>
         /// Mengatur ulang status state machine ke status awal tanpa memicu event transisi bersyarat.
         /// </summary>
-        /// <param name="initialState">Status yang ditetapkan (default: Ready).</param>
-        public void Reset(GameState initialState = GameState.Ready)
+        /// <param name="initialState">Status yang ditetapkan (default: Spawning).</param>
+        public void Reset(GameState initialState = GameState.Spawning)
         {
             currentState = initialState;
             OnStateChanged?.Invoke(currentState);
@@ -69,11 +69,12 @@ namespace ProjectRocket.Core
 
             return fromState switch
             {
-                GameState.Ready => toState == GameState.Playing,
+                GameState.Spawning => toState == GameState.Playing || toState == GameState.ShowingTutorial,
+                GameState.ShowingTutorial => toState == GameState.Spawning || toState == GameState.Playing,
                 GameState.Playing => toState == GameState.Won || toState == GameState.Lost || toState == GameState.Paused,
-                GameState.Paused => toState == GameState.Playing || toState == GameState.Ready,
-                GameState.Won => toState == GameState.Ready,
-                GameState.Lost => toState == GameState.Ready,
+                GameState.Paused => toState == GameState.Playing,
+                GameState.Won => toState == GameState.Spawning,
+                GameState.Lost => toState == GameState.Spawning,
                 _ => false
             };
         }

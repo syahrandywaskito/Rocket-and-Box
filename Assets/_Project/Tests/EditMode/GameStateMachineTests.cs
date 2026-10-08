@@ -10,23 +10,23 @@ namespace ProjectRocket.Tests.EditMode
     public class GameStateMachineTests
     {
         /// <summary>
-        /// Memastikan status awal state machine secara default adalah Ready.
+        /// Memastikan status awal state machine secara default adalah Spawning.
         /// </summary>
         [Test]
-        public void InitialState_DefaultsToReady()
+        public void InitialState_DefaultsToSpawning()
         {
             GameStateMachine stateMachine = new GameStateMachine();
 
-            Assert.AreEqual(GameState.Ready, stateMachine.CurrentState);
+            Assert.AreEqual(GameState.Spawning, stateMachine.CurrentState);
         }
 
         /// <summary>
-        /// Memastikan transisi dari Ready ke Playing diizinkan.
+        /// Memastikan transisi dari Spawning ke Playing diizinkan.
         /// </summary>
         [Test]
-        public void TryTransitionTo_FromReadyToPlaying_ReturnsTrue()
+        public void TryTransitionTo_FromSpawningToPlaying_ReturnsTrue()
         {
-            GameStateMachine stateMachine = new GameStateMachine(GameState.Ready);
+            GameStateMachine stateMachine = new GameStateMachine(GameState.Spawning);
 
             bool isSuccess = stateMachine.TryTransitionTo(GameState.Playing);
 
@@ -35,17 +35,31 @@ namespace ProjectRocket.Tests.EditMode
         }
 
         /// <summary>
-        /// Memastikan transisi langsung dari Ready ke Won ditolak.
+        /// Memastikan transisi dari Spawning ke ShowingTutorial diizinkan.
         /// </summary>
         [Test]
-        public void TryTransitionTo_FromReadyToWon_ReturnsFalse()
+        public void TryTransitionTo_FromSpawningToShowingTutorial_ReturnsTrue()
         {
-            GameStateMachine stateMachine = new GameStateMachine(GameState.Ready);
+            GameStateMachine stateMachine = new GameStateMachine(GameState.Spawning);
+
+            bool isSuccess = stateMachine.TryTransitionTo(GameState.ShowingTutorial);
+
+            Assert.IsTrue(isSuccess);
+            Assert.AreEqual(GameState.ShowingTutorial, stateMachine.CurrentState);
+        }
+
+        /// <summary>
+        /// Memastikan transisi langsung dari Spawning ke Won ditolak.
+        /// </summary>
+        [Test]
+        public void TryTransitionTo_FromSpawningToWon_ReturnsFalse()
+        {
+            GameStateMachine stateMachine = new GameStateMachine(GameState.Spawning);
 
             bool isSuccess = stateMachine.TryTransitionTo(GameState.Won);
 
             Assert.IsFalse(isSuccess);
-            Assert.AreEqual(GameState.Ready, stateMachine.CurrentState);
+            Assert.AreEqual(GameState.Spawning, stateMachine.CurrentState);
         }
 
         /// <summary>
@@ -67,8 +81,8 @@ namespace ProjectRocket.Tests.EditMode
         [Test]
         public void TryTransitionTo_ValidTransition_TriggersEvent()
         {
-            GameStateMachine stateMachine = new GameStateMachine(GameState.Ready);
-            GameState capturedState = GameState.Ready;
+            GameStateMachine stateMachine = new GameStateMachine(GameState.Spawning);
+            GameState capturedState = GameState.Spawning;
             bool eventTriggered = false;
 
             stateMachine.OnStateChanged += newState =>

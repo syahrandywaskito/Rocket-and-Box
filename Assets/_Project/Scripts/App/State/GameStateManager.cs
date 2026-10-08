@@ -65,7 +65,7 @@ namespace ProjectRocket.App
         /// </summary>
         private void InitializeCoreSystems()
         {
-            stateMachine = new GameStateMachine(GameState.Ready);
+            stateMachine = new GameStateMachine(GameState.Spawning);
             outcomeResolver = new OutcomeResolver();
 
             stateMachine.OnStateChanged += HandleStateMachineStateChanged;
@@ -139,16 +139,9 @@ namespace ProjectRocket.App
             }
         }
 
-        /// <summary>
-        /// Menangani input pertama untuk mengubah status permainan dari Ready ke Playing.
-        /// </summary>
-        /// <param name="input">Struct data input kendali roket terkini.</param>
         private void HandleControlInputChanged(RocketControlInput input)
         {
-            if (stateMachine.CurrentState == GameState.Ready && input.HasAnyInput)
-            {
-                stateMachine.TryTransitionTo(GameState.Playing);
-            }
+            // Kontrol input diproses saat state Playing (state Ready sudah dihapus di v0.17).
         }
 
         /// <summary>
@@ -174,7 +167,7 @@ namespace ProjectRocket.App
         private void HandleLevelLoaded(LevelData levelData)
         {
             outcomeResolver.Reset();
-            stateMachine.Reset(GameState.Ready);
+            stateMachine.Reset(GameState.Spawning);
         }
 
         /// <summary>

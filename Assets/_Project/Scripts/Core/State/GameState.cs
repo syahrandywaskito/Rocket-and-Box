@@ -5,10 +5,13 @@ namespace ProjectRocket.Core
     /// </summary>
     public enum GameState
     {
-        /// <summary>Roket berada dalam keadaan diam di Start Pad menunggu input perdana.</summary>
-        Ready,
+        /// <summary>Roket sedang muncul dengan efek pop (skala kecil ke besar) di Start Pad; kontrol mati.</summary>
+        Spawning,
 
-        /// <summary>Permainan sedang aktif berjalan dan roket menerima gaya dorong.</summary>
+        /// <summary>Permainan dijeda sementara untuk menampilkan dialog pop-up tutorial mekanik baru.</summary>
+        ShowingTutorial,
+
+        /// <summary>Permainan sedang aktif berjalan dan roket menerima gaya dorong serta simulasi fisika penuh.</summary>
         Playing,
 
         /// <summary>Pemain berhasil mendaratkan roket di Landing Zone secara sah.</summary>

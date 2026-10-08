@@ -56,15 +56,13 @@ namespace ProjectRocket.Gameplay
         {
             switch (newState)
             {
-                case GameState.Ready:
-                    FreezePhysics();
-                    break;
-
+                case GameState.Spawning:
                 case GameState.Playing:
                 case GameState.Won:
                     ActivatePhysics();
                     break;
 
+                case GameState.ShowingTutorial:
                 case GameState.Lost:
                 case GameState.Paused:
                     FreezePhysics();
