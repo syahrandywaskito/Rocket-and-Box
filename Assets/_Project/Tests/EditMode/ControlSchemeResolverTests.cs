@@ -107,6 +107,24 @@ namespace ProjectRocket.Tests.EditMode
         }
 
         [Test]
+        public void OnInputActivity_WhenTouchActive_OnlyKeyboardSwitchesScheme()
+        {
+            // Sesuai PRD 9.6 / ARCHITECTURE 9.7: saat skema Touch, hanya penekanan tombol Keyboard yang memindahkan ke Keyboard
+            ControlSchemeResolver resolver = new ControlSchemeResolver(ControlScheme.Touch);
+
+            // Aktivitas touch tidak mengubah skema
+            ControlScheme schemeAfterTouch = resolver.OnInputActivity(ControlScheme.Touch, out bool touchChanged);
+            Assert.IsFalse(touchChanged);
+            Assert.AreEqual(ControlScheme.Touch, schemeAfterTouch);
+
+            // Aktivitas tombol keyboard mengubah skema ke Keyboard
+            ControlScheme schemeAfterKey = resolver.OnInputActivity(ControlScheme.Keyboard, out bool keyChanged);
+            Assert.IsTrue(keyChanged);
+            Assert.AreEqual(ControlScheme.Keyboard, schemeAfterKey);
+            Assert.AreEqual(ControlScheme.Keyboard, resolver.CurrentScheme);
+        }
+
+        [Test]
         public void ForceScheme_OverridesCurrentScheme()
         {
             ControlSchemeResolver resolver = new ControlSchemeResolver(ControlScheme.Keyboard);
