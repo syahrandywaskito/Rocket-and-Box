@@ -66,9 +66,10 @@ Shader "ProjectRocket/SmoothPixelSprite"
         TEXTURE2D(_MainTex);
         SAMPLER(sampler_MainTex);
 
+        float4 _MainTex_ST;
+        float4 _MainTex_TexelSize; // x = 1/lebar, y = 1/tinggi, z = lebar, w = tinggi
+
         CBUFFER_START(UnityPerMaterial)
-            float4 _MainTex_ST;
-            float4 _MainTex_TexelSize; // x = 1/lebar, y = 1/tinggi, z = lebar, w = tinggi
             half4 _Color;
             float _EdgeSoftness;
         CBUFFER_END
