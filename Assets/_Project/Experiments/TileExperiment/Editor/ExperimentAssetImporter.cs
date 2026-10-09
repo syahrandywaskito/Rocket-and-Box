@@ -69,12 +69,12 @@ namespace Rocket.Experiments.Editor
             UnityEditor.U2D.Sprites.ISpriteEditorDataProvider dataProvider = factory.GetSpriteEditorDataProviderFromObject(ti);
             dataProvider.InitSpriteEditorDataProvider();
 
-            UnityEditor.U2D.Sprites.SpriteRect[] sheet = new UnityEditor.U2D.Sprites.SpriteRect[4];
+            SpriteRect[] sheet = new SpriteRect[4];
             string[] tileNames = { "Tile_Ground", "Tile_Fill", "Tile_Slope", "Tile_Border" };
 
             for (int i = 0; i < 4; i++)
             {
-                sheet[i] = new UnityEditor.U2D.Sprites.SpriteRect
+                sheet[i] = new SpriteRect
                 {
                     name = tileNames[i],
                     spriteID = GUID.Generate(),
