@@ -63,22 +63,30 @@ namespace Rocket.Experiments.Editor
             ti.maxTextureSize = 2048;
             ti.isReadable = false;
 
-            // Buat metadata irisan untuk 4 tile: Ground, Fill, Slope, Border
-            SpriteMetaData[] sheet = new SpriteMetaData[4];
+            // Buat irisan sprite menggunakan ISpriteEditorDataProvider (Unity 2D Sprite standard)
+            UnityEditor.U2D.Sprites.SpriteDataProviderFactories factory = new UnityEditor.U2D.Sprites.SpriteDataProviderFactories();
+            factory.Init();
+            UnityEditor.U2D.Sprites.ISpriteEditorDataProvider dataProvider = factory.GetSpriteEditorDataProviderFromObject(ti);
+            dataProvider.InitSpriteEditorDataProvider();
+
+            UnityEditor.U2D.Sprites.SpriteRect[] sheet = new UnityEditor.U2D.Sprites.SpriteRect[4];
             string[] tileNames = { "Tile_Ground", "Tile_Fill", "Tile_Slope", "Tile_Border" };
 
             for (int i = 0; i < 4; i++)
             {
-                sheet[i] = new SpriteMetaData
+                sheet[i] = new UnityEditor.U2D.Sprites.SpriteRect
                 {
                     name = tileNames[i],
+                    spriteID = GUID.Generate(),
                     rect = new Rect(i * n, 0, n, n),
-                    alignment = (int)SpriteAlignment.Center,
+                    alignment = SpriteAlignment.Center,
                     pivot = new Vector2(0.5f, 0.5f)
                 };
             }
 
-            ti.spritesheet = sheet;
+            dataProvider.SetSpriteRects(sheet);
+            dataProvider.Apply();
+
             EditorUtility.SetDirty(ti);
             ti.SaveAndReimport();
         }
