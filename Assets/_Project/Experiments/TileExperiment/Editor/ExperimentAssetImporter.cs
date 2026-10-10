@@ -22,7 +22,7 @@ namespace Rocket.Experiments.Editor
             EnsureFolderExists(MaterialsFolderPath);
             EnsureFolderExists(TilesFolderPath);
 
-            int[] sizes = { 32, 64 };
+            int[] sizes = { 16, 32, 64 };
             for (int i = 0; i < sizes.Length; i++)
             {
                 int n = sizes[i];

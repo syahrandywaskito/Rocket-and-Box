@@ -17,7 +17,7 @@ namespace Rocket.Experiments.Editor
             try
             {
                 // Langkah 1: Generate file tekstur PNG
-                EditorUtility.DisplayProgressBar("Tile Experiment Builder", "1/3 Membuat tekstur placeholder (32 px & 64 px)...", 0.2f);
+                EditorUtility.DisplayProgressBar("Tile Experiment Builder", "1/3 Membuat tekstur placeholder (16 px, 32 px, 64 px)...", 0.2f);
                 PlaceholderTextureGenerator.GenerateAllTextures();
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 

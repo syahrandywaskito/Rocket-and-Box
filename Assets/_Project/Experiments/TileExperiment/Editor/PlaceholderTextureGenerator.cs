@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Rocket.Experiments.Editor
 {
     /// <summary>
-    /// Generator tekstur placeholder pixel art flat untuk eksperimen tile 32 px dan 64 px (PRD / PIXEL_TILE_EXPERIMENT Bagian 5).
+    /// Generator tekstur placeholder pixel art flat untuk eksperimen tile 16 px, 32 px, dan 64 px (PRD / PIXEL_TILE_EXPERIMENT Bagian 5).
     /// Menghasilkan file PNG tanpa anti-aliasing dengan kelipatan piksel penuh.
     /// </summary>
     public static class PlaceholderTextureGenerator
@@ -12,7 +12,7 @@ namespace Rocket.Experiments.Editor
         public const string TexturesFolderPath = "Assets/_Project/Experiments/TileExperiment/Textures";
 
         /// <summary>
-        /// Membuat seluruh tekstur placeholder (TileSet, Box, Rocket, Pad) untuk ukuran N = 32 dan N = 64.
+        /// Membuat seluruh tekstur placeholder (TileSet, Box, Rocket, Pad) untuk ukuran N = 16, N = 32, dan N = 64.
         /// </summary>
         public static void GenerateAllTextures()
         {
@@ -21,7 +21,7 @@ namespace Rocket.Experiments.Editor
                 Directory.CreateDirectory(TexturesFolderPath);
             }
 
-            int[] sizes = { 32, 64 };
+            int[] sizes = { 16, 32, 64 };
             for (int i = 0; i < sizes.Length; i++)
             {
                 int n = sizes[i];

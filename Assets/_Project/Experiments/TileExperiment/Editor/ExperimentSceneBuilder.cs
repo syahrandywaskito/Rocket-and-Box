@@ -38,26 +38,32 @@ namespace Rocket.Experiments.Editor
 
             List<Renderer> allRenderers = new List<Renderer>();
 
-            // 2. Room_32
-            GameObject room32 = BuildRoom(32, smoothMat, allRenderers, out Transform rocket32Transform);
-            room32.SetActive(true);
+            // 2. Room_16
+            GameObject room16 = BuildRoom(16, smoothMat, allRenderers, out Transform rocket16Transform);
+            room16.SetActive(true);
 
-            // 3. Room_64
+            // 3. Room_32
+            GameObject room32 = BuildRoom(32, smoothMat, allRenderers, out Transform rocket32Transform);
+            room32.SetActive(false);
+
+            // 4. Room_64
             GameObject room64 = BuildRoom(64, smoothMat, allRenderers, out Transform rocket64Transform);
             room64.SetActive(false);
 
-            // 4. Muat Tekstur untuk controller
+            // 5. Muat Tekstur untuk controller
             List<Texture2D> textures = LoadExperimentTextures();
 
-            // 5. Controller
+            // 6. Controller
             GameObject ctrlGo = new GameObject("TileExperimentController");
             TileExperimentController controller = ctrlGo.AddComponent<TileExperimentController>();
 
             // Sambungkan referensi private serialized fields via SerializedObject
             SerializedObject so = new SerializedObject(controller);
+            so.FindProperty("room16").objectReferenceValue = room16;
             so.FindProperty("room32").objectReferenceValue = room32;
             so.FindProperty("room64").objectReferenceValue = room64;
             so.FindProperty("experimentCamera").objectReferenceValue = cam;
+            so.FindProperty("rocket16Transform").objectReferenceValue = rocket16Transform;
             so.FindProperty("rocket32Transform").objectReferenceValue = rocket32Transform;
             so.FindProperty("rocket64Transform").objectReferenceValue = rocket64Transform;
             so.FindProperty("smoothPixelMaterial").objectReferenceValue = smoothMat;
@@ -203,7 +209,7 @@ namespace Rocket.Experiments.Editor
         private static List<Texture2D> LoadExperimentTextures()
         {
             List<Texture2D> list = new List<Texture2D>();
-            int[] sizes = { 32, 64 };
+            int[] sizes = { 16, 32, 64 };
             string[] names = { "TileSet", "Box", "Rocket", "Pad" };
 
             for (int i = 0; i < sizes.Length; i++)

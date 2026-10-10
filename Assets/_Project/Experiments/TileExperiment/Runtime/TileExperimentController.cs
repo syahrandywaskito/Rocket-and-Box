@@ -13,6 +13,9 @@ namespace Rocket.Experiments
     {
         [Header("Rooms")]
 
+        [Tooltip("Wadah ruangan uji tile ukuran 16 piksel.")]
+        [SerializeField] private GameObject room16;
+
         [Tooltip("Wadah ruangan uji tile ukuran 32 piksel.")]
         [SerializeField] private GameObject room32;
 
@@ -25,6 +28,9 @@ namespace Rocket.Experiments
         [SerializeField] private Camera experimentCamera;
 
         [Header("Props")]
+
+        [Tooltip("Transform roket di Room 16 untuk demonstrasi putaran.")]
+        [SerializeField] private Transform rocket16Transform;
 
         [Tooltip("Transform roket di Room 32 untuk demonstrasi putaran.")]
         [SerializeField] private Transform rocket32Transform;
@@ -50,6 +56,13 @@ namespace Rocket.Experiments
         [Tooltip("Daftar tekstur eksperimen untuk uji perbandingan filter Point vs Bilinear.")]
         [SerializeField] private List<Texture2D> experimentTextures = new List<Texture2D>();
 
+        public enum RoomVariant
+        {
+            Room16 = 16,
+            Room32 = 32,
+            Room64 = 64
+        }
+
         private const string SmoothPixelKeyword = "_SMOOTH_PIXEL";
         private const string SmoothPixelFloatProp = "_SmoothPixel";
         private const string EdgeSoftnessFloatProp = "_EdgeSoftness";
@@ -58,7 +71,7 @@ namespace Rocket.Experiments
         private const float ZoomOrthoSize = 4.5f;
         private const float RotationSpeedDegreesPerSec = 30.0f;
 
-        private bool isRoom32Active = true;
+        private RoomVariant activeRoom = RoomVariant.Room16;
         private bool isSmoothPixelEnabled = true;
         private float edgeSoftness = 1.0f;
         private bool isBilinearFilter = true;
@@ -121,16 +134,22 @@ namespace Rocket.Experiments
                 return;
             }
 
-            // 1 / 2: Toggle Room 32 / Room 64
+            // 1 / 2 / 3: Toggle Room 16 / Room 32 / Room 64
             if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)
             {
-                isRoom32Active = true;
+                activeRoom = RoomVariant.Room16;
                 ApplyRoomState();
                 isStatusDirty = true;
             }
             else if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame)
             {
-                isRoom32Active = false;
+                activeRoom = RoomVariant.Room32;
+                ApplyRoomState();
+                isStatusDirty = true;
+            }
+            else if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame)
+            {
+                activeRoom = RoomVariant.Room64;
                 ApplyRoomState();
                 isStatusDirty = true;
             }
@@ -190,18 +209,23 @@ namespace Rocket.Experiments
         }
 
         /// <summary>
-        /// Menerapkan status aktif ruangan antara Room 32 dan Room 64.
+        /// Menerapkan status aktif ruangan antara Room 16, Room 32, dan Room 64.
         /// </summary>
         private void ApplyRoomState()
         {
+            if (room16 != null)
+            {
+                room16.SetActive(activeRoom == RoomVariant.Room16);
+            }
+
             if (room32 != null)
             {
-                room32.SetActive(isRoom32Active);
+                room32.SetActive(activeRoom == RoomVariant.Room32);
             }
 
             if (room64 != null)
             {
-                room64.SetActive(!isRoom32Active);
+                room64.SetActive(activeRoom == RoomVariant.Room64);
             }
         }
 
@@ -295,13 +319,17 @@ namespace Rocket.Experiments
             }
 
             float deltaAngle = RotationSpeedDegreesPerSec * Time.deltaTime;
-            if (isRoom32Active && rocket32Transform != null)
+            Transform targetRocket = activeRoom switch
             {
-                rocket32Transform.Rotate(0f, 0f, deltaAngle);
-            }
-            else if (!isRoom32Active && rocket64Transform != null)
+                RoomVariant.Room16 => rocket16Transform,
+                RoomVariant.Room32 => rocket32Transform,
+                RoomVariant.Room64 => rocket64Transform,
+                _ => null
+            };
+
+            if (targetRocket != null)
             {
-                rocket64Transform.Rotate(0f, 0f, deltaAngle);
+                targetRocket.Rotate(0f, 0f, deltaAngle);
             }
         }
 
@@ -330,6 +358,14 @@ namespace Rocket.Experiments
         private void RebuildStatusText()
         {
             isStatusDirty = false;
+            string roomName = activeRoom switch
+            {
+                RoomVariant.Room16 => "Room_16 (16 px)",
+                RoomVariant.Room32 => "Room_32 (32 px)",
+                RoomVariant.Room64 => "Room_64 (64 px)",
+                _ => "Unknown"
+            };
+
             cachedStatusText = string.Format(
                 "=== PIXEL TILE EXPERIMENT ===\n" +
                 "Ruangan        : {0}\n" +
@@ -342,9 +378,9 @@ namespace Rocket.Experiments
                 "Resolusi Layar : {7} x {8}\n" +
                 "FPS            : {9:F1}\n" +
                 "------------------------------------\n" +
-                "Pintasan: [1/2] Ganti Ruangan | [S] Toggle Smooth\n" +
+                "Pintasan: [1/2/3] Ganti Ruangan | [S] Toggle Smooth\n" +
                 "          [P] Filter | [C] Material | [R] Rotasi | [Z] Zoom",
-                isRoom32Active ? "Room_32 (32 px)" : "Room_64 (64 px)",
+                roomName,
                 isSmoothPixelEnabled ? "AKTIF" : "NONAKTIF",
                 edgeSoftness,
                 isBilinearFilter ? "Bilinear" : "Point",
