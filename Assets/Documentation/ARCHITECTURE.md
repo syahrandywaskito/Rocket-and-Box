@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.12)
+# Project Rocket — Architecture & Code Guidelines (v0.15)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -192,6 +192,8 @@ Penamaan dan aturan event: lihat 13.4.
 | `OnLevelSelectRequested` | tidak ada | `LevelLoader` (tidak ada level berikutnya), `PauseMenuScreen` | `SceneLoader` |
 | `OnTutorialRequested` | `TutorialData` | `TutorialTrigger` | `TutorialPopupScreen`, `GameStateManager` |
 | `OnTutorialClosed` | `TutorialData` | `TutorialPopupScreen` | `GameStateManager`, `SaveService` |
+| `OnBoxGrabbed` | `RopeAnchors` | `BoxAttachment` | `RopeVisual` |
+| `OnBoxReleased` | tidak ada | `BoxAttachment` | `RopeVisual` |
 | `OnPauseRequested` | tidak ada | `HudScreen` (tombol/`Esc`/`P`) | `GameStateManager` |
 | `OnResumeRequested` | tidak ada | `PauseMenuScreen` | `GameStateManager` |
 | `OnLevelSelected` | `LevelData` | `LevelSelectScreen` | `GameSession`, `SceneLoader` |
@@ -201,7 +203,7 @@ Penamaan dan aturan event: lihat 13.4.
 
 Catatan:
 - `OnTipCrashed` dan `OnLandingZoneReached` adalah **laporan mentah**. `OnRocketDestroyed` dan `OnLevelCompleted` adalah **hasil resmi** setelah diputuskan `OutcomeResolver` (lihat 8.2). Pemisahan ini yang membuat aturan prioritas ("win menang jika bersamaan") bisa diterapkan di satu tempat.
-- Tipe channel: `VoidEventChannel`, `RocketControlInputEventChannel`, `GameStateEventChannel`, `LevelDataEventChannel`, `ControlSchemeEventChannel`, `TutorialDataEventChannel`. Tambah tipe baru hanya jika ada payload baru.
+- Tipe channel: `VoidEventChannel`, `RocketControlInputEventChannel`, `GameStateEventChannel`, `LevelDataEventChannel`, `ControlSchemeEventChannel`, `TutorialDataEventChannel`, `RopeAnchorsEventChannel`. Tambah tipe baru hanya jika ada payload baru.
 
 ---
 
@@ -345,6 +347,8 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `LevelCatalog` | Menyimpan daftar `LevelData` berurutan |
 | `BoxColorDefinition` | Mewakili satu warna Box/Pad **hanya berupa ID warna** (mis. Blue, Red, Yellow). **Asset, bukan enum**. Tidak menyimpan sprite atau kode warna |
 | `TutorialData` | Satu tutorial: ID mekanik, teks per `ControlScheme`, referensi animasi (urutan sprite + fps, atau animasi transformasi). Tanpa logika |
+| `RopeAnchors` | Struct payload event: Transform Grab Point roket dan Transform titik kait Box. Hanya dibaca posisinya |
+| `RopeConfig` | Parameter tali: jumlah titik (awal 8), iterasi (awal 3), faktor kendur (awal 1,05), gravitasi tali, redaman, lebar, **warna** (diatur developer), **offset lokal ujung tali di roket** (terhadap Grab Point), durasi tarik saat lepas (awal 0,15 dtk). Read-only saat runtime |
 | `VoidEventChannel` dkk | Meneruskan sinyal dari pengirim ke pendengar |
 
 ### 9.2 Core
@@ -387,7 +391,8 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `LevelCameraFitter` | Mengatur posisi dan ukuran kamera agar seluruh Level Frame selalu terlihat penuh di rasio layar apa pun |
 | `BoxVisual`, `DoorVisual`, `SwitchPadVisual` | Tampilan dan animasi transformasi lokal. Visual Box/Pad memilih **sprite per warna** dari `BoxColorVisualSet` berdasarkan ID warna |
 | `BoxColorVisualSet` | Asset per warna: memetakan satu `BoxColorDefinition` ke sprite Box, Home Pad, dan Switch Pad (simbol sudah ada di sprite). **[ASSUMPTION A-35]** |
-| `RocketSpawnVisual` | Memainkan pop skala kecil ke besar pada child `Visual` roket saat spawn |
+| `RocketSpawnVisual` | Memainkan pop skala kecil ke besar pada child `Visual` roket saat spawn, dengan easing in-out (kurva animasi) |
+| `RopeVisual` | Menyimulasikan tali (Verlet) dan menggambarnya lewat `LineRenderer`. Mendengarkan `OnBoxGrabbed`/`OnBoxReleased`. Tanpa Rigidbody/collider, array titik dialokasikan sekali. **[DECIDED]** Panjang tali mengikuti jarak aktual roket-Box (jarak diam segmen dihitung tiap frame dari jarak ujung, tanpa alokasi). Ringan untuk WebGL. |
 | `LevelTransitionScreen` | Menutup layar saat `OnLevelTransitionStarted`, me-raise `OnLevelTransitionCovered`, lalu membuka layar saat `OnLevelLoaded` |
 | `TutorialPopupScreen` | Menampilkan tutorial (animasi di tengah, penjelasan di bawah) sesuai `ControlScheme`; navigasi keyboard (`Enter`/`Esc`) atau tombol X/OK di touch; me-raise `OnTutorialClosed` |
 | `AudioPlayer` | Memutar SFX/musik berdasarkan event |
@@ -396,7 +401,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `StartScreen` | Layar klik/tap pertama (membuka audio browser) |
 | `MainMenuScreen` | Judul, Play/Continue, Level Select, Settings |
 | `LevelSelectScreen`, `LevelTileView`, `LevelSelectPager` | Grid level 5 x 3, satu ubin per `LevelTileView` (status terkunci/terbuka/selesai), pindah halaman |
-| `SettingsScreen` | Mengubah pengaturan (musik/SFX on/off, kualitas grafis). Bagian rebinding (Post-MVP) hanya tampil saat `ControlScheme` = Keyboard |
+| `SettingsScreen` | Dua slider sederhana: volume Musik dan volume SFX (tanpa pengaturan grafis). Mengirim perubahan lewat event/`SaveService`. Bagian rebinding (Post-MVP) hanya tampil saat `ControlScheme` = Keyboard |
 | `HudScreen` | Nomor level, tombol Pause dan Restart |
 | `PauseMenuScreen` | Resume, Restart, Settings, Level Select/Main Menu |
 
@@ -410,11 +415,10 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `GameStateManager` | Menghosting `GameStateMachine` dan `OutcomeResolver`, mendengarkan event |
 | `LevelLoader` | Memuat, menghapus, dan memuat ulang prefab level, serta men-spawn roket. Setelah `OnLevelTransitionCovered` memuat level berikutnya; jika tidak ada, me-raise `OnLevelSelectRequested` |
 | `TutorialTrigger` | Setelah `OnLevelLoaded`, memeriksa `LevelData` dan `SaveService`; jika ada tutorial belum dilihat me-raise `OnTutorialRequested` |
-| `RenderScaleApplier` | Menerapkan batas `devicePixelRatio` dari pengaturan kualitas grafis (lewat template `index.html`/jslib). **[ASSUMPTION A-36]** |
 | `InputReader` | Menggabungkan sumber input dan me-raise `OnControlInputChanged` |
 | `KeyboardInputSource` / `TouchInputSource` | Membaca input dari satu jenis perangkat (implementasi `IRocketInputSource`). Keyboard memakai binding default: Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan; semua binding aktif bersamaan |
 | `ControlRebindingService` | **[Post-MVP]** Menjalankan rebinding tombol dan menyimpan override lewat `SaveService` |
-| `SaveService` | Menyimpan dan membaca progress level, tutorial yang sudah dilihat, dan pengaturan (termasuk kualitas grafis) |
+| `SaveService` | Menyimpan dan membaca progress level, tutorial yang sudah dilihat, dan volume Musik/SFX |
 | `GameSession` | Menyimpan level terpilih dan data sesi aktif (`ScriptableObject` di Data/Session) |
 | `SceneLoader` | Memuat scene (`MainMenu`, `Game`) atas event `OnLevelSelected`, `OnMainMenuRequested`, dan `OnLevelSelectRequested` |
 | `ControlSchemeDetector` | Mengumpulkan sinyal platform dan input, memanggil `ControlSchemeResolver`, dan me-raise `OnControlSchemeChanged`. Punya field `forcedControlScheme` untuk uji di Editor |
@@ -772,3 +776,6 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.10 | 2026-10-03 | Win butuh hold di Landing Zone: `LandingHoldTimer` (Core), `LandingZone` melaporkan setelah hold selesai; `OutcomeResolver` diperbarui. **UI dilengkapi:** daftar layar per kelas, event navigasi, `GameSession`, `SceneLoader`, Bagian 9.6. |
 | 0.11 | 2026-10-03 | Hold di Landing Zone memakai `LandingArea` (trigger di sisi atas platform); `exitGraceSeconds`; layer `LandingArea`; `LandingAreaGizmo`. **Ditambah 9.7:** deteksi platform dan `ControlScheme` (`ControlSchemeResolver` di Core, `ControlSchemeDetector` dan `PlatformSignalReader` di App, plugin `PlatformSignals.jslib`). |
 | 0.12 | 2026-10-08 | **Sinkron PRD v0.17:** state `Ready` diganti `Spawning` (+ `ShowingTutorial`); layar win dihapus, diganti alur transisi (`LevelTransitionScreen`, event transisi, `OnLevelSelectRequested`); layer `StartPad` aman bagi Tip; joint `SpringJoint2D` dan `regrabCooldown`; `BoxColorDefinition` hanya ID + `BoxColorVisualSet`; tutorial pop-up (`TutorialData`, `TutorialTrigger`, `TutorialPopupScreen`); `SwitchPad.requiredBoxCount`; kualitas grafis (`RenderScaleApplier`). Asumsi yang dikonfirmasi diubah menjadi [DECIDED]. |
+| 0.13 | 2026-10-09 | **Tali Box (visual):** `RopeVisual` (Presentation), event `OnBoxGrabbed`/`OnBoxReleased` dengan payload `RopeAnchors`, `RopeConfig`. Physics tetap `SpringJoint2D`. |
+| 0.14 | 2026-10-09 | `RopeConfig` ditambah warna, offset ujung tali di roket, dan nilai awal ringan; panjang tali mengikuti jarak roket-Box. A-39 s/d A-43 dikonfirmasi. |
+| 0.15 | 2026-10-09 | Pengaturan kualitas grafis dibatalkan (`RenderScaleApplier` dihapus). `SettingsScreen` = slider Musik dan SFX. Spawn pop memakai easing in-out. A-32 s/d A-38 dikonfirmasi. |

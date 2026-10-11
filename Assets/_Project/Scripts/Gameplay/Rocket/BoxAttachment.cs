@@ -16,11 +16,18 @@ namespace ProjectRocket.Gameplay
         /// <summary>Transform titik jangkar pengait (GrabPoint) tempat kargo digantung.</summary>
         [SerializeField] private Transform grabAnchorPoint;
 
-        /// <summary>Kumpulan collider pada roket yang tabrakannya diabaikan terhadap kargo saat sedang digantung.</summary>
         [SerializeField] private Collider2D[] rocketCollidersToIgnore;
 
         /// <summary>Konfigurasi parameter roket untuk tuning joint gantung kargo.</summary>
         [SerializeField] private RocketConfig config;
+
+        [Header("Event Channels")]
+
+        /// <summary>Event channel untuk menyiarkan event penautan kargo dengan payload RopeAnchors (PRD A-40, ARCHITECTURE 5.1).</summary>
+        [SerializeField] private RopeAnchorsEventChannel onBoxGrabbedChannel;
+
+        /// <summary>Event channel untuk menyiarkan event pelepasan kargo.</summary>
+        [SerializeField] private VoidEventChannel onBoxReleasedChannel;
 
         /// <summary>Komponen joint fisika aktif yang menghubungkan roket dan kargo.</summary>
         private SpringJoint2D activeJoint;
@@ -111,6 +118,11 @@ namespace ProjectRocket.Gameplay
             // 3. Perbarui status kargo
             box.SetCarrier(this);
             OnBoxAttached?.Invoke(box);
+
+            if (onBoxGrabbedChannel != null)
+            {
+                onBoxGrabbedChannel.RaiseEvent(new RopeAnchors(grabAnchorPoint, box.transform));
+            }
         }
 
         /// <summary>
@@ -139,6 +151,11 @@ namespace ProjectRocket.Gameplay
             currentAttachedBox = null;
             detachedBox.SetCarrier(null);
             OnBoxDetached?.Invoke(detachedBox);
+
+            if (onBoxReleasedChannel != null)
+            {
+                onBoxReleasedChannel.RaiseEvent();
+            }
         }
 
         /// <summary>

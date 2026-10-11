@@ -4,6 +4,7 @@
     "references": [
         "ProjectRocket.Data",
         "ProjectRocket.Core",
+        "ProjectRocket.App",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

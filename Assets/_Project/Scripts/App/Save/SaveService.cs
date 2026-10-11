@@ -17,7 +17,8 @@ namespace ProjectRocket.App
 
         private const string TutorialKeyPrefix = "TutorialSeen_";
         private const string LevelProgressKey = "HighestUnlockedLevel";
-        private const string GraphicsQualityKey = "Settings_GraphicsQuality";
+        private const string MusicVolumeKey = "Settings_MusicVolume";
+        private const string SfxVolumeKey = "Settings_SfxVolume";
 
         private readonly HashSet<string> seenTutorialsCache = new HashSet<string>();
 
@@ -93,19 +94,36 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
-        /// Mendapatkan preferensi kualitas resolusi grafis yang tersimpan (PRD 9.5, A-36). Default: High.
+        /// Mendapatkan preferensi volume musik latar yang tersimpan (PRD 9.5, range 0.0 sampai 1.0). Default: 1.0.
         /// </summary>
-        public GraphicsQuality GetGraphicsQuality()
+        public float GetMusicVolume()
         {
-            return (GraphicsQuality)PlayerPrefs.GetInt(GraphicsQualityKey, (int)GraphicsQuality.High);
+            return PlayerPrefs.GetFloat(MusicVolumeKey, 1.0f);
         }
 
         /// <summary>
-        /// Menyimpan preferensi kualitas resolusi grafis ke penyimpanan lokal (PRD 9.5, A-36).
+        /// Menyimpan preferensi volume musik latar ke penyimpanan lokal.
         /// </summary>
-        public void SetGraphicsQuality(GraphicsQuality quality)
+        public void SetMusicVolume(float volume)
         {
-            PlayerPrefs.SetInt(GraphicsQualityKey, (int)quality);
+            PlayerPrefs.SetFloat(MusicVolumeKey, Mathf.Clamp01(volume));
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>
+        /// Mendapatkan preferensi volume efek suara (SFX) yang tersimpan (PRD 9.5, range 0.0 sampai 1.0). Default: 1.0.
+        /// </summary>
+        public float GetSfxVolume()
+        {
+            return PlayerPrefs.GetFloat(SfxVolumeKey, 1.0f);
+        }
+
+        /// <summary>
+        /// Menyimpan preferensi volume efek suara (SFX) ke penyimpanan lokal.
+        /// </summary>
+        public void SetSfxVolume(float volume)
+        {
+            PlayerPrefs.SetFloat(SfxVolumeKey, Mathf.Clamp01(volume));
             PlayerPrefs.Save();
         }
     }

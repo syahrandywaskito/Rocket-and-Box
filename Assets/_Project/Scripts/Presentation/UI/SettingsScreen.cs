@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace ProjectRocket.Presentation.UI
 {
     /// <summary>
-    /// Layar pengaturan audio (Music/SFX toggle) dan petunjuk rebinding tombol keyboard.
+    /// Layar pengaturan audio (slider volume Musik dan SFX) dan petunjuk rebinding tombol keyboard (PRD 9.5, ARCHITECTURE 0.15).
     /// </summary>
     public class SettingsScreen : MonoBehaviour
     {
@@ -17,12 +17,13 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Event channel untuk mendengarkan skema kontrol yang aktif.</summary>
         [SerializeField] private ControlSchemeEventChannel onControlSchemeChangedChannel;
 
-        [SerializeField] private Toggle musicToggle;
-        [SerializeField] private Toggle sfxToggle;
-        [SerializeField] private TMPro.TMP_Dropdown qualityDropdown;
-        [SerializeField] private Button lowQualityButton;
-        [SerializeField] private Button mediumQualityButton;
-        [SerializeField] private Button highQualityButton;
+        [Header("Audio UI Elements")]
+
+        [SerializeField] private Slider musicVolumeSlider;
+        [SerializeField] private Slider sfxVolumeSlider;
+
+        [Header("UI Panels & Buttons")]
+
         [SerializeField] private GameObject keyboardRebindingPanel;
         [SerializeField] private Button backButton;
 
@@ -30,51 +31,39 @@ namespace ProjectRocket.Presentation.UI
 
         [SerializeField] private ScreenRouter screenRouter;
 
-        private const string GraphicsQualityKey = "Settings_GraphicsQuality";
+        public const string MusicVolumeKey = "Settings_MusicVolume";
+        public const string SfxVolumeKey = "Settings_SfxVolume";
 
-        public static bool IsMusicEnabled { get; private set; } = true;
-        public static bool IsSfxEnabled { get; private set; } = true;
-        public static GraphicsQuality CurrentQuality { get; private set; } = GraphicsQuality.High;
+        public static float MusicVolume { get; private set; } = 1.0f;
+        public static float SfxVolume { get; private set; } = 1.0f;
+
+        public static bool IsMusicEnabled => MusicVolume > 0.001f;
+        public static bool IsSfxEnabled => SfxVolume > 0.001f;
 
         private void Awake()
         {
-            CurrentQuality = (GraphicsQuality)PlayerPrefs.GetInt(GraphicsQualityKey, (int)GraphicsQuality.High);
-            if (musicToggle != null)
+            MusicVolume = PlayerPrefs.GetFloat(MusicVolumeKey, 1.0f);
+            SfxVolume = PlayerPrefs.GetFloat(SfxVolumeKey, 1.0f);
+
+            if (musicVolumeSlider != null)
             {
-                musicToggle.isOn = IsMusicEnabled;
-                musicToggle.onValueChanged.AddListener(HandleMusicToggled);
+                musicVolumeSlider.minValue = 0f;
+                musicVolumeSlider.maxValue = 1f;
+                musicVolumeSlider.value = MusicVolume;
+                musicVolumeSlider.onValueChanged.AddListener(HandleMusicVolumeChanged);
             }
 
-            if (sfxToggle != null)
+            if (sfxVolumeSlider != null)
             {
-                sfxToggle.isOn = IsSfxEnabled;
-                sfxToggle.onValueChanged.AddListener(HandleSfxToggled);
+                sfxVolumeSlider.minValue = 0f;
+                sfxVolumeSlider.maxValue = 1f;
+                sfxVolumeSlider.value = SfxVolume;
+                sfxVolumeSlider.onValueChanged.AddListener(HandleSfxVolumeChanged);
             }
 
             if (backButton != null)
             {
                 backButton.onClick.AddListener(HandleBackClicked);
-            }
-
-            if (qualityDropdown != null)
-            {
-                qualityDropdown.value = (int)CurrentQuality;
-                qualityDropdown.onValueChanged.AddListener(HandleQualityDropdownChanged);
-            }
-
-            if (lowQualityButton != null)
-            {
-                lowQualityButton.onClick.AddListener(() => SetGraphicsQuality(GraphicsQuality.Low));
-            }
-
-            if (mediumQualityButton != null)
-            {
-                mediumQualityButton.onClick.AddListener(() => SetGraphicsQuality(GraphicsQuality.Medium));
-            }
-
-            if (highQualityButton != null)
-            {
-                highQualityButton.onClick.AddListener(() => SetGraphicsQuality(GraphicsQuality.High));
             }
         }
 
@@ -96,43 +85,24 @@ namespace ProjectRocket.Presentation.UI
 
         private void OnDestroy()
         {
-            if (musicToggle != null) musicToggle.onValueChanged.RemoveListener(HandleMusicToggled);
-            if (sfxToggle != null) sfxToggle.onValueChanged.RemoveListener(HandleSfxToggled);
+            if (musicVolumeSlider != null) musicVolumeSlider.onValueChanged.RemoveListener(HandleMusicVolumeChanged);
+            if (sfxVolumeSlider != null) sfxVolumeSlider.onValueChanged.RemoveListener(HandleSfxVolumeChanged);
             if (backButton != null) backButton.onClick.RemoveListener(HandleBackClicked);
-            if (qualityDropdown != null) qualityDropdown.onValueChanged.RemoveListener(HandleQualityDropdownChanged);
         }
 
-        private void HandleQualityDropdownChanged(int index)
+        private void HandleMusicVolumeChanged(float volume)
         {
-            SetGraphicsQuality((GraphicsQuality)index);
-        }
-
-        /// <summary>
-        /// Mengatur kualitas grafis aktif, menyimpan ke preferensi, dan menyiarkan event perubahan.
-        /// </summary>
-        public void SetGraphicsQuality(GraphicsQuality quality)
-        {
-            CurrentQuality = quality;
-            PlayerPrefs.SetInt(GraphicsQualityKey, (int)quality);
+            MusicVolume = Mathf.Clamp01(volume);
+            PlayerPrefs.SetFloat(MusicVolumeKey, MusicVolume);
             PlayerPrefs.Save();
-
-            if (qualityDropdown != null && qualityDropdown.value != (int)quality)
-            {
-                qualityDropdown.value = (int)quality;
-            }
-
             NotifySettingsChanged();
         }
 
-        private void HandleMusicToggled(bool isOn)
+        private void HandleSfxVolumeChanged(float volume)
         {
-            IsMusicEnabled = isOn;
-            NotifySettingsChanged();
-        }
-
-        private void HandleSfxToggled(bool isOn)
-        {
-            IsSfxEnabled = isOn;
+            SfxVolume = Mathf.Clamp01(volume);
+            PlayerPrefs.SetFloat(SfxVolumeKey, SfxVolume);
+            PlayerPrefs.Save();
             NotifySettingsChanged();
         }
 

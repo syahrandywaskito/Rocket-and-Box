@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.17)
+# Project Rocket — PRD / GDD / System Design (v0.20)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -158,6 +158,7 @@ Di bagian bawah roket ada **Grab Point** yang mengambil **Box** secara otomatis.
 - Pintu yang menutup saat roket berada di dalamnya diperlakukan sebagai tabrakan biasa; Tip menyentuh = lose **[DECIDED]**.
 - **Jangan bergantung pada warna saja [DECIDED]:** setiap warna punya **simbol/bentuk** tambahan yang ikut digambar di sprite Box, Home Pad, dan Switch Pad (buta warna).
 - **Joint Box [DECIDED arah: `SpringJoint2D`; parameter dituning]:** Box menggantung dengan **jarak dari Grab Point** dan terasa **memantul (bouncy)**. Parameter di `RocketConfig`: jarak diam, frequency, damping ratio.
+- **Tali visual [DECIDED v0.19]:** saat Box dibawa, tampak **tali** dari Grab Point roket ke Box agar jelas bahwa Box tergantung. Tali bergerak seperti tali biasa (melengkung saat kendur, lurus saat tegang, mengayun mengikuti Box). Posisi ujung tali di roket **dapat dituning developer** (offset terhadap Grab Point). Panjang tali **mengikuti jarak** antara roket dan Box. Tali harus **ringan** untuk WebGL. Warna tali diatur developer. Tali **hanya visual**: tidak punya Rigidbody atau collider, tidak memengaruhi gerak roket atau Box, dan **tidak pernah memicu lose**. Physics Box tetap `SpringJoint2D`. Tali bisa tampak menembus platform jika Box tersangkut di baliknya (diterima untuk MVP).
 - **Vertical slice:** satu rantai (1 Box → 1 Switch Pad → 1 Pintu), dengan Switch Pad memakai `requiredBoxCount` (awal 1). **Setelah slice:** Switch Pad butuh lebih dari satu Box; Switch Pad **menghitung** jumlah Box di atasnya dan Pintu terbuka saat jumlah ≥ `requiredBoxCount`. Desain data menyiapkan ini sejak sekarang; banyak warna juga didukung.
 
 ---
@@ -421,7 +422,7 @@ Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → L
 | **Start** | Layar klik/tap pertama. Membuka audio browser (audio baru bisa bunyi setelah interaksi) | Ya |
 | **Main Menu** | Judul game, **Play/Continue** (lanjut ke level terbuka terakhir), Level Select, Settings | Ya |
 | **Level Select** | Grid level (lihat 9.4) | Ya |
-| **Settings** | Musik on/off, SFX on/off, dan **kualitas grafis** (resolusi render; lihat 9.5 dan A-36). Post-MVP: slider volume, rebinding tombol PC, reset progress, toggle fullscreen | Ya (minimal) |
+| **Settings** | **Slider Musik** dan **slider SFX** (volume), tampilan sederhana tanpa pengaturan visual. Post-MVP: rebinding tombol PC, reset progress, toggle fullscreen | Ya (minimal) |
 | **Peringatan rotasi** | Overlay "putar perangkat ke landscape" saat orientasi portrait di perangkat touch | Ya (web mobile) |
 | **Credits** | Daftar kredit | Opsional |
 
@@ -455,7 +456,6 @@ Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → L
 
 - Restart ≤ ~1 detik; tidak ada teks panjang; level mengajar lewat desain.
 - **UI memakai uGUI** (Canvas Screen Space Overlay) dengan **Canvas Scaler**: Scale With Screen Size, reference **1280 x 720**, mode **Expand** **[DECIDED]**.
-- **Kualitas grafis [DECIDED konsep, A-36]:** pemain bisa mengatur kualitas/resolusi render di Settings (3 pilihan, memetakan batas `devicePixelRatio`). Alasan: resolusi rendah terasa mengganggu visual, jadi pemain yang kuat perangkatnya bisa memilih tinggi.
 - **Multi-touch tombol kontrol wajib diuji di perangkat nyata** (Thrust dan Belok sekaligus).
 - Hanya UI dengan **status yang dipakai**: tidak ada layar tambahan tanpa persetujuan (lihat AGENTS).
 - Tampilan UI mengikuti gaya flat dan palet (`ART_GUIDELINES.md`); placeholder dulu.
@@ -516,6 +516,7 @@ Arah art, palet, tools (Krita, kanvas 1280 x 720), ukuran, dan alur aset dijelas
 - Efek kecil saat Box menempel, Switch aktif, Pintu terbuka
 - Efek win
 - **Efek pop roket saat spawn** (skala kecil ke besar pada child `Visual`)
+- **Tali Box** (simulasi Verlet visual) dan animasi tali ditarik ke roket saat Box dilepas
 - **Transisi level** setelah win (layar menutup lalu membuka)
 
 ### 10.3 Audio
@@ -555,7 +556,7 @@ Aturan:
 | Performa mobile | Unity WebGL di mobile browser didukung dengan batasan (memori, ukuran build). **Wajib dites di perangkat mobile nyata**, bukan hanya di PC. |
 | Layout layar | **Landscape** **[DECIDED]**; Level Frame 16:9 (32 x 18 unit, referensi 1280 x 720 px); kamera orthographic statis yang menyesuaikan rasio layar lewat `LevelCameraFitter` (lihat 7.5); Control Safe Zone di 9.1 |
 | Ukuran canvas web | Canvas mengisi container portal dan resolusi render mengikuti ukuran canvas (perilaku default Unity WebGL). Rasio non-16:9 ditangani kamera (7.5), bukan letterbox HTML **[DECIDED]**. Cek persyaratan ukuran embed tiap portal tujuan. |
-| Resolusi render | HP beresolusi tinggi merender sangat banyak piksel; pertimbangkan `devicePixelRatio` lebih rendah untuk performa mobile. Batas awal 2x, diputuskan lewat uji perangkat nyata, dan **dapat diatur pemain** di Settings (A-36) **[DECIDED]** |
+| Resolusi render | HP beresolusi tinggi merender sangat banyak piksel; pertimbangkan `devicePixelRatio` lebih rendah untuk performa mobile. Batas awal 2x, diputuskan lewat uji perangkat nyata, ditentukan developer di template `index.html`; **tidak ada pengaturan grafis untuk pemain** (A-36 ditolak) **[DECIDED]** |
 | URP 2D | Hindari fitur berat (2D Lights, post-processing) kecuali sudah dites di mobile browser **[DECIDED]**; game harus tetap ringan untuk web |
 | Audio | Perlu interaksi pertama (lihat 10.3) |
 | Input | Satu abstraksi untuk keyboard dan touch (lihat 9) |
@@ -649,7 +650,9 @@ Struktur folder proyek **[DECIDED]** didefinisikan di **`ARCHITECTURE.md` Bagian
 | OQ-27 | Box yang dibawa **tidak bertabrakan sama sekali** dengan roket; Box yang tidak dibawa = Tip menyentuh adalah lose. |
 | OQ-28 | Sprite **per warna** untuk Box, Home Pad, dan Switch Pad; `BoxColorDefinition` hanya berisi **ID warna**. |
 | OQ-29 | Tip harus **kontras**, tidak harus pink; warnanya per area. |
-| OQ-30 | **Kualitas grafis** dapat diatur pemain di Settings. |
+| OQ-30 | ~~Kualitas grafis dapat diatur pemain~~ **dibatalkan v0.20**: tidak ada pengaturan grafis (game web, tampilan dijaga sederhana). |
+| OQ-33 | **Settings sederhana:** hanya slider Musik dan slider SFX. |
+| OQ-31 | **Tali visual** (Verlet) dari Grab Point ke Box; physics tetap `SpringJoint2D` (bukan rantai Rigidbody). |
 
 #### Masih terbuka
 
@@ -663,6 +666,7 @@ Tidak ada Open Question yang memblokir MVP. Yang masih terbuka:
 | Isi tutorial | Struktur sudah ditetapkan (9.7). Teks dan animasi per mekanik belum ditulis; jangan dikarang |
 | Desain level | Belum ada. Dibuat setelah slice berjalan; kurva 7.2 tetap draft |
 | Area / tema | Belum didefinisikan: palet, background di luar frame, warna Tip per area. Ditentukan setelah sistem inti enak dimainkan |
+| OQ-32 Evaluasi joint | Setelah playtest tali: pertimbangkan `DistanceJoint2D` mode jarak maksimal (boleh kendur) bila feel kurang "tali". Mengubah gameplay, jadi diputuskan lewat playtest |
 | Switch Pad multi-Box | Setelah slice (`requiredBoxCount`) |
 | Kamera Follow | Hanya jika level kelak lebih besar dari satu layar; struktur `LevelData` sudah menyisakan ruang (7.3) |
 | Jumlah Box/Switch/Pintu per level | Post-MVP; desain data harus mendukung banyak warna |
@@ -704,17 +708,22 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | A-25 | Objek Bootstrap + DontDestroyOnLoad | Dipahami dan disetujui | [x] |
 | A-26 | Warna Tip | **DIUBAH:** harus kontras, tidak harus pink, per area | [x] |
 | A-27 | Rasio non-16:9 | Opsi B; background mengikuti warna area | [x] |
-| A-28 | `devicePixelRatio` | Disetujui, dengan pengaturan oleh pemain (A-36) | [x] |
+| A-28 | `devicePixelRatio` | Disetujui; ditentukan developer lewat uji M10 (bukan pengaturan pemain) | [x] |
 | A-29 | Hindari 2D Lights/post-processing | Disetujui | [x] |
 | A-30 | Animasi transformasi | Disetujui; ditambah pop spawn dan transisi level | [x] |
 | A-31 | Testing EditMode Core | Disetujui | [x] |
-| A-32 | Spawn detail | Pop hanya pada child `Visual` (collider tidak diskala); physics aktif, roket jatuh pendek ke Start Pad; kontrol aktif setelah `spawnDurationSeconds` (awal 0,6 detik, tetap singkat agar restart terasa instan) | [ ] |
-| A-33 | Alur tutorial | Tampil setelah level dimuat dan sebelum spawn; game dijeda; sekali per mekanik; status disimpan di `SaveService`; `LevelData` memuat daftar `TutorialData` | [ ] |
-| A-34 | Navigasi PC pop-up | `Enter` atau `Esc` menutup; tombol OK terfokus otomatis; `W`/Spasi/`A`/`D` tidak menutup; input diabaikan sesaat setelah pop-up muncul | [ ] |
-| A-35 | Pemetaan ID → sprite | `BoxColorDefinition` (Data) hanya ID. Asset `BoxColorVisualSet` (Presentation) memetakan ID ke sprite Box, Home Pad, Switch Pad. Warna baru = 1 definition + 1 visual set | [ ] |
-| A-36 | Kualitas grafis | 3 pilihan di Settings (Tinggi/Sedang/Rendah) memetakan batas `devicePixelRatio` (awal 2,0 / 1,5 / 1,0); default ditentukan setelah uji perangkat M10 | [ ] |
-| A-37 | Alur transisi level | `OnLevelTransitionStarted` → layar menutup → `OnLevelTransitionCovered` → `LevelLoader` memuat level → `OnLevelLoaded` → layar membuka. Level terakhir → `OnLevelSelectRequested` | [ ] |
-| A-38 | `winTransitionDelaySeconds` | Awal 1,0 detik | [ ] |
+| A-32 | Spawn detail | Pop hanya pada child `Visual` dengan **easing in-out** (terasa juicy); collider tidak diskala; physics aktif, roket jatuh pendek ke Start Pad; kontrol aktif setelah `spawnDurationSeconds` (awal 0,6 detik) | [x] |
+| A-33 | Alur tutorial | Tampil setelah level dimuat dan sebelum spawn; game dijeda; sekali per mekanik; status disimpan; `LevelData` memuat daftar `TutorialData` | [x] |
+| A-34 | Navigasi PC pop-up | `Enter` atau `Esc` menutup; OK terfokus otomatis; tombol gameplay tidak menutup; input diabaikan sesaat setelah muncul | [x] |
+| A-35 | Pemetaan ID → sprite | `BoxColorDefinition` hanya ID; `BoxColorVisualSet` (Presentation) memetakan ID ke sprite Box/Home Pad/Switch Pad. Warna baru = 1 definition + 1 visual set | [x] |
+| A-36 | Kualitas grafis | **DITOLAK:** tidak ada pengaturan grafis untuk pemain. Settings hanya slider Musik dan SFX | [x] |
+| A-37 | Alur transisi level | `OnLevelTransitionStarted` → layar menutup → `OnLevelTransitionCovered` → level dimuat → `OnLevelLoaded` → layar membuka; level terakhir → `OnLevelSelectRequested` | [x] |
+| A-38 | `winTransitionDelaySeconds` | Awal 1,0 detik | [x] |
+| A-39 | Tali visual | Murni visual (Presentation, Verlet, tanpa Rigidbody/collider, tidak memengaruhi physics atau aturan Tip) | [x] |
+| A-40 | Sumber posisi tali | Event `OnBoxGrabbed` (payload `RopeAnchors`) dan `OnBoxReleased`. **Tambahan:** posisi ujung tali di roket dapat dituning (offset lokal terhadap Grab Point di `RopeConfig`) | [x] |
+| A-41 | Parameter tali | `RopeConfig`, **ringan untuk game**: awal 8 titik dan 3 iterasi (dapat dinaikkan). **Panjang tali mengikuti jarak roket-Box** (jarak diam tiap segmen dihitung dari jarak aktual, ditambah faktor kendur kecil yang dapat dituning, awal 1,05) | [x] |
+| A-42 | Tampilan tali | `LineRenderer` flat, lebar sekitar 0,08 unit. **Warna diatur developer** (field di `RopeConfig`) | [x] |
+| A-43 | Saat lepas | Tali ditarik ke roket sekitar 0,15 detik lalu hilang | [x] |
 
 **Asumsi di `ART_GUIDELINES.md`** (dicatat agar lengkap): palet awal, preset brush Krita, ukuran awal elemen kelipatan 20 px, pivot sprite, daftar animasi MVP, ukuran frame animasi tutorial, dan `.kra` di `ArtSource/`.
 
@@ -768,3 +777,6 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | 0.15 | 2026-10-03 | **Hold di Landing Zone** didefinisikan ulang: roket harus berada di **Area Pendaratan** (trigger collider di sisi atas platform) selama 0,2 detik; `exitGraceSeconds` menggantikan parameter kontak. Level Select ditetapkan (DECIDED). **Ditambah 9.6:** deteksi platform dan Control Scheme (desktop tanpa tombol virtual, mobile menampilkan tombol virtual), tutorial menyesuaikan (isi belum didefinisikan). |
 | 0.16 | 2026-10-08 | **Perapian dokumen:** Bagian 13 diganti penunjuk ke ARCHITECTURE 4 (hapus duplikasi). Bagian 14 dipecah (14.1 keputusan, 14.2 **Register Asumsi** A-01 s/d A-31). Ditambah OQ-20 (jenis joint Box), OQ-21 (tutorial), OQ-22 (level 5-15). Sisa istilah "pencil style" dan penunjuk "ARCHITECTURE akan dibuat" dibersihkan. |
 | 0.17 | 2026-10-08 | **Konfirmasi asumsi:** semua A-01 s/d A-31 dijawab. **Perubahan keputusan:** tanpa layar win (transisi langsung); spawn pop menggantikan state `Ready`; Start Pad aman bagi Tip; Box dibawa tanpa tabrakan dengan roket; sprite per warna (tanpa tint, `BoxColorDefinition` hanya ID); joint `SpringJoint2D`; Tip tidak harus pink; tanpa indikator HUD; `regrabCooldown` saja; kualitas grafis diatur pemain. **Ditambah:** 9.7 Tutorial Pop-up, 12.0 Vertical Slice, OQ-20 s/d OQ-30, asumsi baru A-32 s/d A-38. |
+| 0.18 | 2026-10-09 | **Tali Box:** tali visual Verlet dari Grab Point ke Box (3.5, 10.2), physics tetap `SpringJoint2D`. Ditambah OQ-31, OQ-32, asumsi A-39 s/d A-43. |
+| 0.19 | 2026-10-09 | **Konfirmasi A-39 s/d A-43:** posisi ujung tali di roket dapat dituning, panjang tali mengikuti jarak roket-Box, ringan (awal 8 titik, 3 iterasi), warna diatur developer. A-32 s/d A-38 masih menunggu konfirmasi. |
+| 0.20 | 2026-10-09 | **Konfirmasi A-32 s/d A-38:** spawn pop memakai easing in-out. **Pengaturan kualitas grafis ditolak** (A-36, OQ-30 dibatalkan): tidak ada opsi grafis untuk pemain; `devicePixelRatio` ditentukan developer. Settings = slider Musik dan slider SFX (OQ-33). Semua asumsi A-01 s/d A-43 kini terkonfirmasi. |

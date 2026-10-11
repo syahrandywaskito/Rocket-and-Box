@@ -1,4 +1,4 @@
-# Project Rocket — Art Guidelines (v0.4)
+# Project Rocket — Art Guidelines (v0.7)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan arah art di PRD 10.1** (sebelumnya pencil vector ala Doodle Jump di Figma).
@@ -211,8 +211,9 @@ Menambah warna baru berarti menggambar tiga sprite baru (Box, Home Pad, Switch P
 | Roket hancur | Partikel + skala/fade pada badan roket |
 | Pintu | Bergeser atau berskala saat buka/tutup |
 | Box / Pad | "Pop" skala kecil saat Box menempel atau lepas |
+| Tali Box | Digambar lewat kode (`LineRenderer`), bukan sprite; saat lepas ditarik ke roket lalu hilang (±0,15 detik) |
 | Menang | "Pop" skala pada Landing Zone atau roket |
-| Roket spawn | Pop skala kecil ke besar pada child `Visual` (collider tidak diskala), lalu jatuh ke Start Pad |
+| Roket spawn | Pop skala kecil ke besar pada child `Visual` dengan **easing in-out** (collider tidak diskala), lalu jatuh ke Start Pad |
 | Transisi level | Layar menutup lalu membuka (mis. wipe/fade/skala), tanpa layar win |
 
 Semua nilai (durasi, kurva, kekuatan) dituning di engine.
@@ -226,6 +227,13 @@ Semua nilai (durasi, kurva, kekuatan) dituning di engine.
 - Ukuran frame awal **16:9, 480 x 270 px** (kelipatan 40 agar rapi) **[ASSUMPTION]**; dituning sesuai ukuran pop-up.
 - Varian Touch memakai ikon tombol (`Icon_*`); varian Keyboard memakai teks huruf tombol. Teks tidak digambar di sprite.
 - Lokasi: `Assets/_Project/Art/UI/Tutorial/`.
+
+### 7.4 Tali Box [DECIDED]
+
+- Tali **tidak digambar di Krita**; dirender lewat `LineRenderer` flat (satu warna, tanpa tekstur), ujung membulat.
+- Lebar awal sekitar **0,08 unit (±3 px di 720p)**; **warna diatur developer** lewat `RopeConfig` (tidak perlu aset gambar).
+- Urutan render: di belakang roket, di depan latar level.
+- Tali tidak boleh meniru Tip (hindari pink); tetap terbaca sebagai tali, bukan benda bahaya.
 
 ## 8. Ekspor dan Import ke Unity
 
@@ -333,3 +341,6 @@ File proyek Krita (`.kra`, sumber) disimpan di `ArtSource/` **di luar `Assets/`*
 | 0.2 | 2026-10-03 | **Level:** satu gambar penuh per level + collision manual (boundary dan platform saja), SpriteShape tidak dipakai. Objek satu gambar yang dipakai ulang (tint untuk warna). **Animasi:** transformasi di engine, bukan per frame. Arah flat minimal dikonfirmasi. |
 | 0.3 | 2026-10-03 | Tool art diganti dari MediBang ke **Krita**: brush dan pengaturan (Bagian 4), grid 40 px dan snap, cara membuat dokumen level 1280 x 720 dan boundary 40 px. |
 | 0.4 | 2026-10-08 | **Sinkron PRD v0.17:** sprite per warna (tanpa tint, tanpa `Symbol_*` terpisah); Tip harus kontras, tidak harus pink; animasi spawn dan transisi level; Bagian 7.3 animasi tutorial (urutan sprite, ikon tombol Touch). |
+| 0.5 | 2026-10-09 | Bagian 7.4 Tali Box (visual lewat `LineRenderer`, tanpa sprite) dan satu baris di daftar animasi. |
+| 0.6 | 2026-10-09 | Tali Box dikonfirmasi: warna diatur developer lewat `RopeConfig`. |
+| 0.7 | 2026-10-09 | Animasi spawn roket memakai easing in-out. |

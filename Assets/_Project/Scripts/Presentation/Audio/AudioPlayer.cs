@@ -177,19 +177,25 @@ namespace ProjectRocket.Presentation.Audio
 
         private void ApplySettings()
         {
+            float musicVolume = SettingsScreen.MusicVolume;
+            float sfxVolume = SettingsScreen.SfxVolume;
+
             if (bgmSource != null)
             {
-                bgmSource.mute = !SettingsScreen.IsMusicEnabled;
+                bgmSource.volume = musicVolume;
+                bgmSource.mute = musicVolume <= 0.001f;
             }
 
             if (sfxSource != null)
             {
-                sfxSource.mute = !SettingsScreen.IsSfxEnabled;
+                sfxSource.volume = sfxVolume;
+                sfxSource.mute = sfxVolume <= 0.001f;
             }
 
             if (thrusterSource != null)
             {
-                thrusterSource.mute = !SettingsScreen.IsSfxEnabled;
+                thrusterSource.volume = sfxVolume;
+                thrusterSource.mute = sfxVolume <= 0.001f;
             }
         }
 
@@ -197,7 +203,7 @@ namespace ProjectRocket.Presentation.Audio
         {
             if (clip != null && sfxSource != null && SettingsScreen.IsSfxEnabled)
             {
-                sfxSource.PlayOneShot(clip);
+                sfxSource.PlayOneShot(clip, SettingsScreen.SfxVolume);
             }
         }
     }
