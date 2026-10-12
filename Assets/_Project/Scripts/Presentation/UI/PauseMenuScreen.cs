@@ -1,3 +1,4 @@
+using ProjectRocket.Core;
 using ProjectRocket.Data;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,11 +6,14 @@ using UnityEngine.UI;
 namespace ProjectRocket.Presentation.UI
 {
     /// <summary>
-    /// Menu jeda permainan: Resume, Restart, Settings, dan Main Menu.
+    /// Menu jeda permainan: Resume, Restart, Settings, dan Level Select (PRD 9.8, ARCHITECTURE 9.6).
     /// </summary>
     public class PauseMenuScreen : MonoBehaviour
     {
         [Header("Event Channels")]
+
+        /// <summary>Event channel untuk mendengarkan perubahan status permainan.</summary>
+        [SerializeField] private GameStateEventChannel gameStateChannel;
 
         /// <summary>Event channel untuk meminta pelanjutan permainan (Resume).</summary>
         [SerializeField] private VoidEventChannel onResumeRequestedChannel;
@@ -19,6 +23,11 @@ namespace ProjectRocket.Presentation.UI
 
         /// <summary>Event channel untuk meminta kembali ke layar Level Select (PRD 9.8, A-48).</summary>
         [SerializeField] private VoidEventChannel onLevelSelectRequestedChannel;
+
+        [Header("UI Panels")]
+
+        /// <summary>Wadah panel menu jeda (jika ada, diaktifkan/dinonaktifkan tanpa mematikan GameObject root).</summary>
+        [SerializeField] private GameObject menuContainer;
 
         [Header("UI Buttons")]
 
@@ -39,8 +48,29 @@ namespace ProjectRocket.Presentation.UI
             if (levelSelectButton != null) levelSelectButton.onClick.AddListener(HandleLevelSelectClicked);
         }
 
+        private void OnEnable()
+        {
+            if (gameStateChannel != null)
+            {
+                gameStateChannel.OnEventRaised += HandleGameStateChanged;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (gameStateChannel != null)
+            {
+                gameStateChannel.OnEventRaised -= HandleGameStateChanged;
+            }
+        }
+
         private void Update()
         {
+            if (!IsMenuActive())
+            {
+                return;
+            }
+
             // Tombol Esc menutup Pause Menu dan melanjutkan permainan (PRD 9.8, A-46)
             UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
@@ -57,9 +87,31 @@ namespace ProjectRocket.Presentation.UI
             if (levelSelectButton != null) levelSelectButton.onClick.RemoveListener(HandleLevelSelectClicked);
         }
 
+        private void HandleGameStateChanged(GameState state)
+        {
+            SetMenuActive(state == GameState.Paused);
+        }
+
+        private void SetMenuActive(bool active)
+        {
+            if (menuContainer != null)
+            {
+                menuContainer.SetActive(active);
+            }
+            else
+            {
+                gameObject.SetActive(active);
+            }
+        }
+
+        private bool IsMenuActive()
+        {
+            return menuContainer != null ? menuContainer.activeSelf : gameObject.activeSelf;
+        }
+
         private void HandleResumeClicked()
         {
-            gameObject.SetActive(false);
+            SetMenuActive(false);
 
             if (onResumeRequestedChannel != null)
             {
@@ -74,7 +126,7 @@ namespace ProjectRocket.Presentation.UI
 
         private void HandleRestartClicked()
         {
-            gameObject.SetActive(false);
+            SetMenuActive(false);
 
             if (onRestartRequestedChannel != null)
             {
@@ -97,7 +149,7 @@ namespace ProjectRocket.Presentation.UI
 
         private void HandleLevelSelectClicked()
         {
-            gameObject.SetActive(false);
+            SetMenuActive(false);
 
             if (onLevelSelectRequestedChannel != null)
             {
