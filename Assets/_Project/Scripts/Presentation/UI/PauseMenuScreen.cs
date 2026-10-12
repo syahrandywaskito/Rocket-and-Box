@@ -154,19 +154,11 @@ namespace ProjectRocket.Presentation.UI
         private void HandleLevelSelectClicked()
         {
             SetMenuActive(false);
+            gameObject.SetActive(false);
 
             if (onLevelSelectRequestedChannel != null)
             {
                 onLevelSelectRequestedChannel.RaiseEvent();
-            }
-
-            if (screenRouter != null)
-            {
-                screenRouter.ShowLevelSelect();
-            }
-            else
-            {
-                gameObject.SetActive(false);
             }
         }
     }

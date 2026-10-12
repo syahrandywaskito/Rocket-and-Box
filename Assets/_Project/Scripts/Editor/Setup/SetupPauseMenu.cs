@@ -1,3 +1,4 @@
+using ProjectRocket.App;
 using ProjectRocket.Core;
 using ProjectRocket.Data;
 using ProjectRocket.Presentation.UI;
@@ -11,13 +12,14 @@ using UnityEngine.UI;
 namespace ProjectRocket.Editor.Setup
 {
     /// <summary>
-    /// Alat otomatisasi satu klik untuk membuat prefab PauseMenuScreen dan memasangnya di scene Game.unity (M8b.m, PRD 9.8, ARCHITECTURE 9.6).
+    /// Alat otomatisasi satu klik untuk membuat prefab PauseMenuScreen & SettingsScreen serta memasangnya lengkap di scene Game.unity (M8b.m, PRD 9.8, ARCHITECTURE 9.6).
     /// Menu: Tools/Rocket/Setup/Setup Pause Menu Prefab and Scene
     /// </summary>
     public static class SetupPauseMenu
     {
         private const string PrefabDir = "Assets/_Project/Prefabs/UI";
-        private const string PrefabPath = "Assets/_Project/Prefabs/UI/PauseMenuScreen.prefab";
+        private const string PausePrefabPath = "Assets/_Project/Prefabs/UI/PauseMenuScreen.prefab";
+        private const string SettingsPrefabPath = "Assets/_Project/Prefabs/UI/SettingsScreen.prefab";
         private const string GameScenePath = "Assets/_Project/Scenes/Game.unity";
         private const string FontPath = "Assets/_Project/Font/verdanab SDF.asset";
         private const string EventChannelsDir = "Assets/_Project/Data/EventChannels";
@@ -31,21 +33,28 @@ namespace ProjectRocket.Editor.Setup
                 AssetDatabase.CreateFolder("Assets/_Project/Prefabs", "UI");
             }
 
-            // 2. Muat Font dan Event Channels
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+
+            // 2. Buat / Perbarui Prefab PauseMenuScreen
+            GameObject pausePrefab = SetupPauseMenuPrefab(font);
+
+            // 3. Buat / Perbarui Prefab SettingsScreen
+            GameObject settingsPrefab = SetupSettingsScreenPrefab(font);
+
+            // 4. Pasang & Konfigurasikan ke Game.unity
+            SetupInGameScene(pausePrefab, settingsPrefab);
+
+            EditorUtility.DisplayDialog("Setup Pause Menu & Gameplay UI",
+                "PauseMenuScreen, SettingsScreen, dan SceneLoader berhasil dipasang dan disambungkan di Game.unity!", "OK");
+        }
+
+        private static GameObject SetupPauseMenuPrefab(TMP_FontAsset font)
+        {
             GameStateEventChannel gameStateChannel = AssetDatabase.LoadAssetAtPath<GameStateEventChannel>($"{EventChannelsDir}/GameStateEventChannel.asset");
             VoidEventChannel onResumeRequestedChannel = AssetDatabase.LoadAssetAtPath<VoidEventChannel>($"{EventChannelsDir}/OnResumeRequested.asset");
             VoidEventChannel onRestartRequestedChannel = AssetDatabase.LoadAssetAtPath<VoidEventChannel>($"{EventChannelsDir}/OnRestartRequested.asset");
             VoidEventChannel onLevelSelectRequestedChannel = AssetDatabase.LoadAssetAtPath<VoidEventChannel>($"{EventChannelsDir}/OnLevelSelectRequested.asset");
 
-            if (gameStateChannel == null)
-            {
-                Debug.LogError($"[SetupPauseMenu] {EventChannelsDir}/GameStateEventChannel.asset tidak ditemukan!");
-                return;
-            }
-
-            // 3. Bangun struktur GameObject prefab di scene sementara.
-            // Root selalu aktif (agar menerima event state) dan TANPA grafis; overlay gelap + panel ada di child yang di-toggle.
             GameObject rootGo = new GameObject("PauseMenuScreen", typeof(RectTransform), typeof(PauseMenuScreen));
             RectTransform rootRt = rootGo.GetComponent<RectTransform>();
             rootRt.anchorMin = Vector2.zero;
@@ -54,7 +63,7 @@ namespace ProjectRocket.Editor.Setup
             rootRt.offsetMax = Vector2.zero;
             rootRt.pivot = new Vector2(0.5f, 0.5f);
 
-            // Child: Overlay layar penuh (container yang di-toggle)
+            // Child: Overlay layar penuh
             GameObject overlayGo = new GameObject("Overlay", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             overlayGo.transform.SetParent(rootGo.transform, false);
             RectTransform overlayRt = overlayGo.GetComponent<RectTransform>();
@@ -90,7 +99,7 @@ namespace ProjectRocket.Editor.Setup
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
 
-            // Child Panel: Title Text
+            // Title
             GameObject titleGo = new GameObject("TitleText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI), typeof(LayoutElement));
             titleGo.transform.SetParent(panelGo.transform, false);
             TextMeshProUGUI titleText = titleGo.GetComponent<TextMeshProUGUI>();
@@ -100,20 +109,15 @@ namespace ProjectRocket.Editor.Setup
             titleText.alignment = TextAlignmentOptions.Center;
             titleText.color = Color.white;
             if (font != null) titleText.font = font;
+            titleGo.GetComponent<LayoutElement>().preferredHeight = 44f;
 
-            LayoutElement titleLe = titleGo.GetComponent<LayoutElement>();
-            titleLe.preferredHeight = 44f;
-
-            // Child Panel: Buttons
+            // Buttons
             Button resumeBtn = CreateMenuButton(panelGo.transform, "ResumeButton", "Resume", font);
             Button restartBtn = CreateMenuButton(panelGo.transform, "RestartButton", "Restart", font);
             Button settingsBtn = CreateMenuButton(panelGo.transform, "SettingsButton", "Settings", font);
             Button levelSelectBtn = CreateMenuButton(panelGo.transform, "LevelSelectButton", "Level Select", font);
 
-            // Prefab root default inactive di scene permainan sampai Pause dipicu oleh ScreenRouter
-            rootGo.SetActive(false);
-
-            // 4. Sambungkan komponen PauseMenuScreen
+            // Connect component
             PauseMenuScreen screen = rootGo.GetComponent<PauseMenuScreen>();
             SerializedObject so = new SerializedObject(screen);
             so.FindProperty("gameStateChannel").objectReferenceValue = gameStateChannel;
@@ -127,16 +131,125 @@ namespace ProjectRocket.Editor.Setup
             so.FindProperty("levelSelectButton").objectReferenceValue = levelSelectBtn;
             so.ApplyModifiedProperties();
 
-            // 5. Simpan sebagai Prefab
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(rootGo, PrefabPath);
+            rootGo.SetActive(false);
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(rootGo, PausePrefabPath);
             Object.DestroyImmediate(rootGo);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[SetupPauseMenu] Prefab berhasil dibuat di: {PrefabPath}");
+            Debug.Log($"[SetupPauseMenu] Prefab berhasil dibuat di: {PausePrefabPath}");
+            return prefab;
+        }
 
-            // 6. Pasang / Sinkronkan ke Game.unity
-            SetupInGameScene(prefab);
+        private static GameObject SetupSettingsScreenPrefab(TMP_FontAsset font)
+        {
+            GameObject rootGo = new GameObject("SettingsScreen", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(SettingsScreen));
+            RectTransform rootRt = rootGo.GetComponent<RectTransform>();
+            rootRt.anchorMin = Vector2.zero;
+            rootRt.anchorMax = Vector2.one;
+            rootRt.offsetMin = Vector2.zero;
+            rootRt.offsetMax = Vector2.zero;
+            rootRt.pivot = new Vector2(0.5f, 0.5f);
 
-            EditorUtility.DisplayDialog("Setup Pause Menu", "Prefab PauseMenuScreen berhasil dibuat dan dipasang ke scene Game.unity dengan tombol Level Select terhubung!", "OK");
+            Image rootImg = rootGo.GetComponent<Image>();
+            rootImg.color = new Color(0f, 0f, 0f, 0.85f);
+            rootImg.raycastTarget = true;
+
+            // Panel
+            GameObject panelGo = new GameObject("SettingsPanel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(VerticalLayoutGroup));
+            panelGo.transform.SetParent(rootGo.transform, false);
+
+            RectTransform panelRt = panelGo.GetComponent<RectTransform>();
+            panelRt.anchorMin = new Vector2(0.5f, 0.5f);
+            panelRt.anchorMax = new Vector2(0.5f, 0.5f);
+            panelRt.pivot = new Vector2(0.5f, 0.5f);
+            panelRt.sizeDelta = new Vector2(340f, 400f);
+            panelRt.anchoredPosition = Vector2.zero;
+
+            Image panelImg = panelGo.GetComponent<Image>();
+            panelImg.color = new Color(0.12f, 0.12f, 0.16f, 0.95f);
+            panelImg.raycastTarget = true;
+
+            VerticalLayoutGroup layout = panelGo.GetComponent<VerticalLayoutGroup>();
+            layout.spacing = 10f;
+            layout.padding = new RectOffset(24, 24, 24, 24);
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            // Title
+            GameObject titleGo = new GameObject("TitleText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI), typeof(LayoutElement));
+            titleGo.transform.SetParent(panelGo.transform, false);
+            TextMeshProUGUI titleText = titleGo.GetComponent<TextMeshProUGUI>();
+            titleText.text = "SETTINGS";
+            titleText.fontSize = 30f;
+            titleText.fontStyle = FontStyles.Bold;
+            titleText.alignment = TextAlignmentOptions.Center;
+            titleText.color = Color.white;
+            if (font != null) titleText.font = font;
+            titleGo.GetComponent<LayoutElement>().preferredHeight = 40f;
+
+            // Music
+            CreateLabel(panelGo.transform, "MusicLabel", "Music Volume", font);
+            Slider musicSlider = CreateSlider(panelGo.transform, "MusicSlider");
+
+            // SFX
+            CreateLabel(panelGo.transform, "SfxLabel", "SFX Volume", font);
+            Slider sfxSlider = CreateSlider(panelGo.transform, "SfxSlider");
+
+            // Back Button
+            Button backBtn = CreateMenuButton(panelGo.transform, "BackButton", "Back", font);
+
+            // Connect component
+            SettingsScreen screen = rootGo.GetComponent<SettingsScreen>();
+            SerializedObject so = new SerializedObject(screen);
+            so.FindProperty("onSettingsChangedChannel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<VoidEventChannel>($"{EventChannelsDir}/OnSettingsChanged.asset");
+            so.FindProperty("onControlSchemeChangedChannel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ControlSchemeEventChannel>($"{EventChannelsDir}/EC_ControlSchemeChanged.asset");
+            so.FindProperty("musicVolumeSlider").objectReferenceValue = musicSlider;
+            so.FindProperty("sfxVolumeSlider").objectReferenceValue = sfxSlider;
+            so.FindProperty("backButton").objectReferenceValue = backBtn;
+            so.ApplyModifiedProperties();
+
+            rootGo.SetActive(false);
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(rootGo, SettingsPrefabPath);
+            Object.DestroyImmediate(rootGo);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[SetupPauseMenu] SettingsScreen prefab berhasil dibuat di: {SettingsPrefabPath}");
+            return prefab;
+        }
+
+        private static Slider CreateSlider(Transform parent, string name)
+        {
+            DefaultControls.Resources uiResources = new DefaultControls.Resources();
+            GameObject sliderGo = DefaultControls.CreateSlider(uiResources);
+            sliderGo.name = name;
+            sliderGo.transform.SetParent(parent, false);
+
+            LayoutElement le = sliderGo.AddComponent<LayoutElement>();
+            le.preferredHeight = 28f;
+            le.preferredWidth = 260f;
+
+            Slider slider = sliderGo.GetComponent<Slider>();
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = 1f;
+            return slider;
+        }
+
+        private static void CreateLabel(Transform parent, string name, string text, TMP_FontAsset font)
+        {
+            GameObject labelGo = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI), typeof(LayoutElement));
+            labelGo.transform.SetParent(parent, false);
+            TextMeshProUGUI tmp = labelGo.GetComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = 16f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            if (font != null) tmp.font = font;
+            labelGo.GetComponent<LayoutElement>().preferredHeight = 24f;
         }
 
         private static Button CreateMenuButton(Transform parent, string name, string label, TMP_FontAsset font)
@@ -181,7 +294,7 @@ namespace ProjectRocket.Editor.Setup
             return btn;
         }
 
-        private static void SetupInGameScene(GameObject prefab)
+        private static void SetupInGameScene(GameObject pausePrefab, GameObject settingsPrefab)
         {
             Scene scene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
             if (!scene.IsValid())
@@ -197,24 +310,41 @@ namespace ProjectRocket.Editor.Setup
                 return;
             }
 
-            PauseMenuScreen existingInScene = canvas.GetComponentInChildren<PauseMenuScreen>(true);
-            if (existingInScene != null)
+            // 1. Instance PauseMenuScreen
+            PauseMenuScreen existingPause = canvas.GetComponentInChildren<PauseMenuScreen>(true);
+            if (existingPause != null)
             {
-                Object.DestroyImmediate(existingInScene.gameObject);
+                Object.DestroyImmediate(existingPause.gameObject);
             }
 
-            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, canvas.transform);
-            instance.name = "PauseMenuScreen";
-            RectTransform rt = instance.GetComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-            existingInScene = instance.GetComponent<PauseMenuScreen>();
-            instance.SetActive(false);
-            Debug.Log("[SetupPauseMenu] PauseMenuScreen di-instantiate ke UICanvas di Game.unity.");
+            GameObject pauseInstance = (GameObject)PrefabUtility.InstantiatePrefab(pausePrefab, canvas.transform);
+            pauseInstance.name = "PauseMenuScreen";
+            RectTransform prt = pauseInstance.GetComponent<RectTransform>();
+            prt.anchorMin = Vector2.zero;
+            prt.anchorMax = Vector2.one;
+            prt.offsetMin = Vector2.zero;
+            prt.offsetMax = Vector2.zero;
+            existingPause = pauseInstance.GetComponent<PauseMenuScreen>();
+            pauseInstance.SetActive(false);
 
-            // Pasang ScreenRouter di UICanvas jika belum ada
+            // 2. Instance SettingsScreen
+            SettingsScreen existingSettings = canvas.GetComponentInChildren<SettingsScreen>(true);
+            if (existingSettings != null)
+            {
+                Object.DestroyImmediate(existingSettings.gameObject);
+            }
+
+            GameObject settingsInstance = (GameObject)PrefabUtility.InstantiatePrefab(settingsPrefab, canvas.transform);
+            settingsInstance.name = "SettingsScreen";
+            RectTransform srt = settingsInstance.GetComponent<RectTransform>();
+            srt.anchorMin = Vector2.zero;
+            srt.anchorMax = Vector2.one;
+            srt.offsetMin = Vector2.zero;
+            srt.offsetMax = Vector2.zero;
+            existingSettings = settingsInstance.GetComponent<SettingsScreen>();
+            settingsInstance.SetActive(false);
+
+            // 3. ScreenRouter di UICanvas
             ScreenRouter router = canvas.GetComponent<ScreenRouter>();
             if (router == null)
             {
@@ -229,19 +359,42 @@ namespace ProjectRocket.Editor.Setup
             routerSo.FindProperty("gameStateChannel").objectReferenceValue = gameStateChannel;
             routerSo.FindProperty("onLevelSelectRequestedChannel").objectReferenceValue = onLevelSelectRequestedChannel;
             routerSo.FindProperty("hudScreen").objectReferenceValue = hud;
-            routerSo.FindProperty("pauseMenuScreen").objectReferenceValue = existingInScene;
+            routerSo.FindProperty("pauseMenuScreen").objectReferenceValue = existingPause;
+            routerSo.FindProperty("settingsScreen").objectReferenceValue = existingSettings;
             routerSo.ApplyModifiedProperties();
 
-            // Sambungkan screenRouter balik ke PauseMenuScreen
-            SerializedObject pauseSo = new SerializedObject(existingInScene);
+            // Sambungkan screenRouter balik ke PauseMenuScreen & SettingsScreen
+            SerializedObject pauseSo = new SerializedObject(existingPause);
             pauseSo.FindProperty("screenRouter").objectReferenceValue = router;
             pauseSo.ApplyModifiedProperties();
 
-            EditorUtility.SetDirty(existingInScene);
+            SerializedObject settingsSo = new SerializedObject(existingSettings);
+            settingsSo.FindProperty("screenRouter").objectReferenceValue = router;
+            settingsSo.ApplyModifiedProperties();
+
+            // 4. Pasang SceneLoader di UICanvas
+            SceneLoader sceneLoader = canvas.GetComponent<SceneLoader>();
+            if (sceneLoader == null)
+            {
+                sceneLoader = canvas.gameObject.AddComponent<SceneLoader>();
+            }
+
+            SerializedObject loaderSo = new SerializedObject(sceneLoader);
+            loaderSo.FindProperty("gameSession").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameSession>("Assets/_Project/Data/Session/GameSession.asset");
+            loaderSo.FindProperty("onLevelSelectedChannel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<LevelDataEventChannel>($"{EventChannelsDir}/OnLevelSelected.asset");
+            loaderSo.FindProperty("onMainMenuRequestedChannel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<VoidEventChannel>($"{EventChannelsDir}/OnMainMenuRequested.asset");
+            loaderSo.FindProperty("onLevelSelectRequestedChannel").objectReferenceValue = onLevelSelectRequestedChannel;
+            loaderSo.FindProperty("gameSceneName").stringValue = "Game";
+            loaderSo.FindProperty("mainMenuSceneName").stringValue = "MainMenu";
+            loaderSo.ApplyModifiedProperties();
+
+            EditorUtility.SetDirty(existingPause);
+            EditorUtility.SetDirty(existingSettings);
             EditorUtility.SetDirty(router);
+            EditorUtility.SetDirty(sceneLoader);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[SetupPauseMenu] Scene Game.unity berhasil disimpan.");
+            Debug.Log("[SetupPauseMenu] Scene Game.unity berhasil dikonfigurasi & disimpan.");
         }
     }
 }
