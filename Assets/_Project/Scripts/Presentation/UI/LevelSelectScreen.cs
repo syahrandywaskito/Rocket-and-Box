@@ -52,9 +52,23 @@ namespace ProjectRocket.Presentation.UI
             }
         }
 
+#pragma warning disable CS0649
+        [System.Serializable]
+        private class DirectSaveDataFallback
+        {
+            public int highestCompletedLevelNumber;
+        }
+#pragma warning restore CS0649
+
         private void OnEnable()
         {
+            ProgressReaderScope.OnCurrentChanged += RefreshGrid;
             RefreshGrid();
+        }
+
+        private void OnDisable()
+        {
+            ProgressReaderScope.OnCurrentChanged -= RefreshGrid;
         }
 
         private void OnDestroy()
@@ -105,6 +119,37 @@ namespace ProjectRocket.Presentation.UI
             RefreshGrid();
         }
 
+        private int GetHighestCompletedLevel()
+        {
+            IProgressReader reader = progressReader ?? ProgressReaderScope.Current;
+            if (reader != null)
+            {
+                return reader.HighestCompletedLevelNumber;
+            }
+
+            if (PlayerPrefs.HasKey("ProjectRocket_SaveData"))
+            {
+                try
+                {
+                    string json = PlayerPrefs.GetString("ProjectRocket_SaveData", string.Empty);
+                    if (!string.IsNullOrEmpty(json))
+                    {
+                        var data = JsonUtility.FromJson<DirectSaveDataFallback>(json);
+                        if (data != null)
+                        {
+                            return data.highestCompletedLevelNumber;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Fallback aman jika parsing gagal
+                }
+            }
+
+            return 0;
+        }
+
         /// <summary>
         /// Mengisi ubin-ubin grid sesuai halaman yang sedang aktif.
         /// </summary>
@@ -133,8 +178,7 @@ namespace ProjectRocket.Presentation.UI
                 activeTiles.Add(newTile);
             }
 
-            IProgressReader reader = progressReader ?? ProgressReaderScope.Current;
-            int highestCompleted = reader != null ? reader.HighestCompletedLevelNumber : 0;
+            int highestCompleted = GetHighestCompletedLevel();
 
             for (int i = 0; i < TilesPerPage; i++)
             {

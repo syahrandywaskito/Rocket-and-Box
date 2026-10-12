@@ -25,7 +25,30 @@ namespace ProjectRocket.Core
     /// </summary>
     public static class ProgressReaderScope
     {
+        private static IProgressReader current;
+
+        /// <summary>Dipicu ketika instance IProgressReader aktif berganti atau diinisialisasi.</summary>
+        public static event System.Action OnCurrentChanged;
+
         /// <summary>Referensi instance aktif penyedia data progress permainan.</summary>
-        public static IProgressReader Current { get; set; }
+        public static IProgressReader Current
+        {
+            get => current;
+            set
+            {
+                if (current != value)
+                {
+                    current = value;
+                    OnCurrentChanged?.Invoke();
+                }
+            }
+        }
+
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            current = null;
+            OnCurrentChanged = null;
+        }
     }
 }

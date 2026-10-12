@@ -169,6 +169,10 @@ namespace ProjectRocket.Presentation.UI
                 gameSession.HasPassedStartScreen = true;
             }
             SetActiveScreen(mainMenuScreen);
+            if (mainMenuScreen != null)
+            {
+                mainMenuScreen.UpdatePlayButtonLabel();
+            }
         }
 
         /// <summary>

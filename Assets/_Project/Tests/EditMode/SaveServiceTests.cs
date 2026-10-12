@@ -122,5 +122,23 @@ namespace ProjectRocket.Tests.EditMode
             Assert.AreEqual(1.0f, saveService.MusicVolume, 0.001f);
             Assert.AreEqual(1.0f, saveService.SfxVolume, 0.001f);
         }
+
+        [Test]
+        public void ProgressReaderScope_OnCurrentChanged_FiresWhenChanged()
+        {
+            bool eventFired = false;
+            System.Action handler = () => eventFired = true;
+
+            Core.ProgressReaderScope.OnCurrentChanged += handler;
+            try
+            {
+                Core.ProgressReaderScope.Current = saveService;
+                Assert.IsTrue(eventFired);
+            }
+            finally
+            {
+                Core.ProgressReaderScope.OnCurrentChanged -= handler;
+            }
+        }
     }
 }

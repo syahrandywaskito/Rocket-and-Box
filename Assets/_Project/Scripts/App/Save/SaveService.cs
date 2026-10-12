@@ -9,6 +9,7 @@ namespace ProjectRocket.App
     /// Layanan penyimpanan terpadu untuk progress game, status tutorial, dan volume audio (PRD 8.1, ARCHITECTURE 7.3 & 8.1, A-51 s/d A-55).
     /// Menggunakan PlayerPrefs berbasis JSON untuk kompatibilitas WebGL dan browser local storage.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     public class SaveService : MonoBehaviour, IProgressReader
     {
         [Header("Data References")]

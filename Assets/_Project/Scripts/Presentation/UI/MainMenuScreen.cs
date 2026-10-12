@@ -55,9 +55,23 @@ namespace ProjectRocket.Presentation.UI
             }
         }
 
+#pragma warning disable CS0649
+        [System.Serializable]
+        private class DirectSaveDataFallback
+        {
+            public int highestCompletedLevelNumber;
+        }
+#pragma warning restore CS0649
+
         private void OnEnable()
         {
+            ProgressReaderScope.OnCurrentChanged += UpdatePlayButtonLabel;
             UpdatePlayButtonLabel();
+        }
+
+        private void OnDisable()
+        {
+            ProgressReaderScope.OnCurrentChanged -= UpdatePlayButtonLabel;
         }
 
         private void OnDestroy()
@@ -69,11 +83,7 @@ namespace ProjectRocket.Presentation.UI
 
         private void Start()
         {
-            if (gameSession != null && gameSession.OpenLevelSelectOnLoad)
-            {
-                gameSession.OpenLevelSelectOnLoad = false;
-                HandleLevelSelectClicked();
-            }
+            UpdatePlayButtonLabel();
         }
 
         /// <summary>
@@ -86,6 +96,37 @@ namespace ProjectRocket.Presentation.UI
             UpdatePlayButtonLabel();
         }
 
+        private int GetHighestCompletedLevel()
+        {
+            IProgressReader reader = progressReader ?? ProgressReaderScope.Current;
+            if (reader != null)
+            {
+                return reader.HighestCompletedLevelNumber;
+            }
+
+            if (PlayerPrefs.HasKey("ProjectRocket_SaveData"))
+            {
+                try
+                {
+                    string json = PlayerPrefs.GetString("ProjectRocket_SaveData", string.Empty);
+                    if (!string.IsNullOrEmpty(json))
+                    {
+                        var data = JsonUtility.FromJson<DirectSaveDataFallback>(json);
+                        if (data != null)
+                        {
+                            return data.highestCompletedLevelNumber;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Fallback aman jika parsing gagal
+                }
+            }
+
+            return 0;
+        }
+
         /// <summary>
         /// Memperbarui teks tombol utama menjadi PLAY jika belum ada level selesai, atau CONTINUE jika sudah ada (PRD 8.1, A-53).
         /// </summary>
@@ -96,33 +137,20 @@ namespace ProjectRocket.Presentation.UI
                 return;
             }
 
-            IProgressReader reader = progressReader ?? ProgressReaderScope.Current;
-            int highestCompleted = reader != null ? reader.HighestCompletedLevelNumber : 0;
-
+            int highestCompleted = GetHighestCompletedLevel();
             playButtonLabel.text = LevelProgression.ShouldShowContinue(highestCompleted) ? "CONTINUE" : "PLAY";
         }
 
         private void HandlePlayClicked()
         {
-            IProgressReader reader = progressReader ?? ProgressReaderScope.Current;
-            int highestCompleted = reader != null ? reader.HighestCompletedLevelNumber : 0;
+            int highestCompleted = GetHighestCompletedLevel();
             int totalLevels = levelCatalog != null ? levelCatalog.TotalLevels : 0;
 
             LevelData targetLevel = null;
 
             if (LevelProgression.ShouldShowContinue(highestCompleted))
             {
-                // Sesuai PRD 8.1 & A-53: Jika semua level sudah selesai, membuka Level Select
-                if (LevelProgression.IsAllLevelsCompleted(highestCompleted, totalLevels))
-                {
-                    if (screenRouter != null)
-                    {
-                        screenRouter.ShowLevelSelect();
-                    }
-                    return;
-                }
-
-                // Continue: memuat level berikutnya yang terbuka
+                // Continue: memuat level berikutnya yang terbuka (atau level terakhir jika semua telah tamat)
                 int targetIndex = LevelProgression.GetContinueTargetLevelIndex(highestCompleted, totalLevels);
                 if (levelCatalog != null && targetIndex >= 0 && targetIndex < totalLevels)
                 {
@@ -142,6 +170,12 @@ namespace ProjectRocket.Presentation.UI
             if (targetLevel == null && gameSession != null && gameSession.CurrentLevelData != null)
             {
                 targetLevel = gameSession.CurrentLevelData;
+            }
+
+            // Fallback ke level pertama katalog jika target masih belum ditentukan
+            if (targetLevel == null && levelCatalog != null && totalLevels > 0)
+            {
+                targetLevel = levelCatalog.GetLevelData(0);
             }
 
             if (targetLevel != null && onLevelSelectedChannel != null)

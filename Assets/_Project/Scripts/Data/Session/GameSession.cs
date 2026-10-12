@@ -10,7 +10,7 @@ namespace ProjectRocket.Data
     {
         [Header("Active Session")]
         [SerializeField] private LevelData currentLevelData;
-        [SerializeField] private bool openLevelSelectOnLoad;
+        [System.NonSerialized] private bool openLevelSelectOnLoad;
         [System.NonSerialized] private bool hasPassedStartScreen;
 
         private void OnEnable()
