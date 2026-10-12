@@ -33,13 +33,20 @@ namespace ProjectRocket.Editor.Setup
 
             // 2. Muat Font dan Event Channels
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-            GameStateEventChannel gameStateChannel = AssetDatabase.LoadAssetAtPath<GameStateEventChannel>($"{EventChannelsDir}/OnGameStateChanged.asset");
+            GameStateEventChannel gameStateChannel = AssetDatabase.LoadAssetAtPath<GameStateEventChannel>($"{EventChannelsDir}/GameStateEventChannel.asset");
             VoidEventChannel onResumeRequestedChannel = AssetDatabase.LoadAssetAtPath<VoidEventChannel>($"{EventChannelsDir}/OnResumeRequested.asset");
             VoidEventChannel onRestartRequestedChannel = AssetDatabase.LoadAssetAtPath<VoidEventChannel>($"{EventChannelsDir}/OnRestartRequested.asset");
             VoidEventChannel onLevelSelectRequestedChannel = AssetDatabase.LoadAssetAtPath<VoidEventChannel>($"{EventChannelsDir}/OnLevelSelectRequested.asset");
 
-            // 3. Bangun struktur GameObject prefab di scene sementara
-            GameObject rootGo = new GameObject("PauseMenuScreen", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(PauseMenuScreen));
+            if (gameStateChannel == null)
+            {
+                Debug.LogError($"[SetupPauseMenu] {EventChannelsDir}/GameStateEventChannel.asset tidak ditemukan!");
+                return;
+            }
+
+            // 3. Bangun struktur GameObject prefab di scene sementara.
+            // Root selalu aktif (agar menerima event state) dan TANPA grafis; overlay gelap + panel ada di child yang di-toggle.
+            GameObject rootGo = new GameObject("PauseMenuScreen", typeof(RectTransform), typeof(PauseMenuScreen));
             RectTransform rootRt = rootGo.GetComponent<RectTransform>();
             rootRt.anchorMin = Vector2.zero;
             rootRt.anchorMax = Vector2.one;
@@ -47,13 +54,21 @@ namespace ProjectRocket.Editor.Setup
             rootRt.offsetMax = Vector2.zero;
             rootRt.pivot = new Vector2(0.5f, 0.5f);
 
-            Image rootImage = rootGo.GetComponent<Image>();
-            rootImage.color = new Color(0f, 0f, 0f, 0.75f);
-            rootImage.raycastTarget = true;
+            // Child: Overlay layar penuh (container yang di-toggle)
+            GameObject overlayGo = new GameObject("Overlay", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            overlayGo.transform.SetParent(rootGo.transform, false);
+            RectTransform overlayRt = overlayGo.GetComponent<RectTransform>();
+            overlayRt.anchorMin = Vector2.zero;
+            overlayRt.anchorMax = Vector2.one;
+            overlayRt.offsetMin = Vector2.zero;
+            overlayRt.offsetMax = Vector2.zero;
+            Image overlayImage = overlayGo.GetComponent<Image>();
+            overlayImage.color = new Color(0f, 0f, 0f, 0.75f);
+            overlayImage.raycastTarget = true;
 
-            // Child: Panel container
+            // Child Overlay: Panel menu
             GameObject panelGo = new GameObject("MenuPanel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(VerticalLayoutGroup));
-            panelGo.transform.SetParent(rootGo.transform, false);
+            panelGo.transform.SetParent(overlayGo.transform, false);
 
             RectTransform panelRt = panelGo.GetComponent<RectTransform>();
             panelRt.anchorMin = new Vector2(0.5f, 0.5f);
@@ -96,7 +111,7 @@ namespace ProjectRocket.Editor.Setup
             Button levelSelectBtn = CreateMenuButton(panelGo.transform, "LevelSelectButton", "Level Select", font);
 
             // Container default inactive saat ronde aktif
-            panelGo.SetActive(false);
+            overlayGo.SetActive(false);
 
             // 4. Sambungkan komponen PauseMenuScreen
             PauseMenuScreen screen = rootGo.GetComponent<PauseMenuScreen>();
@@ -105,7 +120,7 @@ namespace ProjectRocket.Editor.Setup
             so.FindProperty("onResumeRequestedChannel").objectReferenceValue = onResumeRequestedChannel;
             so.FindProperty("onRestartRequestedChannel").objectReferenceValue = onRestartRequestedChannel;
             so.FindProperty("onLevelSelectRequestedChannel").objectReferenceValue = onLevelSelectRequestedChannel;
-            so.FindProperty("menuContainer").objectReferenceValue = panelGo;
+            so.FindProperty("menuContainer").objectReferenceValue = overlayGo;
             so.FindProperty("resumeButton").objectReferenceValue = resumeBtn;
             so.FindProperty("restartButton").objectReferenceValue = restartBtn;
             so.FindProperty("settingsButton").objectReferenceValue = settingsBtn;
@@ -183,18 +198,20 @@ namespace ProjectRocket.Editor.Setup
             }
 
             PauseMenuScreen existingInScene = canvas.GetComponentInChildren<PauseMenuScreen>(true);
-            if (existingInScene == null)
+            if (existingInScene != null)
             {
-                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, canvas.transform);
-                instance.name = "PauseMenuScreen";
-                RectTransform rt = instance.GetComponent<RectTransform>();
-                rt.anchorMin = Vector2.zero;
-                rt.anchorMax = Vector2.one;
-                rt.offsetMin = Vector2.zero;
-                rt.offsetMax = Vector2.zero;
-                existingInScene = instance.GetComponent<PauseMenuScreen>();
-                Debug.Log("[SetupPauseMenu] PauseMenuScreen di-instantiate ke UICanvas di Game.unity.");
+                Object.DestroyImmediate(existingInScene.gameObject);
             }
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, canvas.transform);
+            instance.name = "PauseMenuScreen";
+            RectTransform rt = instance.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            existingInScene = instance.GetComponent<PauseMenuScreen>();
+            Debug.Log("[SetupPauseMenu] PauseMenuScreen di-instantiate ke UICanvas di Game.unity.");
 
             // Pasang ScreenRouter di UICanvas jika belum ada
             ScreenRouter router = canvas.GetComponent<ScreenRouter>();
@@ -204,7 +221,7 @@ namespace ProjectRocket.Editor.Setup
             }
 
             HudScreen hud = canvas.GetComponentInChildren<HudScreen>(true);
-            GameStateEventChannel gameStateChannel = AssetDatabase.LoadAssetAtPath<GameStateEventChannel>($"{EventChannelsDir}/OnGameStateChanged.asset");
+            GameStateEventChannel gameStateChannel = AssetDatabase.LoadAssetAtPath<GameStateEventChannel>($"{EventChannelsDir}/GameStateEventChannel.asset");
             VoidEventChannel onLevelSelectRequestedChannel = AssetDatabase.LoadAssetAtPath<VoidEventChannel>($"{EventChannelsDir}/OnLevelSelectRequested.asset");
 
             SerializedObject routerSo = new SerializedObject(router);

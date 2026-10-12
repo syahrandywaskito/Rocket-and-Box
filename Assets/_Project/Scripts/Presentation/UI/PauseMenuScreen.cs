@@ -48,11 +48,25 @@ namespace ProjectRocket.Presentation.UI
             if (levelSelectButton != null) levelSelectButton.onClick.AddListener(HandleLevelSelectClicked);
         }
 
+        /// <summary>True setelah Start; membedakan aktivasi pertama scene dari aktivasi ulang oleh ScreenRouter saat Paused.</summary>
+        private bool started;
+
+        private void Start()
+        {
+            started = true;
+        }
+
         private void OnEnable()
         {
             if (gameStateChannel != null)
             {
                 gameStateChannel.OnEventRaised += HandleGameStateChanged;
+            }
+
+            // ScreenRouter hanya mengaktifkan ulang objek ini saat Paused (event Paused terlewat karena objek nonaktif)
+            if (started)
+            {
+                SetMenuActive(true);
             }
         }
 
