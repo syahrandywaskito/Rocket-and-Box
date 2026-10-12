@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.20)
+# Project Rocket — PRD / GDD / System Design (v0.21)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -233,7 +233,7 @@ Hanya gambaran sistem. Pembagian class dan pola kode ada di dokumen arsitektur t
 ```
 Loading → (ShowingTutorial) → Spawning → Playing → Won → transisi → level berikutnya
                                            ↘ Lost → (restart instan) → Spawning
-                              Paused (dari Playing)
+                              Paused (dari Spawning atau Playing; kembali ke state asal)
 ```
 
 - **ShowingTutorial [DECIDED konsep, A-33]:** hanya jika level memperkenalkan mekanik baru yang belum pernah dilihat. Game dijeda sampai pop-up ditutup (9.7).
@@ -241,6 +241,7 @@ Loading → (ShowingTutorial) → Spawning → Playing → Won → transisi → 
 - **Playing:** kontrol aktif.
 - **Won [DECIDED: tidak freeze]:** roket **tidak dibekukan**; kontrol dimatikan, physics tetap berjalan, peredaman bertahap, lalu transisi langsung ke level berikutnya setelah `winTransitionDelaySeconds` (3.3). Tanpa layar win.
 - **Lost:** efek hancur, jeda singkat, restart instan; roket muncul lagi lewat `Spawning`.
+- **Paused [DECIDED, 9.8]:** hanya dari `Spawning` atau `Playing`. Semua berhenti (physics, animasi, partikel, tali, audio). Tidak bisa dari `Won`, `Lost`, `ShowingTutorial`, atau saat transisi level.
 - Restart/retry mengembalikan **seluruh level** ke kondisi awal: roket di Start Pad, Box di posisi awal, Switch nonaktif, Pintu tertutup.
 - Transisi state hanya oleh **Game State Manager**; sistem lain hanya mengirim event.
 
@@ -415,7 +416,7 @@ Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → L
 - **Transisi Scene [DECIDED]:**
   - Menekan **Play/Continue** di `MainMenuScreen` atau memilih salah satu ubin di `LevelSelectScreen` menaikkan event `OnLevelSelected`.
   - Komponen `SceneLoader` mendengarkan `OnLevelSelected`, menyimpan referensi level ke `GameSession`, lalu memuat scene gameplay (`Game`).
-  - Dari layar jeda (`PauseMenuScreen`) memilih tombol menu utama menaikkan event `OnMainMenuRequested`, di mana `SceneLoader` akan memuat kembali scene `MainMenu`.
+  - Dari layar jeda (`PauseMenuScreen`), tombol **Level Select** menaikkan event `OnLevelSelectRequested`; `SceneLoader` memuat scene `MainMenu` yang **langsung membuka Level Select** (bukan Main Menu).
 
 | Layar | Isi | MVP? |
 |---|---|---|
@@ -431,13 +432,13 @@ Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → L
 | Layar | Isi | MVP? |
 |---|---|---|
 | **HUD** | Nomor level, tombol **Pause**, tombol **Restart**; tombol touch di mobile (9.1). **Tanpa indikator tambahan** (HUD sengaja minimal) **[DECIDED]** | Ya |
-| **Pause Menu** | Resume, Restart, Settings, Level Select / Main Menu | Ya |
+| **Pause Menu** | Resume, Restart, Settings, Level Select (tanpa tombol Main Menu). Lihat 9.8 | Ya |
 | **Transisi level** | Efek transisi singkat (layar menutup lalu membuka level baru) setelah win. **Tanpa layar win**, tanpa tombol | Ya |
 | **Tutorial Pop-up** | Muncul hanya saat ada mekanik baru; lihat 9.7 | Ya (struktur) |
 | **Lose** | **Tanpa layar penuh.** Restart otomatis cepat (≤ ~1 detik) dengan umpan balik singkat (efek hancur) | Ya |
 | **Setelah level terakhir** | Kembali ke Level Select (OQ-26); kelak ke Area Select | Ya |
 
-- Shortcut PC **[DECIDED]**: `R` restart, `Esc` atau `P` pause. Dapat di-rebind di Post-MVP.
+- Shortcut PC **[DECIDED]**: `R` restart, `P` pause/resume, `Esc` menutup lapisan UI teratas (9.8). Dapat di-rebind di Post-MVP.
 - Tombol HUD (Pause, Restart) diletakkan di **sudut atas**, jauh dari Control Safe Zone (9.1) yang berada di pojok bawah.
 
 ### 9.4 Level Select [DECIDED]
@@ -498,6 +499,16 @@ Aturan awal: **Touch** jika (flag mobile Unity) atau (user agent mobile) atau (p
 - **Menyesuaikan perangkat (`ControlScheme`):** Keyboard menampilkan **huruf tombol**; Touch menampilkan **ikon** tombol Thrust, Belok Kiri, dan Belok Kanan.
 - **Menutup:** Touch: tombol **silang (X) di atas** atau tombol **OK di bawah** penjelasan. Keyboard: navigasi harus tetap lewat keyboard (A-34).
 - **Belum ditulis:** isi teks dan animasi per mekanik. **Jangan dikarang** oleh agent; hanya struktur dan sistemnya yang dibuat.
+
+### 9.8 Pause [DECIDED; detail: A-44 s/d A-50]
+
+- **Semua berhenti saat pause:** physics, animasi, partikel, tali, dan **audio**. UI Pause Menu tetap bergerak (waktu tidak diskala).
+- **Dari state mana:** hanya `Spawning` dan `Playing`. Setelah resume kembali ke state asal (timer spawn dilanjutkan). Pause diabaikan saat `Won`, `Lost`, `ShowingTutorial`, dan transisi level.
+- **Tombol:** tombol Pause di HUD dan `P` mem-pause/resume. `Esc` menutup **lapisan UI teratas**: saat tutorial tampil menutup tutorial, saat Pause Menu terbuka melakukan resume, saat bermain melakukan pause. Tutorial memakai `Enter` sebagai tombol utama (A-34).
+- **Resume langsung**, tanpa hitung mundur.
+- **Input tertahan:** input dibaca langsung dari kondisi tombol (polling), bukan dibuffer. Jika Thrust masih ditekan saat resume, roket langsung thrust lagi; jika sudah dilepas, tidak.
+- **Pause Menu:** Resume, Restart, Settings, Level Select. Kembali ke Level Select langsung membuka grid level.
+- **Auto-pause (web):** saat tab/aplikasi tersembunyi (browser `visibilitychange`), game pause otomatis jika state `Spawning` atau `Playing`. **Tidak ada resume otomatis**; pemain menekan Resume. Berpindah jendela di desktop tanpa menyembunyikan tab **tidak** memicu pause.
 
 ---
 
@@ -652,6 +663,7 @@ Struktur folder proyek **[DECIDED]** didefinisikan di **`ARCHITECTURE.md` Bagian
 | OQ-29 | Tip harus **kontras**, tidak harus pink; warnanya per area. |
 | OQ-30 | ~~Kualitas grafis dapat diatur pemain~~ **dibatalkan v0.20**: tidak ada pengaturan grafis (game web, tampilan dijaga sederhana). |
 | OQ-33 | **Settings sederhana:** hanya slider Musik dan slider SFX. |
+| OQ-34 | **Pause:** semua berhenti termasuk audio; hanya dari Spawning/Playing; resume langsung; Pause Menu tanpa Main Menu (Level Select langsung terbuka); auto-pause saat tab tersembunyi (9.8). |
 | OQ-31 | **Tali visual** (Verlet) dari Grab Point ke Box; physics tetap `SpringJoint2D` (bukan rantai Rigidbody). |
 
 #### Masih terbuka
@@ -724,6 +736,13 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | A-41 | Parameter tali | `RopeConfig`, **ringan untuk game**: awal 8 titik dan 3 iterasi (dapat dinaikkan). **Panjang tali mengikuti jarak roket-Box** (jarak diam tiap segmen dihitung dari jarak aktual, ditambah faktor kendur kecil yang dapat dituning, awal 1,05) | [x] |
 | A-42 | Tampilan tali | `LineRenderer` flat, lebar sekitar 0,08 unit. **Warna diatur developer** (field di `RopeConfig`) | [x] |
 | A-43 | Saat lepas | Tali ditarik ke roket sekitar 0,15 detik lalu hilang | [x] |
+| A-44 | Mekanisme pause | `Time.timeScale = 0` dan `AudioListener.pause = true`; UI Pause memakai waktu tanpa skala. Semua berhenti, termasuk audio | [ ] |
+| A-45 | Pause dari state | Hanya `Spawning` dan `Playing`; kembali ke state asal; diabaikan di `Won`, `Lost`, `ShowingTutorial`, transisi | [x] |
+| A-46 | Tombol Pause dan Esc | `P` toggle pause; `Esc` menutup lapisan UI teratas (tutorial / Pause Menu / mulai pause); tutorial memakai `Enter` sebagai tombol utama | [ ] |
+| A-47 | Resume | Langsung, tanpa hitung mundur | [x] |
+| A-48 | Isi Pause Menu | Resume, Restart, Settings, Level Select (tanpa Main Menu); kembali dari game membuka Level Select langsung | [x] |
+| A-49 | Auto-pause | Hanya saat tab/aplikasi tersembunyi (`visibilitychange` lewat jslib); tidak ada resume otomatis; blur jendela desktop tidak memicu pause | [ ] |
+| A-50 | Input tertahan | Polling, tanpa buffer; Thrust yang masih ditekan langsung berlaku setelah resume | [x] |
 
 **Asumsi di `ART_GUIDELINES.md`** (dicatat agar lengkap): palet awal, preset brush Krita, ukuran awal elemen kelipatan 20 px, pivot sprite, daftar animasi MVP, ukuran frame animasi tutorial, dan `.kra` di `ArtSource/`.
 
@@ -780,3 +799,4 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | 0.18 | 2026-10-09 | **Tali Box:** tali visual Verlet dari Grab Point ke Box (3.5, 10.2), physics tetap `SpringJoint2D`. Ditambah OQ-31, OQ-32, asumsi A-39 s/d A-43. |
 | 0.19 | 2026-10-09 | **Konfirmasi A-39 s/d A-43:** posisi ujung tali di roket dapat dituning, panjang tali mengikuti jarak roket-Box, ringan (awal 8 titik, 3 iterasi), warna diatur developer. A-32 s/d A-38 masih menunggu konfirmasi. |
 | 0.20 | 2026-10-09 | **Konfirmasi A-32 s/d A-38:** spawn pop memakai easing in-out. **Pengaturan kualitas grafis ditolak** (A-36, OQ-30 dibatalkan): tidak ada opsi grafis untuk pemain; `devicePixelRatio` ditentukan developer. Settings = slider Musik dan slider SFX (OQ-33). Semua asumsi A-01 s/d A-43 kini terkonfirmasi. |
+| 0.21 | 2026-10-09 | **Pause (9.8):** semua berhenti termasuk audio; hanya dari Spawning/Playing; resume langsung; Pause Menu tanpa Main Menu; auto-pause saat tab tersembunyi; `Esc` menutup lapisan UI teratas. OQ-34, A-44 s/d A-50. |

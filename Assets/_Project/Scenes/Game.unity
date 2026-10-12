@@ -615,6 +615,7 @@ GameObject:
   - component: {fileID: 1852610480}
   - component: {fileID: 1852610482}
   - component: {fileID: 1852610481}
+  - component: {fileID: 1852610483}
   m_Layer: 0
   m_Name: System
   m_TagString: Untagged
@@ -661,6 +662,8 @@ MonoBehaviour:
   onLevelCompletedChannel: {fileID: 11400000, guid: b7c7a44a4a2e4f4ca9f72c511e773b43, type: 2}
   onLevelTransitionStartedChannel: {fileID: 11400000, guid: 4337d781904646488ddd6c74334c738c, type: 2}
   onRestartRequestedChannel: {fileID: 11400000, guid: 005b06611c4b46268e5aa2b696b50b71, type: 2}
+  onPauseRequestedChannel: {fileID: 11400000, guid: 4c62f5f6bcf1ed941bec5d2016d87992, type: 2}
+  onResumeRequestedChannel: {fileID: 11400000, guid: 14d67b5299f05bc46b9eea4174d7b8b3, type: 2}
   rocketConfig: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
   restartDelaySeconds: 0.8
   winDelaySeconds: 0.8
@@ -692,6 +695,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.SaveService
   onTutorialClosedChannel: {fileID: 11400000, guid: 7ee2c1708b1de664da385cdb84816fff, type: 2}
+--- !u!114 &1852610483
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1852610478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f12776d419545529ce478f28f4e0e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.App::ProjectRocket.App.TabVisibilityWatcher
+  gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
+  onPauseRequestedChannel: {fileID: 11400000, guid: 4c62f5f6bcf1ed941bec5d2016d87992, type: 2}
 --- !u!1 &2100000000
 GameObject:
   m_ObjectHideFlags: 0

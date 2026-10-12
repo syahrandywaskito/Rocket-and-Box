@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.15)
+# Project Rocket — Architecture & Code Guidelines (v0.16)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -194,10 +194,9 @@ Penamaan dan aturan event: lihat 13.4.
 | `OnTutorialClosed` | `TutorialData` | `TutorialPopupScreen` | `GameStateManager`, `SaveService` |
 | `OnBoxGrabbed` | `RopeAnchors` | `BoxAttachment` | `RopeVisual` |
 | `OnBoxReleased` | tidak ada | `BoxAttachment` | `RopeVisual` |
-| `OnPauseRequested` | tidak ada | `HudScreen` (tombol/`Esc`/`P`) | `GameStateManager` |
+| `OnPauseRequested` | tidak ada | `HudScreen` (tombol, `P`, `Esc`), `TabVisibilityWatcher` (tab tersembunyi) | `GameStateManager` |
 | `OnResumeRequested` | tidak ada | `PauseMenuScreen` | `GameStateManager` |
 | `OnLevelSelected` | `LevelData` | `LevelSelectScreen` | `GameSession`, `SceneLoader` |
-| `OnMainMenuRequested` | tidak ada | `PauseMenuScreen` | `SceneLoader` |
 | `OnSettingsChanged` | tidak ada | `SettingsScreen` | `AudioPlayer`, `SaveService` |
 | `OnControlSchemeChanged` | `ControlScheme` | `ControlSchemeDetector` | `TouchButtonsUI`, `RotateDevicePrompt`, `SettingsScreen`, `TutorialPopupScreen` |
 
@@ -220,7 +219,7 @@ Catatan:
 Gameplay (Scene)
  ├─ Systems       GameStateManager, LevelLoader, InputReader
  ├─ Main Camera   (orthographic, statis)
- ├─ UI Canvas     tombol touch, layar win, pause
+ ├─ UI Canvas     tombol touch, pause, tutorial pop-up, transisi level
  └─ LevelRoot     (kosong; tempat prefab level di-instantiate)
 
 Level_05 (prefab)
@@ -250,7 +249,7 @@ MainMenu: Pilih level / Play → MainMenuScreen / LevelSelectScreen me-raise OnL
 → Win  (OnLevelCompleted)      → roket mengendap → OnLevelTransitionStarted → layar menutup → OnLevelTransitionCovered
                                → LevelLoader memuat level berikutnya (atau OnLevelSelectRequested jika tidak ada) → OnLevelLoaded → layar membuka
 → Lose (OnRocketDestroyed)     → jeda singkat → OnRestartRequested → LevelLoader memuat ulang level yang sama
-→ Main Menu requested          → PauseMenuScreen me-raise OnMainMenuRequested → SceneLoader memuat scene "MainMenu"
+→ Level Select requested        → PauseMenuScreen me-raise OnLevelSelectRequested → SceneLoader memuat scene "MainMenu" yang langsung membuka Level Select (flag di `GameSession`)
 ```
 
 ### 7.3 Restart = Instantiate Ulang [DECIDED]
@@ -306,7 +305,7 @@ Detail aturan dan nilai ada di PRD 7.5. Ringkasan implementasi:
 ```
 Loading → (ShowingTutorial) → Spawning → Playing → Won → transisi → level berikutnya
                                            ↘ Lost → (restart) → Spawning
-                              Paused (dari Playing)
+                              Paused (dari Spawning atau Playing; kembali ke state asal)
 ```
 
 - `GameStateMachine` (C# murni) memegang state dan aturan transisi yang valid.
@@ -316,6 +315,7 @@ Loading → (ShowingTutorial) → Spawning → Playing → Won → transisi → 
 - **Playing:** motor menerima input.
 - **Won [DECIDED: tidak freeze, tanpa layar win]:** roket **tidak dibekukan**. Motor dimatikan, physics tetap berjalan, `RocketWinSettler` menaikkan drag secara bertahap, `ThrusterEffects` memudarkan nyala, efek win dimainkan. Setelah `winTransitionDelaySeconds`, `GameStateManager` me-raise `OnLevelTransitionStarted`; level berikutnya dimuat setelah `OnLevelTransitionCovered` (alur di 7.2).
 - **Lost:** efek hancur, jeda singkat, `OnRestartRequested`, lalu `Spawning` lagi.
+- **Paused [DECIDED]:** hanya dari `Spawning` atau `Playing`; `GameStateManager` menyimpan state asal, menerapkan `Time.timeScale = 0` dan `AudioListener.pause = true` **[ASSUMPTION A-44]**, dan memulihkannya saat resume. Diabaikan di `Won`, `Lost`, `ShowingTutorial`, dan transisi level. Animasi UI Pause memakai waktu tanpa skala. Input dibaca polling sehingga tombol yang masih ditekan langsung berlaku saat resume.
 
 ### 8.2 OutcomeResolver (Prioritas Win/Lose)
 
@@ -403,7 +403,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `LevelSelectScreen`, `LevelTileView`, `LevelSelectPager` | Grid level 5 x 3, satu ubin per `LevelTileView` (status terkunci/terbuka/selesai), pindah halaman |
 | `SettingsScreen` | Dua slider sederhana: volume Musik dan volume SFX (tanpa pengaturan grafis). Mengirim perubahan lewat event/`SaveService`. Bagian rebinding (Post-MVP) hanya tampil saat `ControlScheme` = Keyboard |
 | `HudScreen` | Nomor level, tombol Pause dan Restart |
-| `PauseMenuScreen` | Resume, Restart, Settings, Level Select/Main Menu |
+| `PauseMenuScreen` | Resume, Restart, Settings, Level Select (tanpa Main Menu) |
 
 | `RotateDevicePrompt` | Menampilkan peringatan jika `ControlScheme` = Touch dan layar berorientasi portrait |
 
@@ -415,12 +415,13 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `GameStateManager` | Menghosting `GameStateMachine` dan `OutcomeResolver`, mendengarkan event |
 | `LevelLoader` | Memuat, menghapus, dan memuat ulang prefab level, serta men-spawn roket. Setelah `OnLevelTransitionCovered` memuat level berikutnya; jika tidak ada, me-raise `OnLevelSelectRequested` |
 | `TutorialTrigger` | Setelah `OnLevelLoaded`, memeriksa `LevelData` dan `SaveService`; jika ada tutorial belum dilihat me-raise `OnTutorialRequested` |
+| `TabVisibilityWatcher` | Menerima sinyal tab tersembunyi dari plugin JS dan me-raise `OnPauseRequested` bila state `Spawning`/`Playing`. Tidak melakukan resume otomatis. **[ASSUMPTION A-49]** |
 | `InputReader` | Menggabungkan sumber input dan me-raise `OnControlInputChanged` |
 | `KeyboardInputSource` / `TouchInputSource` | Membaca input dari satu jenis perangkat (implementasi `IRocketInputSource`). Keyboard memakai binding default: Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan; semua binding aktif bersamaan |
 | `ControlRebindingService` | **[Post-MVP]** Menjalankan rebinding tombol dan menyimpan override lewat `SaveService` |
 | `SaveService` | Menyimpan dan membaca progress level, tutorial yang sudah dilihat, dan volume Musik/SFX |
 | `GameSession` | Menyimpan level terpilih dan data sesi aktif (`ScriptableObject` di Data/Session) |
-| `SceneLoader` | Memuat scene (`MainMenu`, `Game`) atas event `OnLevelSelected`, `OnMainMenuRequested`, dan `OnLevelSelectRequested` |
+| `SceneLoader` | Memuat scene (`MainMenu`, `Game`) atas event `OnLevelSelected` dan `OnLevelSelectRequested` |
 | `ControlSchemeDetector` | Mengumpulkan sinyal platform dan input, memanggil `ControlSchemeResolver`, dan me-raise `OnControlSchemeChanged`. Punya field `forcedControlScheme` untuk uji di Editor |
 | `PlatformSignalReader` | Membaca sinyal platform: `Application.isMobilePlatform` dan, di build WebGL, sinyal browser lewat plugin JS `PlatformSignals.jslib` |
 
@@ -450,7 +451,7 @@ Kebutuhan dan perilaku per skema ada di PRD 9.6. Ringkasan implementasi:
   1. `PlatformSignalReader` (App) mengumpulkan sinyal: `Application.isMobilePlatform`, dan di WebGL: pointer kasar (`pointer: coarse`), jumlah titik sentuh, serta user agent (termasuk iPad yang melapor sebagai Mac).
   2. `ControlSchemeDetector` (App) meneruskan sinyal ke `ControlSchemeResolver` (Core, C# murni) dan me-raise `OnControlSchemeChanged`.
   3. `InputReader` melaporkan jenis input aktual (sentuh atau keyboard); detector memanggil resolver lagi sehingga skema bisa berpindah (laptop touchscreen, tablet dengan keyboard).
-- **Plugin JS:** `Assets/Plugins/WebGL/PlatformSignals.jslib`, dipanggil lewat `[DllImport("__Internal")]` hanya pada build WebGL (`#if UNITY_WEBGL && !UNITY_EDITOR`). Di Editor dan platform lain, `PlatformSignalReader` mengembalikan nilai default.
+- **Plugin JS:** `Assets/Plugins/WebGL/PlatformSignals.jslib`, dipanggil lewat `[DllImport("__Internal")]` hanya pada build WebGL (`#if UNITY_WEBGL && !UNITY_EDITOR`). Di Editor dan platform lain, `PlatformSignalReader` mengembalikan nilai default. Plugin yang sama juga membawa sinyal `visibilitychange` untuk auto-pause (`TabVisibilityWatcher`, A-49).
 - **Aturan resolver** **[DECIDED]**: Touch jika flag mobile Unity **atau** user agent mobile **atau** (pointer kasar **dan** ada titik sentuh); selain itu Keyboard. Sinyal input aktual dapat mengubahnya: **hanya penekanan tombol keyboard** yang memindahkan skema Touch → Keyboard (bukan gerakan mouse).
 - **Dijalankan sekali di `Bootstrap` sebelum UI pertama tampil**; hasil terakhir disimpan di `GameSession` agar scene baru langsung tahu skemanya **[DECIDED]**.
 - **Tes:** EditMode tests untuk `ControlSchemeResolver` dengan tabel kasus: desktop, ponsel Android, iPhone, iPad (user agent Mac + sentuh), laptop touchscreen, dan perpindahan skema oleh input aktual.
@@ -779,3 +780,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.13 | 2026-10-09 | **Tali Box (visual):** `RopeVisual` (Presentation), event `OnBoxGrabbed`/`OnBoxReleased` dengan payload `RopeAnchors`, `RopeConfig`. Physics tetap `SpringJoint2D`. |
 | 0.14 | 2026-10-09 | `RopeConfig` ditambah warna, offset ujung tali di roket, dan nilai awal ringan; panjang tali mengikuti jarak roket-Box. A-39 s/d A-43 dikonfirmasi. |
 | 0.15 | 2026-10-09 | Pengaturan kualitas grafis dibatalkan (`RenderScaleApplier` dihapus). `SettingsScreen` = slider Musik dan SFX. Spawn pop memakai easing in-out. A-32 s/d A-38 dikonfirmasi. |
+| 0.16 | 2026-10-09 | **Pause:** state `Paused` dari `Spawning`/`Playing` dengan `timeScale = 0` + `AudioListener.pause`; `OnMainMenuRequested` dihapus (Pause Menu → `OnLevelSelectRequested`, langsung membuka Level Select); `TabVisibilityWatcher` untuk auto-pause. |

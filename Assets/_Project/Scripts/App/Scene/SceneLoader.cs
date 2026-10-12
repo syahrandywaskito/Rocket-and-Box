@@ -92,10 +92,18 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
-        /// Menangani event saat seluruh level berhasil ditamatkan: kembali ke scene menu utama.
+        /// Menangani event saat kembali ke menu level select dari pause atau saat seluruh level ditamatkan.
         /// </summary>
         private void HandleLevelSelectRequested()
         {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+
+            if (gameSession != null)
+            {
+                gameSession.OpenLevelSelectOnLoad = true;
+            }
+
             if (!string.IsNullOrEmpty(mainMenuSceneName))
             {
                 SceneManager.LoadScene(mainMenuSceneName);

@@ -10,6 +10,7 @@ namespace ProjectRocket.Data
     {
         [Header("Active Session")]
         [SerializeField] private LevelData currentLevelData;
+        [SerializeField] private bool openLevelSelectOnLoad;
 
         /// <summary>
         /// Data level yang sedang aktif atau dipilih pemain.
@@ -18,6 +19,15 @@ namespace ProjectRocket.Data
         {
             get => currentLevelData;
             set => currentLevelData = value;
+        }
+
+        /// <summary>
+        /// Flag untuk membuka langsung layar Level Select saat scene MainMenu dimuat (PRD 9.8, ARCHITECTURE 7.3).
+        /// </summary>
+        public bool OpenLevelSelectOnLoad
+        {
+            get => openLevelSelectOnLoad;
+            set => openLevelSelectOnLoad = value;
         }
 
         /// <summary>
@@ -35,6 +45,7 @@ namespace ProjectRocket.Data
         public void ClearSession()
         {
             currentLevelData = null;
+            openLevelSelectOnLoad = false;
         }
     }
 }

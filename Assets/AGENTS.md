@@ -43,6 +43,7 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 - Level **tertutup** oleh Boundary yang berbahaya bagi Tip. **Tidak ada** Kill Plane.
 - **Tidak ada** fuel, timer, atau tekanan waktu.
 - Roket **muncul dengan efek pop** (skala kecil ke besar) lalu jatuh ke Start Pad. Kontrol mati selama `spawnDurationSeconds` (state `Spawning`), setelah itu `Playing`. **Tidak ada freeze menunggu input** (state `Ready` sudah dihapus).
+- **Pause:** hanya dari `Spawning`/`Playing`; semua berhenti termasuk audio (`timeScale = 0` + `AudioListener.pause`); resume langsung; Pause Menu = Resume, Restart, Settings, Level Select (tanpa Main Menu; kembali dari game langsung membuka Level Select). `Esc` menutup lapisan UI teratas. Auto-pause saat tab tersembunyi, tanpa resume otomatis (PRD 9.8).
 - Box: diambil **otomatis**, menggantung lewat **`SpringJoint2D`** (ada jarak dari roket, terasa memantul), **maksimal 1 Box dibawa**, **tanpa tabrakan** dengan roket pembawanya, dengan **tali visual** (`RopeVisual`, Verlet, tanpa Rigidbody/collider, tidak memengaruhi physics) dari Grab Point ke Box, lepas otomatis **hanya** di Box Pad **berwarna sama**, bisa diambil lagi setelah `regrabCooldownSeconds`. Pintu terbuka **hanya selama** jumlah Box di Switch Pad ≥ `requiredBoxCount` (awal 1). Home Pad terpisah dari Switch Pad.
 - Box tidak memicu win. Hanya Box yang mengaktifkan Switch Pad.
 - Kamera statis (orthographic) mengacu pada **Level Frame 32 x 18 unit (referensi 1280 x 720 px)**, berpusat di (0, 0); `LevelRoot` selalu di (0, 0, 0). Semua isi level di dalam frame; kamera menyesuaikan rasio layar lewat `LevelCameraFitter` (PRD 7.5); area di luar frame berwarna latar area. Ukuran frame **hanya** dibaca dari `LevelFrameConfig`, jangan hardcode.
@@ -132,6 +133,7 @@ Centang item saat selesai. Satu milestone per sesi.
   - [x] j. Tutorial: `TutorialData`, `LevelData.tutorials`, `TutorialTrigger`, `TutorialPopupScreen`, simpan status di `SaveService` (tanpa isi konten)
   - [x] k. Settings: slider Musik dan slider SFX (volume), tersimpan lewat `SaveService` dan diterapkan `AudioPlayer`. **Tanpa pengaturan grafis.**
   - [x] l. Tali Box: `RopeAnchors`, `RopeAnchorsEventChannel`, `RopeConfig`, event `OnBoxGrabbed`/`OnBoxReleased` dari `BoxAttachment`, `RopeVisual` (Verlet + `LineRenderer`, tanpa alokasi per frame), animasi tarik saat lepas
+  - [x] m. Pause: sesuaikan `GameStateManager` (Paused dari Spawning/Playing, `timeScale`, `AudioListener.pause`), hapus `OnMainMenuRequested` dan tombol Main Menu, `Esc` menutup lapisan teratas, `TabVisibilityWatcher` + sinyal `visibilitychange` di `PlatformSignals.jslib`
 - [ ] **M9 Tool editor:** `LevelValidator`, `PlayFromLevelTool`, `ControlSafeZoneGizmo`, `LevelFrameGizmo`, `LevelTemplateCreator`
 - [ ] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio)
 

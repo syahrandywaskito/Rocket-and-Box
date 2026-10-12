@@ -33,6 +33,12 @@ namespace ProjectRocket.App
         /// <summary>Event channel penerima sinyal bahwa animasi kemunculan roket telah selesai.</summary>
         [SerializeField] private VoidEventChannel onRocketSpawnFinishedChannel;
 
+        /// <summary>Event channel penerima permintaan jeda permainan (Pause).</summary>
+        [SerializeField] private VoidEventChannel onPauseRequestedChannel;
+
+        /// <summary>Event channel penerima permintaan melanjutkan permainan (Resume).</summary>
+        [SerializeField] private VoidEventChannel onResumeRequestedChannel;
+
         [Header("Outgoing Event Channels")]
 
         /// <summary>Event channel penyiar perubahan status GameState ke seluruh sistem permainan.</summary>
@@ -69,6 +75,9 @@ namespace ProjectRocket.App
         /// <summary>Penilai dan pemutus hasil akhir ronde permainan (C# murni).</summary>
         private OutcomeResolver outcomeResolver;
 
+        /// <summary>Status permainan sebelum jeda untuk memulihkan status yang tepat saat resume.</summary>
+        private GameState stateBeforePause = GameState.Playing;
+
         /// <summary>
         /// Menginisialisasi komponen logika murni Core saat objek dibuat.
         /// </summary>
@@ -101,6 +110,8 @@ namespace ProjectRocket.App
         /// </summary>
         private void OnDisable()
         {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
             UnsubscribeFromEvents();
         }
 
@@ -143,6 +154,16 @@ namespace ProjectRocket.App
             {
                 onRocketSpawnFinishedChannel.OnEventRaised += HandleRocketSpawnFinished;
             }
+
+            if (onPauseRequestedChannel != null)
+            {
+                onPauseRequestedChannel.OnEventRaised += HandlePauseRequested;
+            }
+
+            if (onResumeRequestedChannel != null)
+            {
+                onResumeRequestedChannel.OnEventRaised += HandleResumeRequested;
+            }
         }
 
         /// <summary>
@@ -183,6 +204,47 @@ namespace ProjectRocket.App
             if (onRocketSpawnFinishedChannel != null)
             {
                 onRocketSpawnFinishedChannel.OnEventRaised -= HandleRocketSpawnFinished;
+            }
+
+            if (onPauseRequestedChannel != null)
+            {
+                onPauseRequestedChannel.OnEventRaised -= HandlePauseRequested;
+            }
+
+            if (onResumeRequestedChannel != null)
+            {
+                onResumeRequestedChannel.OnEventRaised -= HandleResumeRequested;
+            }
+        }
+
+        /// <summary>
+        /// Menangani permintaan jeda permainan (PRD 9.8, A-44 s/d A-46).
+        /// Hanya diizinkan saat Spawning atau Playing. Menghentikan waktu dan audio.
+        /// </summary>
+        private void HandlePauseRequested()
+        {
+            if (stateMachine.CurrentState == GameState.Spawning || stateMachine.CurrentState == GameState.Playing)
+            {
+                stateBeforePause = stateMachine.CurrentState;
+                if (stateMachine.TryTransitionTo(GameState.Paused))
+                {
+                    Time.timeScale = 0f;
+                    AudioListener.pause = true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Menangani permintaan pelanjutan permainan (PRD 9.8, A-47).
+        /// Mengembalikan status ke state sebelum jeda dan memulihkan waktu serta audio langsung.
+        /// </summary>
+        private void HandleResumeRequested()
+        {
+            if (stateMachine.CurrentState == GameState.Paused)
+            {
+                Time.timeScale = 1f;
+                AudioListener.pause = false;
+                stateMachine.TryTransitionTo(stateBeforePause);
             }
         }
 
@@ -243,6 +305,9 @@ namespace ProjectRocket.App
         /// <param name="levelData">Data level yang berhasil dimuat.</param>
         private void HandleLevelLoaded(LevelData levelData)
         {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            stateBeforePause = GameState.Spawning;
             outcomeResolver.Reset();
             stateMachine.Reset(GameState.Spawning);
         }
@@ -341,6 +406,9 @@ namespace ProjectRocket.App
         private IEnumerator DelayRestartRoutine()
         {
             yield return new WaitForSeconds(restartDelaySeconds);
+
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
 
             if (onRestartRequestedChannel != null)
             {

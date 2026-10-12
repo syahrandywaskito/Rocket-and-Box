@@ -25,9 +25,17 @@ mergeInto(LibraryManager.library, {
         return 0;
     },
 
-    WebGL_SetDevicePixelRatioLimit: function(limit) {
-        if (typeof window !== 'undefined' && typeof window.setDevicePixelRatioLimit === 'function') {
-            window.setDevicePixelRatioLimit(limit);
+    WebGL_RegisterVisibilityListener: function(gameObjectNamePtr, methodNamePtr) {
+        var gameObjectName = UTF8ToString(gameObjectNamePtr);
+        var methodName = UTF8ToString(methodNamePtr);
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', function() {
+                if (document.hidden) {
+                    SendMessage(gameObjectName, methodName, 1);
+                } else {
+                    SendMessage(gameObjectName, methodName, 0);
+                }
+            });
         }
     }
 });

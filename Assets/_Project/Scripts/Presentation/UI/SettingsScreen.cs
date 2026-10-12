@@ -1,6 +1,7 @@
 using ProjectRocket.Data;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 namespace ProjectRocket.Presentation.UI
 {
@@ -88,6 +89,14 @@ namespace ProjectRocket.Presentation.UI
             if (musicVolumeSlider != null) musicVolumeSlider.onValueChanged.RemoveListener(HandleMusicVolumeChanged);
             if (sfxVolumeSlider != null) sfxVolumeSlider.onValueChanged.RemoveListener(HandleSfxVolumeChanged);
             if (backButton != null) backButton.onClick.RemoveListener(HandleBackClicked);
+        }
+
+        private void Update()
+        {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                HandleBackClicked();
+            }
         }
 
         private void HandleMusicVolumeChanged(float volume)

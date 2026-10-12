@@ -17,15 +17,15 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Event channel untuk meminta pengulangan ronde (Restart).</summary>
         [SerializeField] private VoidEventChannel onRestartRequestedChannel;
 
-        /// <summary>Event channel untuk meminta kembali ke menu utama.</summary>
-        [SerializeField] private VoidEventChannel onMainMenuRequestedChannel;
+        /// <summary>Event channel untuk meminta kembali ke layar Level Select (PRD 9.8, A-48).</summary>
+        [SerializeField] private VoidEventChannel onLevelSelectRequestedChannel;
 
         [Header("UI Buttons")]
 
         [SerializeField] private Button resumeButton;
         [SerializeField] private Button restartButton;
         [SerializeField] private Button settingsButton;
-        [SerializeField] private Button mainMenuButton;
+        [SerializeField] private Button levelSelectButton;
 
         [Header("Router Reference")]
 
@@ -36,7 +36,17 @@ namespace ProjectRocket.Presentation.UI
             if (resumeButton != null) resumeButton.onClick.AddListener(HandleResumeClicked);
             if (restartButton != null) restartButton.onClick.AddListener(HandleRestartClicked);
             if (settingsButton != null) settingsButton.onClick.AddListener(HandleSettingsClicked);
-            if (mainMenuButton != null) mainMenuButton.onClick.AddListener(HandleMainMenuClicked);
+            if (levelSelectButton != null) levelSelectButton.onClick.AddListener(HandleLevelSelectClicked);
+        }
+
+        private void Update()
+        {
+            // Tombol Esc menutup Pause Menu dan melanjutkan permainan (PRD 9.8, A-46)
+            UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                HandleResumeClicked();
+            }
         }
 
         private void OnDestroy()
@@ -44,7 +54,7 @@ namespace ProjectRocket.Presentation.UI
             if (resumeButton != null) resumeButton.onClick.RemoveListener(HandleResumeClicked);
             if (restartButton != null) restartButton.onClick.RemoveListener(HandleRestartClicked);
             if (settingsButton != null) settingsButton.onClick.RemoveListener(HandleSettingsClicked);
-            if (mainMenuButton != null) mainMenuButton.onClick.RemoveListener(HandleMainMenuClicked);
+            if (levelSelectButton != null) levelSelectButton.onClick.RemoveListener(HandleLevelSelectClicked);
         }
 
         private void HandleResumeClicked()
@@ -85,18 +95,18 @@ namespace ProjectRocket.Presentation.UI
             }
         }
 
-        private void HandleMainMenuClicked()
+        private void HandleLevelSelectClicked()
         {
             gameObject.SetActive(false);
 
-            if (onMainMenuRequestedChannel != null)
+            if (onLevelSelectRequestedChannel != null)
             {
-                onMainMenuRequestedChannel.RaiseEvent();
+                onLevelSelectRequestedChannel.RaiseEvent();
             }
 
             if (screenRouter != null)
             {
-                screenRouter.ShowMainMenu();
+                screenRouter.ShowLevelSelect();
             }
         }
     }

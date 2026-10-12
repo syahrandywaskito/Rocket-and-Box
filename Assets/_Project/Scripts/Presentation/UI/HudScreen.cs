@@ -102,7 +102,7 @@ namespace ProjectRocket.Presentation.UI
 
             if (keyboard.escapeKey.wasPressedThisFrame || keyboard.pKey.wasPressedThisFrame)
             {
-                if (currentGameState == GameState.Playing)
+                if (currentGameState == GameState.Spawning || currentGameState == GameState.Playing)
                 {
                     RequestPause();
                 }

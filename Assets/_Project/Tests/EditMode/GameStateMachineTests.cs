@@ -96,5 +96,50 @@ namespace ProjectRocket.Tests.EditMode
             Assert.IsTrue(eventTriggered);
             Assert.AreEqual(GameState.Playing, capturedState);
         }
+
+        /// <summary>
+        /// Memastikan transisi dari Spawning ke Paused dan kembali ke Spawning diizinkan (PRD 9.8).
+        /// </summary>
+        [Test]
+        public void TryTransitionTo_FromSpawningToPausedAndBack_ReturnsTrue()
+        {
+            GameStateMachine stateMachine = new GameStateMachine(GameState.Spawning);
+
+            Assert.IsTrue(stateMachine.TryTransitionTo(GameState.Paused));
+            Assert.AreEqual(GameState.Paused, stateMachine.CurrentState);
+
+            Assert.IsTrue(stateMachine.TryTransitionTo(GameState.Spawning));
+            Assert.AreEqual(GameState.Spawning, stateMachine.CurrentState);
+        }
+
+        /// <summary>
+        /// Memastikan transisi dari Playing ke Paused dan kembali ke Playing diizinkan (PRD 9.8).
+        /// </summary>
+        [Test]
+        public void TryTransitionTo_FromPlayingToPausedAndBack_ReturnsTrue()
+        {
+            GameStateMachine stateMachine = new GameStateMachine(GameState.Playing);
+
+            Assert.IsTrue(stateMachine.TryTransitionTo(GameState.Paused));
+            Assert.AreEqual(GameState.Paused, stateMachine.CurrentState);
+
+            Assert.IsTrue(stateMachine.TryTransitionTo(GameState.Playing));
+            Assert.AreEqual(GameState.Playing, stateMachine.CurrentState);
+        }
+
+        /// <summary>
+        /// Memastikan transisi ke Paused dari Won, Lost, atau ShowingTutorial ditolak (PRD 9.8).
+        /// </summary>
+        [Test]
+        public void TryTransitionTo_FromWonOrLostToPaused_ReturnsFalse()
+        {
+            GameStateMachine wonMachine = new GameStateMachine(GameState.Won);
+            GameStateMachine lostMachine = new GameStateMachine(GameState.Lost);
+            GameStateMachine tutorialMachine = new GameStateMachine(GameState.ShowingTutorial);
+
+            Assert.IsFalse(wonMachine.TryTransitionTo(GameState.Paused));
+            Assert.IsFalse(lostMachine.TryTransitionTo(GameState.Paused));
+            Assert.IsFalse(tutorialMachine.TryTransitionTo(GameState.Paused));
+        }
     }
 }

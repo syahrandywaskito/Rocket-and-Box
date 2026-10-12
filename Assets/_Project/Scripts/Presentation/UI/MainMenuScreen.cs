@@ -57,6 +57,15 @@ namespace ProjectRocket.Presentation.UI
             if (settingsButton != null) settingsButton.onClick.RemoveListener(HandleSettingsClicked);
         }
 
+        private void Start()
+        {
+            if (gameSession != null && gameSession.OpenLevelSelectOnLoad)
+            {
+                gameSession.OpenLevelSelectOnLoad = false;
+                HandleLevelSelectClicked();
+            }
+        }
+
         private void HandlePlayClicked()
         {
             LevelData targetLevel = null;

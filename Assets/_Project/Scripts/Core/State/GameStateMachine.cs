@@ -69,10 +69,10 @@ namespace ProjectRocket.Core
 
             return fromState switch
             {
-                GameState.Spawning => toState == GameState.Playing || toState == GameState.ShowingTutorial,
+                GameState.Spawning => toState == GameState.Playing || toState == GameState.ShowingTutorial || toState == GameState.Paused,
                 GameState.ShowingTutorial => toState == GameState.Spawning || toState == GameState.Playing,
                 GameState.Playing => toState == GameState.Won || toState == GameState.Lost || toState == GameState.Paused,
-                GameState.Paused => toState == GameState.Playing,
+                GameState.Paused => toState == GameState.Playing || toState == GameState.Spawning,
                 GameState.Won => toState == GameState.Spawning,
                 GameState.Lost => toState == GameState.Spawning,
                 _ => false
