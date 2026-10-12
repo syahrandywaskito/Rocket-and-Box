@@ -11,6 +11,13 @@ namespace ProjectRocket.Data
         [Header("Active Session")]
         [SerializeField] private LevelData currentLevelData;
         [SerializeField] private bool openLevelSelectOnLoad;
+        [System.NonSerialized] private bool hasPassedStartScreen;
+
+        private void OnEnable()
+        {
+            openLevelSelectOnLoad = false;
+            hasPassedStartScreen = false;
+        }
 
         /// <summary>
         /// Data level yang sedang aktif atau dipilih pemain.
@@ -31,6 +38,15 @@ namespace ProjectRocket.Data
         }
 
         /// <summary>
+        /// Menandakan apakah layar awal (StartScreen) sudah pernah dilewati dalam sesi permainan saat ini.
+        /// </summary>
+        public bool HasPassedStartScreen
+        {
+            get => hasPassedStartScreen;
+            set => hasPassedStartScreen = value;
+        }
+
+        /// <summary>
         /// Menetapkan level yang dipilih.
         /// </summary>
         /// <param name="levelData">Data level target.</param>
@@ -46,6 +62,7 @@ namespace ProjectRocket.Data
         {
             currentLevelData = null;
             openLevelSelectOnLoad = false;
+            hasPassedStartScreen = false;
         }
     }
 }

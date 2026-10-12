@@ -20,6 +20,11 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Event channel untuk mendengarkan permintaan membuka layar level select saat semua level tamat.</summary>
         [SerializeField] private VoidEventChannel onLevelSelectRequestedChannel;
 
+        [Header("Data References")]
+
+        /// <summary>Wadah data sesi aktif permainan untuk membaca status transisi antar scene.</summary>
+        [SerializeField] private GameSession gameSession;
+
         [Header("Screens")]
 
         [SerializeField] private StartScreen startScreen;
@@ -29,6 +34,15 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private HudScreen hudScreen;
         [SerializeField] private PauseMenuScreen pauseMenuScreen;
 
+        /// <summary>Menandakan apakah pemain sudah melewati layar awal (StartScreen) dalam sesi saat ini.</summary>
+        public static bool HasPassedStartScreen { get; set; } = false;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            HasPassedStartScreen = false;
+        }
+
         /// <summary>Layar yang sebelumnya aktif sebelum membuka layar sementara (seperti Settings).</summary>
         private MonoBehaviour previousScreen;
 
@@ -37,6 +51,36 @@ namespace ProjectRocket.Presentation.UI
             if (pauseMenuScreen != null)
             {
                 pauseMenuScreen.gameObject.SetActive(false);
+            }
+
+            InitializeScreens();
+        }
+
+        private void InitializeScreens()
+        {
+            // Jika berada di scene gameplay murni tanpa menu screens, abaikan routing menu
+            if (mainMenuScreen == null && startScreen == null && levelSelectScreen == null)
+            {
+                return;
+            }
+
+            if (gameSession != null && gameSession.OpenLevelSelectOnLoad)
+            {
+                gameSession.OpenLevelSelectOnLoad = false;
+                HasPassedStartScreen = true;
+                if (gameSession != null)
+                {
+                    gameSession.HasPassedStartScreen = true;
+                }
+                ShowLevelSelect();
+            }
+            else if (HasPassedStartScreen || (gameSession != null && gameSession.HasPassedStartScreen) || startScreen == null)
+            {
+                ShowMainMenu();
+            }
+            else
+            {
+                ShowStartScreen();
             }
         }
 
@@ -119,6 +163,11 @@ namespace ProjectRocket.Presentation.UI
         /// </summary>
         public void ShowMainMenu()
         {
+            HasPassedStartScreen = true;
+            if (gameSession != null)
+            {
+                gameSession.HasPassedStartScreen = true;
+            }
             SetActiveScreen(mainMenuScreen);
         }
 
@@ -127,6 +176,11 @@ namespace ProjectRocket.Presentation.UI
         /// </summary>
         public void ShowLevelSelect()
         {
+            HasPassedStartScreen = true;
+            if (gameSession != null)
+            {
+                gameSession.HasPassedStartScreen = true;
+            }
             SetActiveScreen(levelSelectScreen);
         }
 

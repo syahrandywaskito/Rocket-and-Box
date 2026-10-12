@@ -1470,6 +1470,7 @@ MonoBehaviour:
   gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
   onMainMenuRequestedChannel: {fileID: 11400000, guid: 6db868be339c20c459c9361dc9efcc75, type: 2}
   onLevelSelectRequestedChannel: {fileID: 11400000, guid: cd94fd5e14d141e884a6da54227e9969, type: 2}
+  gameSession: {fileID: 11400000, guid: 53696453022046269cea7b754d86b677, type: 2}
   startScreen: {fileID: 1688347072}
   mainMenuScreen: {fileID: 1800000004}
   levelSelectScreen: {fileID: 1900000004}

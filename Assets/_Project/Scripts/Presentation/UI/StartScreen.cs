@@ -36,6 +36,7 @@ namespace ProjectRocket.Presentation.UI
 
         private void HandleStartClicked()
         {
+            ScreenRouter.HasPassedStartScreen = true;
             OnStartInteracted?.Invoke();
 
             if (screenRouter != null)
