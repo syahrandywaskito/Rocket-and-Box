@@ -133,47 +133,66 @@ namespace ProjectRocket.Editor.Tools
         {
             EnsureDirectoryExists(PrefabFolder);
 
-            // Ambil referensi prefab Level_01 sebagai basis jika ada
-            string basePrefabPath = $"{PrefabFolder}/Level_01.prefab";
-            if (System.IO.File.Exists(basePrefabPath))
-            {
-                AssetDatabase.CopyAsset(basePrefabPath, TemplatePrefabPath);
-                AssetDatabase.ImportAsset(TemplatePrefabPath);
-
-                using (var editScope = new PrefabUtility.EditPrefabContentsScope(TemplatePrefabPath))
-                {
-                    editScope.prefabContentsRoot.name = "Level_Template";
-                }
-
-                AssetDatabase.SaveAssets();
-                Debug.Log($"[LevelTemplateCreator] Template dibuat dari basis Level_01 di: {TemplatePrefabPath}");
-                return AssetDatabase.LoadAssetAtPath<GameObject>(TemplatePrefabPath);
-            }
-
-            // Jika Level_01 tidak ada, buat secara programatis
             GameObject rootGo = new GameObject("Level_Template");
             rootGo.AddComponent<LevelRoot>();
 
-            GameObject collisionGo = new GameObject("Collision");
-            collisionGo.transform.SetParent(rootGo.transform);
+            // 1. Grid
+            GameObject gridGo = new GameObject("Grid");
+            gridGo.transform.SetParent(rootGo.transform, false);
+            gridGo.AddComponent<Grid>();
 
-            // Buat 4 edge collider boundary
-            EdgeCollider2D edge = collisionGo.AddComponent<EdgeCollider2D>();
-            edge.points = new Vector2[]
-            {
-                new Vector2(-16f, -9f),
-                new Vector2(16f, -9f),
-                new Vector2(16f, 9f),
-                new Vector2(-16f, 9f),
-                new Vector2(-16f, -9f)
-            };
+            int platformLayer = LayerMask.NameToLayer("Platform");
             int boundaryLayer = LayerMask.NameToLayer("Boundary");
-            if (boundaryLayer != -1) collisionGo.layer = boundaryLayer;
+
+            // 2. PlatformTilemap
+            GameObject platformTilemapGo = new GameObject("PlatformTilemap");
+            platformTilemapGo.transform.SetParent(gridGo.transform, false);
+            if (platformLayer != -1) platformTilemapGo.layer = platformLayer;
+            platformTilemapGo.AddComponent<UnityEngine.Tilemaps.Tilemap>();
+            platformTilemapGo.AddComponent<UnityEngine.Tilemaps.TilemapRenderer>();
+            var platTileCol = platformTilemapGo.AddComponent<UnityEngine.Tilemaps.TilemapCollider2D>();
+            platTileCol.compositeOperation = Collider2D.CompositeOperation.Merge;
+            var platCompCol = platformTilemapGo.AddComponent<CompositeCollider2D>();
+            platCompCol.geometryType = CompositeCollider2D.GeometryType.Polygons;
+            var platRb = platformTilemapGo.GetComponent<Rigidbody2D>();
+            if (platRb != null) platRb.bodyType = RigidbodyType2D.Static;
+
+            // 3. BoundaryTilemap
+            GameObject boundaryTilemapGo = new GameObject("BoundaryTilemap");
+            boundaryTilemapGo.transform.SetParent(gridGo.transform, false);
+            if (boundaryLayer != -1) boundaryTilemapGo.layer = boundaryLayer;
+            boundaryTilemapGo.AddComponent<UnityEngine.Tilemaps.Tilemap>();
+            boundaryTilemapGo.AddComponent<UnityEngine.Tilemaps.TilemapRenderer>();
+            var boundTileCol = boundaryTilemapGo.AddComponent<UnityEngine.Tilemaps.TilemapCollider2D>();
+            boundTileCol.compositeOperation = Collider2D.CompositeOperation.Merge;
+            var boundCompCol = boundaryTilemapGo.AddComponent<CompositeCollider2D>();
+            boundCompCol.geometryType = CompositeCollider2D.GeometryType.Polygons;
+            var boundRb = boundaryTilemapGo.GetComponent<Rigidbody2D>();
+            if (boundRb != null) boundRb.bodyType = RigidbodyType2D.Static;
+
+            // 4. StartPad & LandingZone
+            string startPadPrefabPath = "Assets/_Project/Prefabs/LevelElements/StartPad.prefab";
+            string landingZonePrefabPath = "Assets/_Project/Prefabs/LevelElements/LandingZone.prefab";
+
+            GameObject startPadAsset = AssetDatabase.LoadAssetAtPath<GameObject>(startPadPrefabPath);
+            if (startPadAsset != null)
+            {
+                GameObject sp = (GameObject)PrefabUtility.InstantiatePrefab(startPadAsset, rootGo.transform);
+                sp.transform.localPosition = new Vector3(-10f, -6f, 0f);
+            }
+
+            GameObject landingZoneAsset = AssetDatabase.LoadAssetAtPath<GameObject>(landingZonePrefabPath);
+            if (landingZoneAsset != null)
+            {
+                GameObject lz = (GameObject)PrefabUtility.InstantiatePrefab(landingZoneAsset, rootGo.transform);
+                lz.transform.localPosition = new Vector3(10f, 6f, 0f);
+            }
 
             GameObject templateAsset = PrefabUtility.SaveAsPrefabAsset(rootGo, TemplatePrefabPath);
             DestroyImmediate(rootGo);
 
             AssetDatabase.SaveAssets();
+            Debug.Log($"[LevelTemplateCreator] Template Tilemap berhasil dibuat di: {TemplatePrefabPath}");
             return templateAsset;
         }
 

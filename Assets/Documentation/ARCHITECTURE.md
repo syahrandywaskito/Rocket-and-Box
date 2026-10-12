@@ -224,8 +224,9 @@ Gameplay (Scene)
 
 Level_05 (prefab)
  ├─ [root]        komponen LevelRoot (referensi StartPad, dll)
- ├─ LevelArt      SpriteRenderer (gambar level 1280 x 720, PPU 40, posisi (0, 0))
- ├─ Collision     PolygonCollider2D / EdgeCollider2D (layer Platform dan Boundary)
+ ├─ Grid          Grid (Cell Size 1 x 1 unit)
+ │   ├─ PlatformTilemap  Tilemap, TilemapRenderer, TilemapCollider2D + CompositeCollider2D (Layer Platform)
+ │   └─ BoundaryTilemap  Tilemap, TilemapRenderer, TilemapCollider2D + CompositeCollider2D (Layer Boundary)
  ├─ StartPad
  ├─ LandingZone
  ├─ HomePad_Red  + Box_Red
@@ -263,16 +264,19 @@ Langkah wajib di `LevelLoader`:
 4. Spawn roket baru (atau pindahkan roket ke `StartPad` dan reset state-nya).
 5. Raise `OnLevelLoaded`.
 
-### 7.4 Membuat Level Baru (Alur Kerja Developer)
+### 7.4 Membuat Level Baru (Alur Kerja Developer) [DECIDED; direvisi v0.18]
 
-1. Gambar level di Krita (1280 x 720), ekspor PNG (`ART_GUIDELINES.md` Bagian 6).
-2. Duplikat `Level_Template.prefab` → ganti nama `Level_NN`.
-3. Buka Prefab Mode. Ganti sprite pada `LevelArt` dengan gambar level baru (PPU 40, posisi (0, 0)).
-4. Edit `PolygonCollider2D`/`EdgeCollider2D` di `Collision` mengikuti gambar untuk **boundary dan platform saja** (layer `Platform`/`Boundary`).
-5. Taruh prefab objek (Box, Pad, Pintu, Landing Zone); pilih ID warna lewat `BoxColorDefinition` (sprite per warna datang dari `BoxColorVisualSet`); tautkan `Door` ke `SwitchPad`.
-6. Buat `LevelData` baru → isi nomor, nama, referensi prefab → seret ke `LevelCatalog`.
+1. Buka wizard pembuatan level via `Tools > Project Rocket > Create Level from Template...` (atau duplikat `Level_Template.prefab` → ganti nama `Level_NN`).
+2. Buka Prefab Mode. Gunakan Tile Palette untuk menggambar:
+   - Terrain/rintangan solid pada `PlatformTilemap` (Layer `Platform`).
+   - Dinding pembatas luar pada `BoundaryTilemap` di sekeliling Level Frame (Layer `Boundary`).
+   - Keduanya otomatis menghasilkan collider halus via `TilemapCollider2D` + `CompositeCollider2D`.
+3. Posisikan `StartPad` dan `LandingZone` di koordinat yang diinginkan (pastikan di luar Control Safe Zone).
+4. Taruh prefab objek puzzle (Box, Pad, Pintu); pilih ID warna lewat `BoxColorDefinition` (sprite per warna datang dari `BoxColorVisualSet`); tautkan `Door` ke `SwitchPad`.
+5. Buat atau perbarui `LevelData` baru → isi nomor, nama, referensi prefab → masukkan ke `LevelCatalog`.
+6. Buka `Tools > Project Rocket > Level Validator` untuk memvalidasi kelengkapan level.
 
-**Level Template** berisi `LevelRoot`, `LevelArt` (kosong), `Collision` (collider boundary frame), `StartPad`, dan `LandingZone` yang sudah terpasang. **Tidak ada perubahan kode** saat menambah level.
+**Level Template** berisi `LevelRoot`, `Grid` (dengan `PlatformTilemap` dan `BoundaryTilemap`), `StartPad`, dan `LandingZone` yang sudah terpasang. **Tidak ada perubahan kode** saat menambah level.
 
 ### 7.5 Tool Editor (layer Editor)
 
@@ -784,3 +788,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.15 | 2026-10-09 | Pengaturan kualitas grafis dibatalkan (`RenderScaleApplier` dihapus). `SettingsScreen` = slider Musik dan SFX. Spawn pop memakai easing in-out. A-32 s/d A-38 dikonfirmasi. |
 | 0.16 | 2026-10-09 | **Pause:** state `Paused` dari `Spawning`/`Playing` dengan `timeScale = 0` + `AudioListener.pause`; `OnMainMenuRequested` dihapus (Pause Menu → `OnLevelSelectRequested`, langsung membuka Level Select); `TabVisibilityWatcher` untuk auto-pause. |
 | 0.17 | 2026-10-09 | **Save system:** `SaveData` (Data), `IProgressReader` dan aturan Continue di `LevelProgression` (Core), `SaveService` diperinci (App), label Play/Continue di `MainMenuScreen`. |
+| 0.18 | 2026-10-12 | **Level Authoring migrasi ke Unity 2D Tilemap (7.1, 7.4):** menggantikan alur gambar 1280x720 terpisah per level. Prefab level memuat Grid dengan Tilemap Platform dan Boundary memakai TilemapCollider2D + CompositeCollider2D. |

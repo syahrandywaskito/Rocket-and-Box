@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.22)
+# Project Rocket — PRD / GDD / System Design (v0.23)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -331,21 +331,23 @@ Level dibuat sebagai Scene atau Prefab di Unity, dengan metadata (nama, nomor, u
 
 Tambahan v0.17: `LevelData` juga memuat daftar `TutorialData` untuk mekanik baru yang diperkenalkan level itu (9.7). Area/tema environment belum ada di data; ditambahkan setelah area didefinisikan.
 
-### 7.4 Alur Pembuatan Level (Level Authoring) [DECIDED]
+### 7.4 Alur Pembuatan Level (Level Authoring) [DECIDED; direvisi v0.23]
 
-Setiap level **digambar manual sebagai satu gambar** di Krita (1280 x 720), lalu dimasukkan ke Unity dengan collision manual.
+> **Revisi v0.23:** alur gambar manual satu kanvas penuh per level diganti memakai **Unity 2D Tilemap** di dalam prefab level. Alasan: authoring dan iterasi puzzle jauh lebih cepat langsung di Scene view, collision terbentuk otomatis tanpa trace manual, dan ukuran aset jauh lebih efisien untuk WebGL.
 
-1. **Gambar level** di Krita pada kanvas 1280 x 720 (konvensi lengkap di `ART_GUIDELINES.md`), ekspor PNG.
-2. **Import ke Unity** (PPU 40) dan taruh sebagai `SpriteRenderer` di prefab level pada posisi (0, 0), sehingga pas memenuhi Level Frame.
-3. **Buat collision hanya untuk boundary dan platform:** `PolygonCollider2D` (area solid) dan/atau `EdgeCollider2D` (garis), diedit manual di Scene view mengikuti gambar, dengan layer `Platform`/`Boundary`. Dekorasi tidak punya collision.
-4. **Taruh objek** (Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu) sebagai prefab. Setiap objek memakai **gambar yang sama untuk semua level**. Box, Home Pad, dan Switch Pad punya **sprite sendiri per warna** (bukan tint); warnanya dipilih lewat **ID warna** dari `BoxColorDefinition` **[DECIDED v0.17]**.
-5. Buat `LevelData` dan masukkan ke `LevelCatalog` (ARCHITECTURE 7.4).
+Setiap level dibangun menggunakan **Unity 2D Tilemap** (Grid 1x1 atau 0.5x0.5 unit) di dalam prefab level, dengan collision otomatis via **TilemapCollider2D** yang digabung menggunakan **CompositeCollider2D** (Geometry Type: Polygons / Outlines, Rigidbody2D: Static).
+
+1. **Buat prefab level:** duplikat dari `Level_Template.prefab` atau buat via wizard `Tools > Project Rocket > Create Level from Template...`.
+2. **Gambar platform & terrain:** gunakan Tile Palette pada GameObject `PlatformTilemap` (Layer `Platform`, dilengkapi `TilemapCollider2D` + `CompositeCollider2D`).
+3. **Gambar batas level (Boundary):** gunakan Tile Palette pada GameObject `BoundaryTilemap` di sekeliling Level Frame 32 x 18 unit (Layer `Boundary`, dilengkapi `TilemapCollider2D` + `CompositeCollider2D`).
+4. **Taruh objek interaktif:** letakkan prefab Start Pad, Landing Zone, Box, Home Pad, Switch Pad, dan Pintu sesuai rancangan puzzle. Box dan Pad menggunakan warna dari asset `BoxColorDefinition`. Tautkan `Door` ke `SwitchPad`.
+5. **Buat data level:** buat asset `LevelData` baru (atau dibuatkan otomatis oleh wizard) dan masukkan ke `LevelCatalog`.
 
 Catatan dan konsekuensi:
-- `Rigidbody2D` roket memakai **Collision Detection: Continuous**, terutama jika boundary memakai `EdgeCollider2D` tipis, agar roket tidak menembus.
-- Gambar level dan collision dibuat **terpisah**; jika gambar diubah, collision dicek ulang manual. `LevelValidator` tidak bisa memeriksa kesesuaian keduanya.
-- Memori: sekitar 3,5 MB per level di memori (1280 x 720 RGBA). Hanya satu level dimuat sekaligus, tetapi ukuran build WebGL bertambah seiring jumlah level.
-- **SpriteShape tidak dipakai.**
+- `CompositeCollider2D` wajib dipakai pada Tilemap collider untuk mencegah roket tersangkut di sambungan antar tile (*ghost vertices* / *snagging*).
+- `Rigidbody2D` pada roket tetap memakai **Collision Detection: Continuous**.
+- Semua tile dan objek level harus berada di dalam batas Level Frame 32 x 18 unit dan tidak menutupi Control Safe Zone (9.1).
+- Gambar level penuh Krita per level dan SpriteShape tidak dipakai.
 
 ### 7.5 Level Frame dan Kamera [DECIDED: ukuran dan perilaku fit (opsi B)]
 
@@ -599,7 +601,7 @@ Prioritas: (1) mengendalikan roket, (2) win condition, (3) puzzle Box → Switch
 - [ ] Win: roket berada di Area Pendaratan selama 0,2 detik (timer reset jika keluar); roket tidak dibekukan setelah menang; transisi langsung ke level berikutnya tanpa layar win
 - [ ] Level tertutup dengan Level Boundary
 - [ ] Puzzle dasar: Grab Point (otomatis) + Box tergantung berayun + pencocokan warna Box Pad + Switch Pad + Pintu
-- [ ] Level authoring: gambar level penuh + collider manual (boundary dan platform), objek prefab berbagi satu sprite
+- [ ] Level authoring: Unity 2D Tilemap + CompositeCollider2D (Platform & Boundary), objek prefab berbagi satu sprite
 - [ ] Tombol touch semi-transparan dengan Control Safe Zone (gizmo di editor)
 - [ ] Restart cepat yang me-reset seluruh level
 - [ ] Minimal 5-8 level dengan kurva kesulitan dasar (termasuk beberapa level puzzle box)
@@ -814,3 +816,4 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | 0.20 | 2026-10-09 | **Konfirmasi A-32 s/d A-38:** spawn pop memakai easing in-out. **Pengaturan kualitas grafis ditolak** (A-36, OQ-30 dibatalkan): tidak ada opsi grafis untuk pemain; `devicePixelRatio` ditentukan developer. Settings = slider Musik dan slider SFX (OQ-33). Semua asumsi A-01 s/d A-43 kini terkonfirmasi. |
 | 0.21 | 2026-10-09 | **Pause (9.8):** semua berhenti termasuk audio; hanya dari Spawning/Playing; resume langsung; Pause Menu tanpa Main Menu; auto-pause saat tab tersembunyi; `Esc` menutup lapisan UI teratas. OQ-34, A-44 s/d A-50. |
 | 0.22 | 2026-10-09 | **Save system (8.1):** progress, tutorial yang dilihat, volume; label Play/Continue di Main Menu. A-51 s/d A-55. |
+| 0.23 | 2026-10-12 | **Level Authoring diganti Tilemap (7.4):** menggantikan gambar penuh 1280x720 + collision manual. Menggunakan Unity 2D Tilemap (Grid) dengan TilemapCollider2D + CompositeCollider2D untuk Platform dan Boundary. |
