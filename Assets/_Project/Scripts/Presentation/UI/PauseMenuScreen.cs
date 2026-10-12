@@ -26,7 +26,7 @@ namespace ProjectRocket.Presentation.UI
 
         [Header("UI Panels")]
 
-        /// <summary>Wadah panel menu jeda (jika ada, diaktifkan/dinonaktifkan tanpa mematikan GameObject root).</summary>
+        /// <summary>Wadah panel menu jeda (opsional, jika ingin mengontrol visibilitas child container).</summary>
         [SerializeField] private GameObject menuContainer;
 
         [Header("UI Buttons")]
@@ -48,14 +48,6 @@ namespace ProjectRocket.Presentation.UI
             if (levelSelectButton != null) levelSelectButton.onClick.AddListener(HandleLevelSelectClicked);
         }
 
-        /// <summary>True setelah Start; membedakan aktivasi pertama scene dari aktivasi ulang oleh ScreenRouter saat Paused.</summary>
-        private bool started;
-
-        private void Start()
-        {
-            started = true;
-        }
-
         private void OnEnable()
         {
             if (gameStateChannel != null)
@@ -63,11 +55,8 @@ namespace ProjectRocket.Presentation.UI
                 gameStateChannel.OnEventRaised += HandleGameStateChanged;
             }
 
-            // ScreenRouter hanya mengaktifkan ulang objek ini saat Paused (event Paused terlewat karena objek nonaktif)
-            if (started)
-            {
-                SetMenuActive(true);
-            }
+            // Saat komponen/objek ini diaktifkan (misal oleh ScreenRouter), pastikan menuContainer juga aktif
+            SetMenuActive(true);
         }
 
         private void OnDisable()
@@ -80,11 +69,6 @@ namespace ProjectRocket.Presentation.UI
 
         private void Update()
         {
-            if (!IsMenuActive())
-            {
-                return;
-            }
-
             // Tombol Esc menutup Pause Menu dan melanjutkan permainan (PRD 9.8, A-46)
             UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
@@ -103,7 +87,14 @@ namespace ProjectRocket.Presentation.UI
 
         private void HandleGameStateChanged(GameState state)
         {
-            SetMenuActive(state == GameState.Paused);
+            if (state == GameState.Paused)
+            {
+                SetMenuActive(true);
+            }
+            else
+            {
+                SetMenuActive(false);
+            }
         }
 
         private void SetMenuActive(bool active)
@@ -112,15 +103,6 @@ namespace ProjectRocket.Presentation.UI
             {
                 menuContainer.SetActive(active);
             }
-            else
-            {
-                gameObject.SetActive(active);
-            }
-        }
-
-        private bool IsMenuActive()
-        {
-            return menuContainer != null ? menuContainer.activeSelf : gameObject.activeSelf;
         }
 
         private void HandleResumeClicked()
@@ -136,6 +118,10 @@ namespace ProjectRocket.Presentation.UI
             {
                 screenRouter.ShowHUD();
             }
+            else
+            {
+                gameObject.SetActive(false);
+            }
         }
 
         private void HandleRestartClicked()
@@ -150,6 +136,10 @@ namespace ProjectRocket.Presentation.UI
             if (screenRouter != null)
             {
                 screenRouter.ShowHUD();
+            }
+            else
+            {
+                gameObject.SetActive(false);
             }
         }
 
@@ -173,6 +163,10 @@ namespace ProjectRocket.Presentation.UI
             if (screenRouter != null)
             {
                 screenRouter.ShowLevelSelect();
+            }
+            else
+            {
+                gameObject.SetActive(false);
             }
         }
     }

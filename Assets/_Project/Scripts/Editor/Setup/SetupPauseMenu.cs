@@ -110,8 +110,8 @@ namespace ProjectRocket.Editor.Setup
             Button settingsBtn = CreateMenuButton(panelGo.transform, "SettingsButton", "Settings", font);
             Button levelSelectBtn = CreateMenuButton(panelGo.transform, "LevelSelectButton", "Level Select", font);
 
-            // Container default inactive saat ronde aktif
-            overlayGo.SetActive(false);
+            // Prefab root default inactive di scene permainan sampai Pause dipicu oleh ScreenRouter
+            rootGo.SetActive(false);
 
             // 4. Sambungkan komponen PauseMenuScreen
             PauseMenuScreen screen = rootGo.GetComponent<PauseMenuScreen>();
@@ -211,6 +211,7 @@ namespace ProjectRocket.Editor.Setup
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
             existingInScene = instance.GetComponent<PauseMenuScreen>();
+            instance.SetActive(false);
             Debug.Log("[SetupPauseMenu] PauseMenuScreen di-instantiate ke UICanvas di Game.unity.");
 
             // Pasang ScreenRouter di UICanvas jika belum ada

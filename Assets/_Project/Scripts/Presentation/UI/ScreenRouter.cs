@@ -32,6 +32,14 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Layar yang sebelumnya aktif sebelum membuka layar sementara (seperti Settings).</summary>
         private MonoBehaviour previousScreen;
 
+        private void Awake()
+        {
+            if (pauseMenuScreen != null)
+            {
+                pauseMenuScreen.gameObject.SetActive(false);
+            }
+        }
+
         private void OnEnable()
         {
             if (gameStateChannel != null)

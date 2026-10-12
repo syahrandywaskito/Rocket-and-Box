@@ -357,6 +357,123 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &602856974
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1706495892}
+    m_Modifications:
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2164158644450434321, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: screenRouter
+      value: 
+      objectReference: {fileID: 1706495893}
+    - target: {fileID: 6312667261010574744, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_Name
+      value: PauseMenuScreen
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+--- !u!114 &602856975 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2164158644450434321, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+  m_PrefabInstance: {fileID: 602856974}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2051f84b846231b4897ca84ea12490a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.UI.PauseMenuScreen
+--- !u!224 &602856976 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+  m_PrefabInstance: {fileID: 602856974}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &605534151
 GameObject:
   m_ObjectHideFlags: 0
@@ -510,6 +627,7 @@ GameObject:
   - component: {fileID: 1706495891}
   - component: {fileID: 1706495890}
   - component: {fileID: 1706495889}
+  - component: {fileID: 1706495893}
   m_Layer: 5
   m_Name: UICanvas
   m_TagString: Untagged
@@ -596,6 +714,7 @@ RectTransform:
   - {fileID: 2100000001}
   - {fileID: 2300000001}
   - {fileID: 2200000001}
+  - {fileID: 602856976}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -603,6 +722,27 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1706495893
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1706495888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 041be514d65370c42a0f6bdb571c83bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.UI.ScreenRouter
+  gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
+  onMainMenuRequestedChannel: {fileID: 0}
+  onLevelSelectRequestedChannel: {fileID: 11400000, guid: cd94fd5e14d141e884a6da54227e9969, type: 2}
+  startScreen: {fileID: 0}
+  mainMenuScreen: {fileID: 0}
+  levelSelectScreen: {fileID: 0}
+  settingsScreen: {fileID: 0}
+  hudScreen: {fileID: 2100000004}
+  pauseMenuScreen: {fileID: 602856975}
 --- !u!1 &1852610478
 GameObject:
   m_ObjectHideFlags: 0
@@ -657,13 +797,13 @@ MonoBehaviour:
   onTutorialRequestedChannel: {fileID: 11400000, guid: 0a7cdaca19ec45c43af73d680d3953dc, type: 2}
   onTutorialClosedChannel: {fileID: 11400000, guid: 7ee2c1708b1de664da385cdb84816fff, type: 2}
   onRocketSpawnFinishedChannel: {fileID: 11400000, guid: c84f5d19ba464e32938ca1c57134dd42, type: 2}
+  onPauseRequestedChannel: {fileID: 11400000, guid: 4c62f5f6bcf1ed941bec5d2016d87992, type: 2}
+  onResumeRequestedChannel: {fileID: 11400000, guid: 14d67b5299f05bc46b9eea4174d7b8b3, type: 2}
   gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
   onRocketDestroyedChannel: {fileID: 11400000, guid: 747464e22b4c4956989d4cc88b3fbef7, type: 2}
   onLevelCompletedChannel: {fileID: 11400000, guid: b7c7a44a4a2e4f4ca9f72c511e773b43, type: 2}
   onLevelTransitionStartedChannel: {fileID: 11400000, guid: 4337d781904646488ddd6c74334c738c, type: 2}
   onRestartRequestedChannel: {fileID: 11400000, guid: 005b06611c4b46268e5aa2b696b50b71, type: 2}
-  onPauseRequestedChannel: {fileID: 11400000, guid: 4c62f5f6bcf1ed941bec5d2016d87992, type: 2}
-  onResumeRequestedChannel: {fileID: 11400000, guid: 14d67b5299f05bc46b9eea4174d7b8b3, type: 2}
   rocketConfig: {fileID: 11400000, guid: 832e29c9b700c4aed949b7934728f55f, type: 2}
   restartDelaySeconds: 0.8
   winDelaySeconds: 0.8
