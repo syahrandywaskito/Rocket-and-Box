@@ -59,7 +59,7 @@ namespace ProjectRocket.Editor.Tools
             EditorUtility.SetDirty(session);
             AssetDatabase.SaveAssets();
 
-            Debug.Log($"[PlayFromLevelTool] Memulai permainan langsung dari Level {levelData.LevelNumber}: {levelData.LevelName}...");
+            Debug.Log($"[PlayFromLevelTool] Memulai permainan langsung dari Level {levelData.LevelNumber}: {levelData.LevelDisplayName}...");
 
             // Buka scene Gameplay dan aktifkan Play mode
             EditorSceneManager.OpenScene(GameplayScenePath);

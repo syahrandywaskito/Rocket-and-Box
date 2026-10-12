@@ -103,9 +103,11 @@ namespace ProjectRocket.Editor.Tools
 
             // 2. Buat asset LevelData
             LevelData dataAsset = CreateInstance<LevelData>();
-            dataAsset.LevelNumber = levelNumber;
-            dataAsset.LevelName = levelName;
-            dataAsset.LevelPrefab = newPrefab;
+            SerializedObject so = new SerializedObject(dataAsset);
+            so.FindProperty("levelNumber").intValue = levelNumber;
+            so.FindProperty("levelDisplayName").stringValue = levelName;
+            so.FindProperty("levelPrefab").objectReferenceValue = newPrefab;
+            so.ApplyModifiedProperties();
 
             AssetDatabase.CreateAsset(dataAsset, dataPath);
             EditorUtility.SetDirty(dataAsset);

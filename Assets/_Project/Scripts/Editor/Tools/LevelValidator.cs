@@ -222,21 +222,21 @@ namespace ProjectRocket.Editor.Tools
                 bool hasMatchingHome = false;
                 foreach (var hp in homePads)
                 {
-                    if (hp.ColorDefinition == color) { hasMatchingHome = true; break; }
+                    if (hp.AcceptedColor == color) { hasMatchingHome = true; break; }
                 }
                 if (!hasMatchingHome)
                 {
-                    list.Add(new ValidationEntry(MessageType.Warning, $"Box '{box.name}' (Warna: {color.ColorId}) tidak memiliki HomePad dengan warna sama.", box));
+                    list.Add(new ValidationEntry(MessageType.Warning, $"Box '{box.name}' (Warna: {color.ColorName}) tidak memiliki HomePad dengan warna sama.", box));
                 }
 
                 bool hasMatchingSwitch = false;
                 foreach (var sp in switchPads)
                 {
-                    if (sp.ColorDefinition == color) { hasMatchingSwitch = true; break; }
+                    if (sp.AcceptedColor == color) { hasMatchingSwitch = true; break; }
                 }
                 if (!hasMatchingSwitch)
                 {
-                    list.Add(new ValidationEntry(MessageType.Warning, $"Box '{box.name}' (Warna: {color.ColorId}) tidak memiliki SwitchPad dengan warna sama.", box));
+                    list.Add(new ValidationEntry(MessageType.Warning, $"Box '{box.name}' (Warna: {color.ColorName}) tidak memiliki SwitchPad dengan warna sama.", box));
                 }
             }
 
@@ -285,7 +285,7 @@ namespace ProjectRocket.Editor.Tools
                 LevelData data = catalog.GetLevelData(i);
                 if (data == null) continue;
 
-                results.Add(new ValidationEntry(MessageType.Info, $"=== Validasi Level {data.LevelNumber}: {data.LevelName} ===", data));
+                results.Add(new ValidationEntry(MessageType.Info, $"=== Validasi Level {data.LevelNumber}: {data.LevelDisplayName} ===", data));
                 if (data.LevelPrefab == null)
                 {
                     results.Add(new ValidationEntry(MessageType.Error, $"Level {data.LevelNumber} tidak memiliki LevelPrefab.", data));
