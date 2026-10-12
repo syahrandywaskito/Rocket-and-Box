@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.21)
+# Project Rocket — PRD / GDD / System Design (v0.22)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -378,6 +378,14 @@ Aturan:
 - Progress disimpan lokal sederhana (level tertinggi yang terbuka). Di WebGL, simpan lewat mekanisme yang didukung browser (misalnya PlayerPrefs, yang di WebGL disimpan di penyimpanan browser); jangan bergantung pada akses file sistem.
 - Post-MVP: bintang/skor berdasarkan jumlah percobaan (bukan waktu).
 
+### 8.1 Save System [DECIDED: konsep; detail: A-51 s/d A-54]
+
+- **Yang disimpan:** progress level (level tertinggi yang selesai), tutorial yang sudah dilihat, dan volume Musik/SFX. Tidak ada data lain.
+- **Kapan disimpan:** segera saat level selesai (sebelum transisi ke level berikutnya), saat tutorial ditutup, dan saat slider volume dilepas.
+- **Tombol utama di Main Menu:** berlabel **Play** jika belum ada level yang selesai, dan berubah menjadi **Continue** setelah minimal satu level selesai dan tersimpan. **Continue** memuat level berikutnya yang terbuka; jika semua level sudah selesai, membuka Level Select.
+- **Data rusak atau tidak dikenal:** game memakai data awal (progress nol) tanpa error.
+- Reset progress ada di Post-MVP (Settings, 9.2).
+
 ---
 
 ## 9. UI / UX dan Kontrol Lintas Platform
@@ -421,7 +429,7 @@ Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → L
 | Layar | Isi | MVP? |
 |---|---|---|
 | **Start** | Layar klik/tap pertama. Membuka audio browser (audio baru bisa bunyi setelah interaksi) | Ya |
-| **Main Menu** | Judul game, **Play/Continue** (lanjut ke level terbuka terakhir), Level Select, Settings | Ya |
+| **Main Menu** | Judul game, tombol utama **Play** (belum ada level selesai) atau **Continue** (sudah ada, lanjut ke level terbuka berikutnya; lihat 8.1), Level Select, Settings | Ya |
 | **Level Select** | Grid level (lihat 9.4) | Ya |
 | **Settings** | **Slider Musik** dan **slider SFX** (volume), tampilan sederhana tanpa pengaturan visual. Post-MVP: rebinding tombol PC, reset progress, toggle fullscreen | Ya (minimal) |
 | **Peringatan rotasi** | Overlay "putar perangkat ke landscape" saat orientasi portrait di perangkat touch | Ya (web mobile) |
@@ -743,6 +751,11 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | A-48 | Isi Pause Menu | Resume, Restart, Settings, Level Select (tanpa Main Menu); kembali dari game membuka Level Select langsung | [x] |
 | A-49 | Auto-pause | Hanya saat tab/aplikasi tersembunyi (`visibilitychange` lewat jslib); tidak ada resume otomatis; blur jendela desktop tidak memicu pause | [ ] |
 | A-50 | Input tertahan | Polling, tanpa buffer; Thrust yang masih ditekan langsung berlaku setelah resume | [x] |
+| A-51 | Format save | Satu entri `PlayerPrefs` berisi JSON (`SaveData`): `saveVersion`, `highestCompletedLevelNumber`, `seenTutorialIds`, `musicVolume`, `sfxVolume`. `PlayerPrefs.Save()` dipanggil setiap penulisan (penting di WebGL) | [ ] |
+| A-52 | Waktu menyimpan | Segera saat `OnLevelCompleted`, saat `OnTutorialClosed`, dan saat volume diubah (slider dilepas) | [ ] |
+| A-53 | Label Play/Continue | Play jika `highestCompletedLevelNumber` = 0, selain itu Continue; Continue memuat level `highestCompletedLevelNumber + 1`; semua level selesai → membuka Level Select | [ ] |
+| A-54 | Data rusak | Fallback ke data awal tanpa crash; `saveVersion` disiapkan untuk migrasi | [ ] |
+| A-55 | Akses progress dari UI | Presentation membaca progress lewat antarmuka read-only `IProgressReader` (Core) yang diimplementasi `SaveService` (App); `GameBootstrap` menyambungkannya | [ ] |
 
 **Asumsi di `ART_GUIDELINES.md`** (dicatat agar lengkap): palet awal, preset brush Krita, ukuran awal elemen kelipatan 20 px, pivot sprite, daftar animasi MVP, ukuran frame animasi tutorial, dan `.kra` di `ArtSource/`.
 
@@ -800,3 +813,4 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | 0.19 | 2026-10-09 | **Konfirmasi A-39 s/d A-43:** posisi ujung tali di roket dapat dituning, panjang tali mengikuti jarak roket-Box, ringan (awal 8 titik, 3 iterasi), warna diatur developer. A-32 s/d A-38 masih menunggu konfirmasi. |
 | 0.20 | 2026-10-09 | **Konfirmasi A-32 s/d A-38:** spawn pop memakai easing in-out. **Pengaturan kualitas grafis ditolak** (A-36, OQ-30 dibatalkan): tidak ada opsi grafis untuk pemain; `devicePixelRatio` ditentukan developer. Settings = slider Musik dan slider SFX (OQ-33). Semua asumsi A-01 s/d A-43 kini terkonfirmasi. |
 | 0.21 | 2026-10-09 | **Pause (9.8):** semua berhenti termasuk audio; hanya dari Spawning/Playing; resume langsung; Pause Menu tanpa Main Menu; auto-pause saat tab tersembunyi; `Esc` menutup lapisan UI teratas. OQ-34, A-44 s/d A-50. |
+| 0.22 | 2026-10-09 | **Save system (8.1):** progress, tutorial yang dilihat, volume; label Play/Continue di Main Menu. A-51 s/d A-55. |

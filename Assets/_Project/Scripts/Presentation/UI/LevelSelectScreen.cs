@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectRocket.Core;
 using ProjectRocket.Data;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,6 +36,7 @@ namespace ProjectRocket.Presentation.UI
 
         private readonly List<LevelTileView> activeTiles = new List<LevelTileView>(TilesPerPage);
         private int currentPageIndex;
+        private IProgressReader progressReader;
 
         private void Awake()
         {
@@ -94,6 +96,16 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
+        /// Mengaitkan penyedia pembaca progress (IProgressReader) untuk menampilkan status terkunci/terbuka/selesai pada grid (A-55).
+        /// </summary>
+        /// <param name="reader">Instance pembaca progress.</param>
+        public void BindProgressReader(IProgressReader reader)
+        {
+            progressReader = reader;
+            RefreshGrid();
+        }
+
+        /// <summary>
         /// Mengisi ubin-ubin grid sesuai halaman yang sedang aktif.
         /// </summary>
         public void RefreshGrid()
@@ -121,6 +133,9 @@ namespace ProjectRocket.Presentation.UI
                 activeTiles.Add(newTile);
             }
 
+            IProgressReader reader = progressReader ?? ProgressReaderScope.Current;
+            int highestCompleted = reader != null ? reader.HighestCompletedLevelNumber : 0;
+
             for (int i = 0; i < TilesPerPage; i++)
             {
                 int levelIndex = startIndex + i;
@@ -131,8 +146,7 @@ namespace ProjectRocket.Presentation.UI
                     tile.gameObject.SetActive(true);
                     LevelData data = levelCatalog.GetLevelData(levelIndex);
 
-                    // MVP: Level 0 selalu terbuka, sisanya unlocked jika terdaftar (atau sesuai progression)
-                    LevelTileStatus status = levelIndex == 0 ? LevelTileStatus.Unlocked : LevelTileStatus.Unlocked;
+                    LevelTileStatus status = LevelProgression.GetLevelStatus(levelIndex, highestCompleted);
                     tile.Bind(data, levelIndex, status, HandleTileSelected);
                 }
                 else

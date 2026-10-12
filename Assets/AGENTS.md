@@ -134,6 +134,7 @@ Centang item saat selesai. Satu milestone per sesi.
   - [x] k. Settings: slider Musik dan slider SFX (volume), tersimpan lewat `SaveService` dan diterapkan `AudioPlayer`. **Tanpa pengaturan grafis.**
   - [x] l. Tali Box: `RopeAnchors`, `RopeAnchorsEventChannel`, `RopeConfig`, event `OnBoxGrabbed`/`OnBoxReleased` dari `BoxAttachment`, `RopeVisual` (Verlet + `LineRenderer`, tanpa alokasi per frame), animasi tarik saat lepas
   - [x] m. Pause: sesuaikan `GameStateManager` (Paused dari Spawning/Playing, `timeScale`, `AudioListener.pause`), hapus `OnMainMenuRequested` dan tombol Main Menu, `Esc` menutup lapisan teratas, `TabVisibilityWatcher` + sinyal `visibilitychange` di `PlatformSignals.jslib`
+  - [x] n. Save system: `SaveData`, `IProgressReader`, `SaveService` (JSON di `PlayerPrefs`, simpan saat level selesai/tutorial ditutup/volume diubah), label Play/Continue di `MainMenuScreen`; EditMode tests untuk aturan Continue di `LevelProgression`
 - [ ] **M9 Tool editor:** `LevelValidator`, `PlayFromLevelTool`, `ControlSafeZoneGizmo`, `LevelFrameGizmo`, `LevelTemplateCreator`
 - [ ] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio)
 

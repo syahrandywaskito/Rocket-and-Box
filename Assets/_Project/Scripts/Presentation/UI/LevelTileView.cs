@@ -1,4 +1,5 @@
 using System;
+using ProjectRocket.Core;
 using ProjectRocket.Data;
 using TMPro;
 using UnityEngine;
@@ -6,16 +7,6 @@ using UnityEngine.UI;
 
 namespace ProjectRocket.Presentation.UI
 {
-    /// <summary>
-    /// Status penyelesaian satu level untuk tampilan ubin level select.
-    /// </summary>
-    public enum LevelTileStatus
-    {
-        Locked,
-        Unlocked,
-        Completed
-    }
-
     /// <summary>
     /// Satu ubin dalam grid Level Select (menampilkan nomor, ikon gembok/centang, dan menangani klik).
     /// </summary>
@@ -59,6 +50,7 @@ namespace ProjectRocket.Presentation.UI
             if (levelNumberText != null)
             {
                 levelNumberText.text = (levelIndex + 1).ToString();
+                levelNumberText.gameObject.SetActive(status != LevelTileStatus.Locked);
             }
 
             if (lockIcon != null)

@@ -1,6 +1,21 @@
 namespace ProjectRocket.Core
 {
     /// <summary>
+    /// Status penyelesaian satu level untuk perhitungan logika progresi dan tampilan grid Level Select (PRD 8.1, ARCHITECTURE 7.3).
+    /// </summary>
+    public enum LevelTileStatus
+    {
+        /// <summary>Level terkunci dan belum dapat dimainkan.</summary>
+        Locked,
+
+        /// <summary>Level terbuka dan siap dimainkan.</summary>
+        Unlocked,
+
+        /// <summary>Level telah berhasil diselesaikan oleh pemain.</summary>
+        Completed
+    }
+
+    /// <summary>
     /// Menghitung urutan indeks progresi level dan memvalidasi batas katalog level.
     /// </summary>
     public static class LevelProgression
@@ -58,6 +73,83 @@ namespace ProjectRocket.Core
 
             int maxIndex = totalLevels - 1;
             return targetIndex > maxIndex ? maxIndex : targetIndex;
+        }
+
+        /// <summary>
+        /// Menentukan apakah tombol utama Main Menu harus berlabel Continue (PRD 8.1, A-53).
+        /// Bernilai true jika sudah ada minimal 1 level yang selesai.
+        /// </summary>
+        /// <param name="highestCompletedLevelNumber">Nomor level tertinggi yang selesai (1-indexed; 0 jika belum ada).</param>
+        /// <returns>True jika tombol berlabel Continue, false jika Play.</returns>
+        public static bool ShouldShowContinue(int highestCompletedLevelNumber)
+        {
+            return highestCompletedLevelNumber > 0;
+        }
+
+        /// <summary>
+        /// Memeriksa apakah seluruh level yang tersedia dalam katalog telah berhasil diselesaikan.
+        /// </summary>
+        /// <param name="highestCompletedLevelNumber">Nomor level tertinggi yang selesai (1-indexed).</param>
+        /// <param name="totalLevels">Jumlah total level yang tersedia.</param>
+        /// <returns>True jika seluruh level sudah tamat.</returns>
+        public static bool IsAllLevelsCompleted(int highestCompletedLevelNumber, int totalLevels)
+        {
+            if (totalLevels <= 0)
+            {
+                return false;
+            }
+
+            return highestCompletedLevelNumber >= totalLevels;
+        }
+
+        /// <summary>
+        /// Mengambil indeks level tujuan saat tombol Continue ditekan (PRD 8.1, A-53).
+        /// Memuat level berikutnya yang terbuka (highestCompletedLevelNumber + 1), atau level terakhir jika semua selesai.
+        /// </summary>
+        /// <param name="highestCompletedLevelNumber">Nomor level tertinggi yang selesai (1-indexed; 0 jika belum ada).</param>
+        /// <param name="totalLevels">Jumlah total level yang tersedia.</param>
+        /// <returns>Indeks level target (0-indexed).</returns>
+        public static int GetContinueTargetLevelIndex(int highestCompletedLevelNumber, int totalLevels)
+        {
+            if (totalLevels <= 0)
+            {
+                return 0;
+            }
+
+            if (highestCompletedLevelNumber <= 0)
+            {
+                return 0;
+            }
+
+            // Jika level 1 selesai (highest = 1), level berikutnya adalah level 2 (indeks 1 = highest)
+            int targetIndex = highestCompletedLevelNumber;
+            return ClampLevelIndex(targetIndex, totalLevels);
+        }
+
+        /// <summary>
+        /// Menentukan status penyelesaian suatu level (Locked, Unlocked, Completed) berdasarkan progress pemain (ARCHITECTURE 7.3).
+        /// </summary>
+        /// <param name="levelIndex">Indeks level (0-indexed).</param>
+        /// <param name="highestCompletedLevelNumber">Nomor level tertinggi yang selesai (1-indexed; 0 jika belum ada).</param>
+        /// <returns>Status ubin level.</returns>
+        public static LevelTileStatus GetLevelStatus(int levelIndex, int highestCompletedLevelNumber)
+        {
+            if (levelIndex < 0)
+            {
+                return LevelTileStatus.Locked;
+            }
+
+            if (levelIndex < highestCompletedLevelNumber)
+            {
+                return LevelTileStatus.Completed;
+            }
+
+            if (levelIndex == highestCompletedLevelNumber)
+            {
+                return LevelTileStatus.Unlocked;
+            }
+
+            return LevelTileStatus.Locked;
         }
     }
 }

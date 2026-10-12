@@ -5,22 +5,28 @@ using UnityEngine;
 namespace ProjectRocket.Tests.EditMode
 {
     /// <summary>
-    /// Kumpulan pengujian unit untuk SaveService (volume Musik/SFX dan tutorial progress).
+    /// Kumpulan pengujian unit untuk SaveService (SaveData, volume Musik/SFX, level progress, dan tutorial).
     /// </summary>
     public class SaveServiceTests
     {
+        private const string SaveKey = "ProjectRocket_SaveData";
+        private const string MusicKey = "Settings_MusicVolume";
+        private const string SfxKey = "Settings_SfxVolume";
+        private const string TutorialKey = "TutorialSeen_TestMechanic";
+
         private GameObject serviceHost;
         private SaveService saveService;
 
         [SetUp]
         public void SetUp()
         {
+            PlayerPrefs.DeleteKey(SaveKey);
+            PlayerPrefs.DeleteKey(MusicKey);
+            PlayerPrefs.DeleteKey(SfxKey);
+            PlayerPrefs.DeleteKey(TutorialKey);
+
             serviceHost = new GameObject("SaveServiceHost");
             saveService = serviceHost.AddComponent<SaveService>();
-
-            PlayerPrefs.DeleteKey("Settings_MusicVolume");
-            PlayerPrefs.DeleteKey("Settings_SfxVolume");
-            PlayerPrefs.DeleteKey("TutorialSeen_TestMechanic");
         }
 
         [TearDown]
@@ -31,21 +37,24 @@ namespace ProjectRocket.Tests.EditMode
                 Object.DestroyImmediate(serviceHost);
             }
 
-            PlayerPrefs.DeleteKey("Settings_MusicVolume");
-            PlayerPrefs.DeleteKey("Settings_SfxVolume");
-            PlayerPrefs.DeleteKey("TutorialSeen_TestMechanic");
+            PlayerPrefs.DeleteKey(SaveKey);
+            PlayerPrefs.DeleteKey(MusicKey);
+            PlayerPrefs.DeleteKey(SfxKey);
+            PlayerPrefs.DeleteKey(TutorialKey);
         }
 
         [Test]
         public void GetMusicVolume_Default_ReturnsOne()
         {
             Assert.AreEqual(1.0f, saveService.GetMusicVolume(), 0.001f);
+            Assert.AreEqual(1.0f, saveService.MusicVolume, 0.001f);
         }
 
         [Test]
         public void GetSfxVolume_Default_ReturnsOne()
         {
             Assert.AreEqual(1.0f, saveService.GetSfxVolume(), 0.001f);
+            Assert.AreEqual(1.0f, saveService.SfxVolume, 0.001f);
         }
 
         [Test]
@@ -53,6 +62,7 @@ namespace ProjectRocket.Tests.EditMode
         {
             saveService.SetMusicVolume(0.65f);
             Assert.AreEqual(0.65f, saveService.GetMusicVolume(), 0.001f);
+            Assert.AreEqual(0.65f, saveService.MusicVolume, 0.001f);
         }
 
         [Test]
@@ -60,6 +70,7 @@ namespace ProjectRocket.Tests.EditMode
         {
             saveService.SetSfxVolume(0.4f);
             Assert.AreEqual(0.4f, saveService.GetSfxVolume(), 0.001f);
+            Assert.AreEqual(0.4f, saveService.SfxVolume, 0.001f);
         }
 
         [Test]
@@ -73,16 +84,43 @@ namespace ProjectRocket.Tests.EditMode
         }
 
         [Test]
+        public void HighestCompletedLevelNumber_DefaultIsZero_UpdatesCorrectly()
+        {
+            Assert.AreEqual(0, saveService.HighestCompletedLevelNumber);
+
+            saveService.SetHighestCompletedLevel(2);
+            Assert.AreEqual(2, saveService.HighestCompletedLevelNumber);
+
+            // Nilai lebih kecil tidak menurunkan progress
+            saveService.SetHighestCompletedLevel(1);
+            Assert.AreEqual(2, saveService.HighestCompletedLevelNumber);
+        }
+
+        [Test]
         public void TutorialSeen_FlowWorksCorrectly()
         {
             Assert.IsFalse(saveService.IsTutorialSeen("TestMechanic"));
+            Assert.IsFalse(saveService.HasSeenTutorial("TestMechanic"));
 
             saveService.MarkTutorialSeen("TestMechanic");
             Assert.IsTrue(saveService.IsTutorialSeen("TestMechanic"));
+            Assert.IsTrue(saveService.HasSeenTutorial("TestMechanic"));
 
             saveService.ResetTutorialProgress();
-            // PlayerPrefs value remains unless key deleted, but memory cache clears
-            Assert.IsTrue(saveService.IsTutorialSeen("TestMechanic"));
+            Assert.IsFalse(saveService.HasSeenTutorial("TestMechanic"));
+        }
+
+        [Test]
+        public void Load_CorruptedJson_FallbacksToDefaultsGracefully()
+        {
+            PlayerPrefs.SetString(SaveKey, "{ corrupted json invalid %$#@! }");
+            PlayerPrefs.Save();
+
+            saveService.Load();
+
+            Assert.AreEqual(0, saveService.HighestCompletedLevelNumber);
+            Assert.AreEqual(1.0f, saveService.MusicVolume, 0.001f);
+            Assert.AreEqual(1.0f, saveService.SfxVolume, 0.001f);
         }
     }
 }

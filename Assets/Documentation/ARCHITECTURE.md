@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.16)
+# Project Rocket — Architecture & Code Guidelines (v0.17)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -348,6 +348,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `BoxColorDefinition` | Mewakili satu warna Box/Pad **hanya berupa ID warna** (mis. Blue, Red, Yellow). **Asset, bukan enum**. Tidak menyimpan sprite atau kode warna |
 | `TutorialData` | Satu tutorial: ID mekanik, teks per `ControlScheme`, referensi animasi (urutan sprite + fps, atau animasi transformasi). Tanpa logika |
 | `RopeAnchors` | Struct payload event: Transform Grab Point roket dan Transform titik kait Box. Hanya dibaca posisinya |
+| `SaveData` | Kelas serializable data simpanan: `saveVersion`, `highestCompletedLevelNumber`, `seenTutorialIds`, `musicVolume`, `sfxVolume`. Tanpa logika |
 | `RopeConfig` | Parameter tali: jumlah titik (awal 8), iterasi (awal 3), faktor kendur (awal 1,05), gravitasi tali, redaman, lebar, **warna** (diatur developer), **offset lokal ujung tali di roket** (terhadap Grab Point), durasi tarik saat lepas (awal 0,15 dtk). Read-only saat runtime |
 | `VoidEventChannel` dkk | Meneruskan sinyal dari pengirim ke pendengar |
 
@@ -357,7 +358,8 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 |---|---|
 | `GameStateMachine` | Mengelola state saat ini dan transisi yang valid |
 | `OutcomeResolver` | Memutuskan hasil win/lose dari laporan dalam satu frame |
-| `LevelProgression` | Menghitung level berikutnya dan membatasi indeks |
+| `LevelProgression` | Menghitung level berikutnya, membatasi indeks, status level (terkunci/terbuka/selesai), dan level tujuan tombol Continue dari `highestCompletedLevelNumber` |
+| `IProgressReader` | Antarmuka read-only progress (`HighestCompletedLevelNumber`, `HasSeenTutorial`, volume). Diimplementasi `SaveService`, dibaca Presentation tanpa bergantung pada App |
 | `LandingHoldTimer` | Menghitung durasi roket berada di Area Pendaratan (reset jika keluar, dengan toleransi singkat) dan menyatakan hold selesai |
 | `ControlSchemeResolver` | Menentukan `ControlScheme` dari sinyal platform dan input terakhir (aturan di PRD 9.6). C# murni, bisa dites |
 
@@ -399,7 +401,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `TouchButtonsUI` | Menampilkan tiga tombol touch (Thrust di kiri-bawah; Belok Kiri dan Belok Kanan di kanan-bawah) dan mengirim input ke `InputReader`. **Tampil hanya saat `ControlScheme` = Touch** |
 | `ScreenRouter` | Menampilkan/menyembunyikan layar berdasarkan permintaan navigasi (satu tugas: navigasi panel) |
 | `StartScreen` | Layar klik/tap pertama (membuka audio browser) |
-| `MainMenuScreen` | Judul, Play/Continue, Level Select, Settings |
+| `MainMenuScreen` | Judul, tombol utama **Play** atau **Continue** (label dari `IProgressReader`: Play jika belum ada level selesai, Continue jika ada), Level Select, Settings |
 | `LevelSelectScreen`, `LevelTileView`, `LevelSelectPager` | Grid level 5 x 3, satu ubin per `LevelTileView` (status terkunci/terbuka/selesai), pindah halaman |
 | `SettingsScreen` | Dua slider sederhana: volume Musik dan volume SFX (tanpa pengaturan grafis). Mengirim perubahan lewat event/`SaveService`. Bagian rebinding (Post-MVP) hanya tampil saat `ControlScheme` = Keyboard |
 | `HudScreen` | Nomor level, tombol Pause dan Restart |
@@ -419,7 +421,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `InputReader` | Menggabungkan sumber input dan me-raise `OnControlInputChanged` |
 | `KeyboardInputSource` / `TouchInputSource` | Membaca input dari satu jenis perangkat (implementasi `IRocketInputSource`). Keyboard memakai binding default: Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan; semua binding aktif bersamaan |
 | `ControlRebindingService` | **[Post-MVP]** Menjalankan rebinding tombol dan menyimpan override lewat `SaveService` |
-| `SaveService` | Menyimpan dan membaca progress level, tutorial yang sudah dilihat, dan volume Musik/SFX |
+| `SaveService` | Menyimpan dan membaca `SaveData` sebagai satu JSON di `PlayerPrefs`; mengimplementasi `IProgressReader`. Menyimpan segera saat `OnLevelCompleted`, `OnTutorialClosed`, dan `OnSettingsChanged`; memanggil `PlayerPrefs.Save()` tiap penulisan (WebGL); fallback ke data awal jika data rusak. **[ASSUMPTION A-51 s/d A-55]** |
 | `GameSession` | Menyimpan level terpilih dan data sesi aktif (`ScriptableObject` di Data/Session) |
 | `SceneLoader` | Memuat scene (`MainMenu`, `Game`) atas event `OnLevelSelected` dan `OnLevelSelectRequested` |
 | `ControlSchemeDetector` | Mengumpulkan sinyal platform dan input, memanggil `ControlSchemeResolver`, dan me-raise `OnControlSchemeChanged`. Punya field `forcedControlScheme` untuk uji di Editor |
@@ -781,3 +783,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.14 | 2026-10-09 | `RopeConfig` ditambah warna, offset ujung tali di roket, dan nilai awal ringan; panjang tali mengikuti jarak roket-Box. A-39 s/d A-43 dikonfirmasi. |
 | 0.15 | 2026-10-09 | Pengaturan kualitas grafis dibatalkan (`RenderScaleApplier` dihapus). `SettingsScreen` = slider Musik dan SFX. Spawn pop memakai easing in-out. A-32 s/d A-38 dikonfirmasi. |
 | 0.16 | 2026-10-09 | **Pause:** state `Paused` dari `Spawning`/`Playing` dengan `timeScale = 0` + `AudioListener.pause`; `OnMainMenuRequested` dihapus (Pause Menu → `OnLevelSelectRequested`, langsung membuka Level Select); `TabVisibilityWatcher` untuk auto-pause. |
+| 0.17 | 2026-10-09 | **Save system:** `SaveData` (Data), `IProgressReader` dan aturan Continue di `LevelProgression` (Core), `SaveService` diperinci (App), label Play/Continue di `MainMenuScreen`. |
