@@ -1,15 +1,15 @@
 fileFormatVersion: 2
-guid: 5d930ee569b75b043897100ab5c51650
+guid: 792ada859e424ad43a65a127198d8474
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -666232944909175049
-    second: rocket2_0
+      213: -5458160573069607237
+    second: Vector 13_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
-    mipMapMode: 0
-    enableMipMap: 0
+    mipMapMode: 1
+    enableMipMap: 1
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -37,7 +37,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 0
+    filterMode: 1
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -46,14 +46,14 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 16
+  spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
-  spriteGenerateFallbackPhysicsShape: 0
+  spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
   spriteTessellationMethod: 0
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: rocket2_0
+      name: Vector 13_0
       rect:
         serializedVersion: 2
-        x: 10
-        y: 7
-        width: 44
-        height: 57
+        x: 0
+        y: 0
+        width: 91
+        height: 161
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 7f6b60d9aa011c6f0800000000000000
-      internalID: -666232944909175049
+      spriteID: bbeb42b90e7b044b0800000000000000
+      internalID: -5458160573069607237
       vertices: []
       indices: 
       edges: []
@@ -153,7 +153,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -163,7 +163,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      rocket2_0: -666232944909175049
+      Vector 13_0: -5458160573069607237
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

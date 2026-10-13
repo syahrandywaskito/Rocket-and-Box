@@ -531,6 +531,10 @@ Arah art, palet, tools (Krita, kanvas 1280 x 720), ukuran, dan alur aset dijelas
 ### 10.2 Feel / Juice
 
 - Partikel/api thruster saat tombol Thrust ditekan
+- **Efek Squish & Stretch Roket saat Terbang [DECIDED v0.25]:** Deformasi visual prosedural terpisah antara Body dan Thruster saat tombol Thrust aktif:
+  - **Body Roket:** Squish proporsional yang tidak terlalu panjang (peregangan sumbu Y ~5%, penyusutan sumbu X ~3.5%, denyut mesin ~18 Hz).
+  - **Thruster (Pendorong):** Squish berfrekuensi tinggi & berdenyut cepat sebagai motor pendorong utama (peregangan sumbu Y ~10%, penyusutan sumbu X ~6%, getaran rapat ~34 Hz, dorongan ke atas ~0.06 unit) dengan respon transisi punchy (`squishSpeed = 28`). Kembali halus ke posisi normal saat tombol dilepas.
+- **Penyembunyian Visual saat Roket Hancur [DECIDED v0.25]:** Seluruh SpriteRenderer pada roket (Body, ThrusterLeft, ThrusterRight, dan Flame) otomatis disembunyikan seketika saat crash/meledak via `ExplosionEffect`.
 - Nyala thruster **memudar** saat menang (tidak terputus mendadak)
 - Landing Zone memberi umpan balik visual (mis. berdenyut) saat roket sedang bertumpu **[DECIDED]**
 - Efek hancur (coretan/ledakan doodle) dan screen shake ringan saat crash
@@ -817,3 +821,5 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | 0.21 | 2026-10-09 | **Pause (9.8):** semua berhenti termasuk audio; hanya dari Spawning/Playing; resume langsung; Pause Menu tanpa Main Menu; auto-pause saat tab tersembunyi; `Esc` menutup lapisan UI teratas. OQ-34, A-44 s/d A-50. |
 | 0.22 | 2026-10-09 | **Save system (8.1):** progress, tutorial yang dilihat, volume; label Play/Continue di Main Menu. A-51 s/d A-55. |
 | 0.23 | 2026-10-12 | **Level Authoring diganti Tilemap (7.4):** menggantikan gambar penuh 1280x720 + collision manual. Menggunakan Unity 2D Tilemap (Grid) dengan TilemapCollider2D + CompositeCollider2D untuk Platform dan Boundary. |
+| 0.24 | 2026-10-13 | **Efek Squish & Stretch Roket (10.2):** Menambahkan efek visual prosedural squish & stretch serta dorongan vertikal ke atas pada SpriteRenderer Body dan kedua Thruster saat tombol Thrust aktif via `RocketVisual`. |
+| 0.25 | 2026-10-13 | **Penyempurnaan Squish & Crash Visual (10.2):** Pemisahan frekuensi/amplitudo squish antara Body (~5%, 18 Hz) dan Thruster (~10%, 34 Hz, punchy), serta memastikan seluruh SpriteRenderer Thruster & Flame disembunyikan saat roket meledak via `ExplosionEffect`. |

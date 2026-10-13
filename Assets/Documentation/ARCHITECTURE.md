@@ -156,8 +156,10 @@ Fase saat ini memakai **placeholder shape sederhana** (daftar lengkap di PRD 10.
 - **Tidak ada animasi sprite per frame.** Animasi dibuat lewat **transformasi** (posisi, rotasi, skala, warna/alpha) pada satu sprite per elemen, atau lewat **ParticleSystem**.
 - Mekanisme: Unity **Animation clip/Animator** (kurva Transform dan warna `SpriteRenderer`) atau ParticleSystem dengan sprite sederhana. **Jangan menambah library tween pihak ketiga** tanpa persetujuan developer.
 - Semua animasi berada di child **`Visual`** dan dipicu oleh event/state. Animasi **tidak boleh** mengubah collider atau logika (collider berada di root, bukan di `Visual`).
-- Contoh **[DECIDED]**: pop spawn roket (skala kecil ke besar), nyala thruster = sprite `Rocket_Flame` yang skalanya berdenyut saat Thrust; ledakan = ParticleSystem + roket di-scale/fade; Pintu = bergeser/berskala; Box/Pad = "pop" skala saat grab/release.
-- Daftar dan aturan art-nya: `ART_GUIDELINES.md` Bagian 7.
+- **Squish & Stretch Roket saat Terbang [DECIDED v0.20]:** Diatur oleh `RocketVisual`. Saat tombol dorong (Thrust) aktif, deformasi prosedural dipisahkan:
+  - **Body Roket:** peregangan halus sumbu Y (+5%), penyusutan sumbu X (-3.5%), getaran 18 Hz (proporsional, tidak terlalu panjang).
+  - **Thruster (Pendorong):** pendorong berfrekuensi tinggi & berdenyut cepat (+10% Y, -6% X, getaran rapat 34 Hz, dorongan lokal ke atas +0.06 unit) dengan respon hentakan punchy (`squishSpeed = 28f`).
+  - **Penyembunyian Visual saat Kehancuran:** Seluruh `SpriteRenderer` roket (Body, ThrusterLeft, ThrusterRight, dan Flame) disembunyikan seketika saat crash/meledak via `ExplosionEffect`.
 
 ---
 
@@ -391,7 +393,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 
 | Kelas | Tugas tunggal |
 |---|---|
-| `RocketVisual` | Mengatur sprite/animasi roket |
+| `RocketVisual` | Mengatur sprite/animasi roket serta efek prosedural squish & stretch dan dorongan vertikal pada SpriteRenderer Body dan kedua Thruster saat tombol Thrust aktif |
 | `ThrusterEffects` | Menganimasikan nyala thruster (skala/alpha pada sprite flame atau partikel) saat Thrust ditekan, dan **memudarkannya** saat state bukan `Playing` (tanpa terputus mendadak) |
 | `ExplosionEffect` | Memainkan efek hancur (partikel + animasi transformasi) saat `OnRocketDestroyed` |
 | `LevelCameraFitter` | Mengatur posisi dan ukuran kamera agar seluruh Level Frame selalu terlihat penuh di rasio layar apa pun |
@@ -789,3 +791,5 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.16 | 2026-10-09 | **Pause:** state `Paused` dari `Spawning`/`Playing` dengan `timeScale = 0` + `AudioListener.pause`; `OnMainMenuRequested` dihapus (Pause Menu → `OnLevelSelectRequested`, langsung membuka Level Select); `TabVisibilityWatcher` untuk auto-pause. |
 | 0.17 | 2026-10-09 | **Save system:** `SaveData` (Data), `IProgressReader` dan aturan Continue di `LevelProgression` (Core), `SaveService` diperinci (App), label Play/Continue di `MainMenuScreen`. |
 | 0.18 | 2026-10-12 | **Level Authoring migrasi ke Unity 2D Tilemap (7.1, 7.4):** menggantikan alur gambar 1280x720 terpisah per level. Prefab level memuat Grid dengan Tilemap Platform dan Boundary memakai TilemapCollider2D + CompositeCollider2D. |
+| 0.19 | 2026-10-13 | **Efek Squish & Stretch Roket (5.4, 9.4):** Implementasi `RocketVisual` di Presentation untuk menangani deformasi dinamis squish & stretch serta dorongan vertikal ke atas pada SpriteRenderer Body dan kedua Thruster saat tombol dorong (Thrust) aktif. |
+| 0.20 | 2026-10-13 | **Penyempurnaan Squish & Crash Visual (5.4):** Penyesuaian `RocketVisual` dengan pemisahan squish Body (~5%, 18 Hz) dan Thruster (~10%, 34 Hz, punchy), serta memastikan seluruh SpriteRenderer Thruster disembunyikan saat crash via `ExplosionEffect`. |

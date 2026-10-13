@@ -41,6 +41,43 @@ namespace ProjectRocket.Presentation
         /// <summary>Material URP 2D untuk serpihan puing.</summary>
         [SerializeField] private Material debrisMaterial;
 
+        private void Awake()
+        {
+            EnsureRenderersToHide();
+        }
+
+        /// <summary>
+        /// Memastikan seluruh SpriteRenderer roket (termasuk Body, ThrusterLeft, ThrusterRight) terdaftar.
+        /// </summary>
+        private void EnsureRenderersToHide()
+        {
+            if (renderersToHide == null || renderersToHide.Length == 0 || ContainsNullOrIncomplete(renderersToHide))
+            {
+                renderersToHide = GetComponentsInChildren<SpriteRenderer>(true);
+            }
+        }
+
+        /// <summary>
+        /// Memeriksa apakah ada elemen null dalam array renderersToHide.
+        /// </summary>
+        private bool ContainsNullOrIncomplete(SpriteRenderer[] renderers)
+        {
+            if (renderers == null || renderers.Length == 0)
+            {
+                return true;
+            }
+
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] == null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Mendaftarkan listener event channel saat komponen aktif.
         /// </summary>
@@ -70,6 +107,8 @@ namespace ProjectRocket.Presentation
         /// </summary>
         public void ResetVisualState()
         {
+            EnsureRenderersToHide();
+
             if (visualRootToHide != null)
             {
                 visualRootToHide.SetActive(true);
@@ -98,6 +137,8 @@ namespace ProjectRocket.Presentation
         /// </summary>
         private void HandleRocketDestroyed()
         {
+            EnsureRenderersToHide();
+
             // 1. Sembunyikan badan visual roket
             if (visualRootToHide != null)
             {
