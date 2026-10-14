@@ -58,6 +58,14 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
+        /// Menyiarkan ulang skema awal setelah semua listener (misal TouchButtonsUI) terdaftar di OnEnable.
+        /// </summary>
+        private void Start()
+        {
+            BroadcastSchemeChanged();
+        }
+
+        /// <summary>
         /// Menghubungkan listener input aktual saat komponen aktif.
         /// </summary>
         private void OnEnable()

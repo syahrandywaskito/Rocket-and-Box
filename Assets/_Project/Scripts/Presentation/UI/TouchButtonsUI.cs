@@ -82,11 +82,14 @@ namespace ProjectRocket.Presentation.UI
 
         private void UpdateVisibility()
         {
-            // Tombol on-screen hanya tampil pada perangkat Touch (PRD 9.1)
+            // Tombol on-screen hanya tampil pada perangkat Touch (PRD 9.1).
+            // Yang di-toggle adalah container safe area (child), bukan GameObject ini,
+            // supaya listener skema kontrol tetap aktif dan tombol bisa muncul kembali.
             bool shouldBeActive = currentScheme == ControlScheme.Touch;
-            if (gameObject.activeSelf != shouldBeActive)
+            GameObject target = safeAreaRect != null ? safeAreaRect.gameObject : gameObject;
+            if (target.activeSelf != shouldBeActive)
             {
-                gameObject.SetActive(shouldBeActive);
+                target.SetActive(shouldBeActive);
             }
         }
 
