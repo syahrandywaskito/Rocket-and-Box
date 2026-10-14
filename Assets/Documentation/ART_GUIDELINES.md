@@ -1,16 +1,17 @@
-# Project Rocket — Art Guidelines (v0.7)
+# Project Rocket — Art Guidelines (v0.8)
 
 > Panduan art untuk developer, artist, dan AI agent.
-> Dokumen ini **menggantikan arah art di PRD 10.1** (sebelumnya pencil vector ala Doodle Jump di Figma).
-> Referensi terkait: `PROJECT_ROCKET_PRD.md` (10.4 placeholder, 7.5 Level Frame), `ARCHITECTURE.md` (5.1 pola `Visual`, 5.3 placeholder).
+> Dokumen ini **menggantikan seluruh arah art sebelumnya**: pencil vector (PRD lama), gambar level penuh di Krita, dan pixel art + smoothing shader (eksperimen tile 16/32/64 px, **dibatalkan**).
+> Referensi terkait: `PROJECT_ROCKET_PRD.md` (7.4 level authoring, 7.5 Level Frame, 10.4 placeholder), `ARCHITECTURE.md` (5.1 pola `Visual`, 5.3 placeholder, 7.4 membuat level).
 
 ---
 
 ## 0. Cara Membaca Dokumen Ini
 
-- **[DECIDED]** = final. **[ASSUMPTION]** = asumsi sementara; belum dikonfirmasi developer. **[VERIFY]** = perlu dicek di versi aplikasi yang dipakai.
+- **[DECIDED]** = final. **[ASSUMPTION]** = asumsi sementara; belum dikonfirmasi developer. **[VERIFY]** = perlu dicek di versi aplikasi atau perangkat yang dipakai.
 - Agent **tidak menggambar art**. Agent memakai dokumen ini untuk **ukuran, penamaan file, lokasi folder, dan pengaturan import** yang benar, serta tidak mengubah ukuran/pivot aset tanpa izin.
-- Selama art final belum ada, visual memakai **placeholder shape** (PRD 10.4). Art final menggantikannya hanya di child `Visual` (ARCHITECTURE 5.1).
+- Selama art final belum ada, visual memakai **placeholder shape sederhana** (PRD 10.4). Art final menggantikannya hanya di child `Visual` (ARCHITECTURE 5.1), kecuali tile yang berada di Tilemap (Bagian 6).
+- **Sudah tidak berlaku (abaikan jika masih ada di repo):** pixel art, tile 16/32/64 px, `SmoothPixelSprite.shader`, `PIXEL_TILE_EXPERIMENT.md`, folder `Experiments/TileExperiment/`, kanvas level 1280 x 720, `LevelArt_NN.png`, Krita, PPU 40.
 
 ---
 
@@ -18,20 +19,22 @@
 
 ### 1.1 Referensi
 
-Referensi gaya: **Conservation of Bass** (Emlise, happysquared, sunnydazey, Hokori). Menurut post-mortem developernya, art-nya dibuat **minimal dan flat**, terinspirasi **Baba Is You**, dengan **palet terinspirasi tema warna Monokai** (pink di atas latar gelap jenuh), dan sprite pixel art-nya diberi **smoothing shader**.
+Referensi gaya: **Conservation of Bass** (Emlise, happysquared, sunnydazey, Hokori). Menurut post-mortem developernya, art-nya **minimal dan flat**, terinspirasi **Baba Is You**, dengan **palet terinspirasi tema warna Monokai** (pink di atas latar gelap jenuh).
 
-> Ambil **prinsipnya**, jangan menyalin sprite atau palet persis dari game referensi.
+> Ambil **prinsipnya** (flat, minimal, palet gelap kontras), jangan menyalin sprite atau palet persis. Game referensi memakai pixel art dengan smoothing shader; **Project Rocket tidak memakai teknik itu**.
 
 ### 1.2 Arah Project Rocket [DECIDED]
 
-- **Flat minimal dengan tepi bersih**, digambar langsung di resolusi 1280 x 720 (tanpa pipeline pixel art + shader).
-- Hasil akhirnya menyerupai pixel art yang sudah dihaluskan: bentuk sederhana, warna solid, sudut tegas.
-- Jika kelak ingin pixel art sungguhan (kanvas kecil, diperbesar), ada konsekuensi: filter Point, dan idealnya smoothing shader. Itu keputusan terpisah.
+- **Vektor flat minimal, dibuat di Figma**, diekspor sebagai **PNG** (bukan pixel art).
+- Bentuk sederhana, warna solid, sudut dan tepi bersih. Tepi halus datang dari bentuk vektor yang di-rasterisasi saat ekspor, **bukan dari shader**.
+- **Tidak ada shader custom.** Sprite memakai material sprite bawaan URP 2D dan filter Bilinear/Trilinear (Bagian 8).
+- Level dibangun dari **tile 360 x 360 px = 1 unit** dengan Unity 2D Tilemap (Bagian 6).
+- **[ASSUMPTION]** Gaya tetap flat minimal (Bagian 1.3). Belum ada keputusan kembali ke gaya pencil/sketsa.
 
 ### 1.3 Prinsip Visual [DECIDED]
 
 1. **Bentuk sederhana dan geometris**; siluet harus langsung terbaca.
-2. **Warna solid.** Tanpa gradient, shadow, glow, atau tekstur berat.
+2. **Warna solid.** Tanpa gradient, shadow, glow, blur, atau tekstur berat (di Figma: tanpa Effects).
 3. **Satu warna dominan per objek.**
 4. **Kontras tinggi** terhadap latar gelap.
 5. **Tip (ujung atas roket) harus selalu kontras tinggi** terhadap area sekitarnya dan terbaca jelas sebagai weakspot. Warnanya **tidak harus pink** dan boleh berbeda per area (tema area belum didefinisikan). Pink dipakai sebagai default sementara.
@@ -39,22 +42,25 @@ Referensi gaya: **Conservation of Bass** (Emlise, happysquared, sunnydazey, Hoko
 
 ---
 
-## 2. Tools dan Kanvas
+## 2. Tools dan Skala
 
 | Item | Nilai |
 |---|---|
-| Aplikasi | **Krita** [DECIDED] (menggantikan MediBang) |
-| Kanvas utama | **1280 x 720 px**, RGB [DECIDED] |
-| Dokumen baru | File → New: 1280 x 720 px, RGB 8-bit, latar transparan |
-| Skala ke Unity | **40 px = 1 unit** (Level Frame 32 x 18 unit; PRD 7.5) |
-| Latar aset (sprite) | **Transparan** |
-| Grid | Docker **Grids and Guides**: Type Rectangle, X dan Y spacing **40 px**, aktifkan **Snap to Grid** (`Shift+S`). Detail di 4.3 |
+| Aplikasi | **Figma** [DECIDED] (menggantikan Krita) |
+| Format ekspor | **PNG transparan, 1x** [DECIDED]. SVG tidak diimpor ke Unity (paket Vector Graphics tidak dipakai tanpa persetujuan) |
+| **Tile** | **360 x 360 px = 1 unit** [DECIDED]; Grid Tilemap 1 x 1 unit |
+| **Skala aset dunia** | **360 px = 1 unit, jadi Pixels Per Unit (PPU) = 360** [DECIDED] |
+| Level Frame | 32 x 18 unit. **Tidak dibuat sebagai kanvas di Figma**: level disusun dengan Tile Palette di Unity |
+| Resolusi referensi layar | 1280 x 720 hanya untuk **UI** (Canvas Scaler) dan ukuran Game view. **Bukan ukuran aset** |
+| Latar aset | **Transparan** |
+
+**Seberapa kecil art tampil di layar** (frame 18 unit selalu muat tinggi layar): 720p = 40 px layar per unit (art 9x lebih kecil dari asli), 1080p = 60 px (6x), 1440p = 80 px (4,5x). Karena art diperkecil jauh, import wajib memakai **mipmap** (Bagian 8).
 
 ---
 
 ## 3. Palet (Titik Awal) [ASSUMPTION]
 
-Berangkat dari palet tema Monokai klasik; bukan palet persis game referensi. Simpan sebagai **color set/swatch** di Krita (docker Palette) dan jangan memakai warna di luar palet tanpa memperbarui tabel ini.
+Berangkat dari palet tema Monokai klasik; bukan palet persis game referensi. Simpan sebagai **Color Styles** di Figma dan jangan memakai warna di luar palet tanpa memperbarui tabel ini.
 
 | Peran | Hex |
 |---|---|
@@ -72,97 +78,87 @@ Warna Box/Pad di sini hanya **panduan menggambar** sprite per warna. Engine tida
 
 ---
 
-## 4. Brush dan Pengaturan di Krita
+---
 
-Karena gayanya flat dan tepi bersih, **bentuk yang diisi warna lebih penting daripada sapuan kuas.** Tampilan khas game referensi datang dari bentuk sederhana dan palet, bukan dari tekstur brush. **Hindari** brush bertekstur, mixing, dan brush gaya cat atau sketsa.
+## 4. Pengaturan Figma
 
-### 4.1 Pengaturan Tool
+Karena gayanya flat dan tepi bersih, **bentuk vektor yang rapi lebih penting daripada detail.** Tanpa brush; semua dibuat dari bentuk (Rectangle, Polygon, Ellipse, Pen).
 
-| Kebutuhan | Cara di Krita |
-|---|---|
-| Bentuk flat (sebagian besar aset) | Buat seleksi (Rectangular Selection `Ctrl+R`, Polygon, atau Lasso) lalu isi dengan warna foreground. Atau tool bentuk dengan **Fill** terisi dan **tanpa outline**: tepinya otomatis anti-aliased (halus), sesuai gaya kita |
-| Merapikan tepi | Brush pixel bertepi keras, flow dan opacity 100%, **pressure sensitivity mati**, ukuran tetap, stabilizer sedang |
-| Tepi halus | Opsi **Smooth lines** di Brush Tip (anti-aliasing sangat halus) |
-| Tepi bergerigi (aliased) | Opsi **Sharpness** di Brush Editor (`F5`) |
-| Pixel art keras (hanya jika dipilih) | Anti-aliasing di Brush Tip **off**, flow 100%, pressure mati. Untuk tool fill/seleksi: Threshold 1, Anti-aliasing off, Feather 0 |
+### 4.1 Struktur File [ASSUMPTION]
 
-### 4.2 Preset Brush Khusus Project [ASSUMPTION]
+- Satu file Figma untuk art Project Rocket. Page: `Tiles`, `Rocket`, `LevelElements`, `UI`, `Backgrounds`.
+- **Satu Frame per aset ekspor.** Nama frame = nama file PNG (Bagian 9). Ukuran frame = ukuran aset di Bagian 5 (mis. frame `Tile_Platform_Fill` = 360 x 360).
+- Aktifkan **Clip content** pada frame agar tidak ada bagian yang keluar batas.
 
-Buat dan simpan dua preset dari brush pixel bawaan Krita (Brush Editor: `F5`):
+### 4.2 Grid dan Snap
 
-| Preset | Pengaturan |
-|---|---|
-| `Rocket_Flat_Edge` | Bertepi keras, Smooth lines ON, flow dan opacity 100%, pressure sensitivity mati (ukuran, opacity, flow). Untuk merapikan tepi bentuk |
-| `Rocket_Hard_Dot` | Sharpness aktif (aliased), anti-aliasing off, flow 100%, pressure mati. **Hanya** untuk pixel art keras |
+- Layout grid kotak **360 px** (dan 180 px sebagai pembagi) pada page `Tiles` dan `LevelElements`.
+- Aktifkan **snap to pixel grid**. Semua posisi dan ukuran berupa **bilangan bulat** (hindari nilai pecahan agar tepi tidak buram).
+- Ukuran objek mengikuti kelipatan **0,5 unit = 180 px** (Bagian 5).
 
-[VERIFY] Nama preset bawaan dan letak pengaturan bisa berbeda antar versi Krita.
+### 4.3 Bentuk
 
-### 4.3 Grid dan Snap (Agar Ukuran Presisi)
+- Pakai **Fill**. Hindari stroke yang melewati batas frame; jika memakai stroke, ubah dengan **Outline Stroke** agar menjadi bentuk.
+- Tanpa Effects (shadow, blur). Tanpa gradient (prinsip 1.3).
+- Palet hanya dari **Color Styles** (Bagian 3).
 
-- Docker **Grids and Guides**: Show Grid, Type Rectangle, X dan Y spacing **40 px**, Grid Offset 0. Aktifkan **Snap to Grid** (`Shift+S`).
-- Grid tersimpan **per dokumen**, jadi simpan dokumen level pertama sebagai **template** agar semua level memakai pengaturan yang sama.
-- Snapping bekerja untuk seleksi, bentuk, move, dan transform, tetapi hanya jika kursor cukup dekat dengan garis grid. Jika tidak mau snap, coba matikan **Snap to Pixel** dan biarkan Snap to Grid aktif **[VERIFY]**.
-- **Guide tidak bisa ditempatkan di posisi numerik presisi**; pakai grid dan snap atau zoom.
+### 4.4 Tile: Sambungan Tanpa Celah
 
-### 4.4 Dokumen Level 1280 x 720
+- Sisi tile yang **menyambung** ke tile lain harus **terisi penuh sampai tepi frame 360 px** (tanpa margin transparan, tanpa tepi setengah transparan). Margin atau tepi anti-alias di sisi sambung menimbulkan garis celah (seam) antar tile.
+- Bentuk di sisi sambung harus **cocok** dengan sisi tile pasangannya (posisi dan ketebalan sama).
+- Hanya sisi yang menghadap ruang kosong boleh berujung tidak penuh (mis. sudut membulat di tepi luar).
 
-1. File → New: **1280 x 720 px**, RGB, 8-bit, latar transparan.
-2. Atur grid 40 px (4.3).
-3. Layer: `Terrain`, `Detail`, `Background`, ditambah layer panduan yang tidak diekspor.
-4. **Boundary 40 px yang presisi:** Select All → **Shrink Selection** 40 px → **Invert Selection** → isi warna boundary di layer `Terrain`. Hasilnya dinding setebal tepat 40 px di keempat sisi **[VERIFY nama menu]**.
-5. Simpan sebagai template (File → Create Template From Image) **[VERIFY]**.
+### 4.5 Ekspor
 
-Boundary di Krita hanya **visual**. Collision tetap dibuat manual di Unity (Bagian 6.4).
+- Export setting per frame: **PNG, 1x**, tanpa suffix. Ukuran hasil harus persis ukuran frame.
+- **Tile:** tanpa margin transparan.
+- **Objek non-tile** (roket, Box, Pad, Pintu, ...): margin transparan kecil **[ASSUMPTION: sekitar 8 px]** agar tepi tidak terpotong.
 
 ---
 
-## 5. Ukuran Pasti (Kanvas 1280 x 720, 40 px = 1 unit)
+## 5. Ukuran Pasti (360 px = 1 unit)
 
-**Konversi koordinat** dari piksel Krita ke Unity (titik tengah kanvas = (0, 0), sumbu Y ke atas):
+Rumus: **piksel = unit x 360**. Ukuran dalam **unit tidak berubah** dari desain sebelumnya; hanya skala piksel yang baru. Koordinat dunia dibaca langsung di Scene view Unity (level tidak digambar di Figma, jadi tidak ada konversi koordinat kanvas).
 
-```
-unityX = (px - 640) / 40
-unityY = (360 - py) / 40
-```
-
-**Ukuran awal elemen** (dituning saat playtest; semua **kelipatan 20 px** agar menempel ke grid) [ASSUMPTION]:
+**Ukuran awal elemen** (dituning saat playtest; semua **kelipatan 0,5 unit = 180 px**) [ASSUMPTION]:
 
 | Elemen | Ukuran (px) | Unit |
 |---|---|---|
-| Boundary (tebal dinding, di tepi frame) | 40 | 1 |
-| Area main di dalam boundary | 1200 x 640 | 30 x 16 |
-| Platform (tebal minimum) | 40, kelipatan 20 | >= 1 |
-| Roket | 40 x 60 | 1 x 1,5 |
-| Box | 40 x 40 | 1 x 1 |
-| Pad (Home / Switch) | 80 x 20 | 2 x 0,5 |
-| Pintu | 40 x 160 | 1 x 4 |
+| **Tile** (platform, boundary) | 360 x 360 | 1 x 1 |
+| Boundary (tebal dinding, di tepi frame) | 360 | 1 |
+| Area main di dalam boundary | (tidak ada kanvas) | 30 x 16 |
+| Platform (tebal minimum) | kelipatan 360 | >= 1 |
+| Roket | 360 x 540 | 1 x 1,5 |
+| Box | 360 x 360 | 1 x 1 |
+| Pad (Home / Switch) | 720 x 180 | 2 x 0,5 |
+| Pintu | 360 x 1440 | 1 x 4 |
 
 Catatan:
-- **Collision dibuat manual di Unity** (`PolygonCollider2D`/`EdgeCollider2D`) mengikuti gambar level, hanya untuk boundary dan platform. Jika ukuran art roket diubah, beri tahu developer agar collider dan konfigurasi disesuaikan.
+- **Collision platform dan boundary dibuat otomatis oleh Tilemap** (Bagian 6.4). Collider objek (roket, Box, Pad, Pintu) dibuat di prefab masing-masing. Jika ukuran art objek diubah, beri tahu developer agar collider dan konfigurasi disesuaikan.
 - Boundary berada **tepat di tepi** Level Frame (PRD 7.5).
 
 ---
 
-## 6. Art Level [DECIDED]
+## 6. Art Level: Tilemap [DECIDED]
 
 ### 6.1 Pendekatan
 
-- **Setiap level digambar manual sebagai satu gambar penuh** di Krita (1280 x 720), lalu dimasukkan ke Unity.
-- Di Unity, gambar level diberi **collision manual** (`PolygonCollider2D` atau `EdgeCollider2D`) **hanya untuk boundary dan platform**. Dekorasi tidak punya collision.
-- **Objek** (Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu) **tidak digambar di gambar level**. Masing-masing memakai **satu gambar yang sama untuk semua level** dan ditaruh sebagai prefab (6.3).
-- **SpriteShape tidak dipakai.**
+- **Level dibangun dari tile 360 x 360 px** memakai **Unity 2D Tilemap** (Tile Palette) di dalam prefab level (PRD 7.4, ARCHITECTURE 7.4). Figma hanya membuat **tile** dan **sprite objek**.
+- **Tidak ada gambar level penuh.** SpriteShape, pixel art, dan shader smoothing tidak dipakai.
+- Dua Tilemap per level: `PlatformTilemap` (layer `Platform`) dan `BoundaryTilemap` (layer `Boundary`), masing-masing dengan `TilemapCollider2D` + `CompositeCollider2D`.
+- **Objek** (Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu) **bukan tile**. Masing-masing satu sprite yang sama untuk semua level, ditaruh sebagai prefab (6.3).
 
-### 6.2 Gambar Level
+### 6.2 Tile
 
 | Item | Aturan |
 |---|---|
-| Kanvas | 1280 x 720 px, berpusat di (0, 0) saat masuk Unity (PPU 40) |
-| Boundary | Dinding setebal 40 px di tepi kanvas, tepat di tepi Level Frame |
-| Isi | Platform, dekorasi, background level. **Tanpa** Box, Pad, Pintu, Landing Zone, Start Pad |
-| Penanda posisi objek | Boleh digambar di **layer panduan** yang **tidak diekspor** |
-| Layer terrain | Pisahkan di Krita. Opsional: ekspor terpisah dengan latar transparan untuk membantu membuat collision (lihat 6.4) |
+| Ukuran | 360 x 360 px, PPU 360, tepat 1 unit |
+| Daftar tile | **Belum ditetapkan.** Minimal dibutuhkan: tile **platform** (solid) dan tile **boundary** (lebih gelap dari platform). Tile tepi, sudut, atau miring (slope) ditambahkan bila level membutuhkannya. Agent **tidak boleh mengarang** daftar tile; tanyakan ke developer |
+| Sambungan | Aturan 4.4 (sisi sambung terisi penuh) |
 | Warna | Hanya palet (Bagian 3) |
-| Ekspor | PNG, nama `LevelArt_NN.png` |
+| Sprite per tile | Satu PNG per tile (Sprite Single) **[ASSUMPTION]** |
+| Pivot | Center |
+| Rule Tile / Tilemap Extras | **Belum dipakai.** Perlu izin developer karena mengubah `Packages/manifest.json` |
 
 ### 6.3 Objek yang Dipakai Ulang (Satu Gambar)
 
@@ -179,15 +175,22 @@ Menambah warna baru berarti menggambar tiga sprite baru (Box, Home Pad, Switch P
 
 ### 6.4 Collision
 
-- **`PolygonCollider2D`** untuk area solid, **`EdgeCollider2D`** untuk garis atau dinding tipis. Diedit manual di Scene view mengikuti gambar.
+- Collider platform dan boundary **dihasilkan dari tile**: `TilemapCollider2D` (Used By Composite) digabung `CompositeCollider2D` (Geometry Type Polygons/Outlines) dengan `Rigidbody2D` Static. Tidak ada tracing manual.
+- `Tile.colliderType` untuk tile kotak = **Grid** (collider penuh satu sel) **[ASSUMPTION]**. Tile miring (jika ada) = Sprite/Grid sesuai bentuk; diputuskan saat tile itu dibuat.
+- `CompositeCollider2D` wajib agar roket tidak tersangkut di sambungan antar tile.
 - Layer: `Platform` untuk platform, `Boundary` untuk dinding pembatas.
-- `Rigidbody2D` roket memakai **Collision Detection: Continuous**, terutama jika memakai `EdgeCollider2D` tipis, agar roket tidak menembus.
-- Opsional **[VERIFY]**: Unity Sprite Editor punya *Custom Physics Shape* yang bisa menghasilkan outline dari alpha. Itu hanya berguna untuk layer terrain yang diekspor dengan latar transparan, bukan untuk gambar level penuh yang opaque.
+- `Rigidbody2D` roket memakai **Collision Detection: Continuous**.
 
 ### 6.5 Konsekuensi yang Diterima
 
-- Gambar level dan collision dibuat **terpisah**. Jika gambar diubah, collision harus dicek ulang manual. `LevelValidator` tidak bisa memeriksa kesesuaian keduanya.
-- **Memori:** 1280 x 720 RGBA kira-kira **3,5 MB per level** di memori. Hanya satu level dimuat pada satu waktu, tetapi **ukuran build WebGL bertambah seiring jumlah level**; pantau dan uji kompresi.
+- **Memori dan ukuran build:** tile dipakai ulang oleh semua level, jadi **tidak bertambah per level** (berbeda dari gambar penuh). Satu tile 360 x 360 RGBA tanpa kompresi sekitar 0,5 MB, dan mipmap menambah sekitar 33%. Hitung total tile + sprite objek dan **cek ukuran build WebGL** (M10).
+- **Ukuran tile mempengaruhi semua level.** Jangan diubah setelah banyak level dibuat.
+- **Seam antar tile:** bila garis celah tetap muncul setelah aturan 4.4, coba Sprite Atlas dengan padding **[VERIFY]**; catat hasilnya.
+- **Mipmap wajib dicek di perangkat nyata** (Bagian 8): tepi harus halus, tidak berkilau atau terlalu buram.
+
+### 6.6 Belum Didefinisikan
+
+Dekorasi tanpa collision (tile atau sprite hias), background di luar frame, dan tema per area belum ditetapkan di PRD/ARCHITECTURE. **Jangan mengarang**; tanyakan ke developer. Sementara itu, latar di luar frame memakai satu warna latar default (PRD 7.5).
 
 ---
 
@@ -224,30 +227,39 @@ Semua nilai (durasi, kurva, kekuatan) dituning di engine.
 
 - **Mode utama:** urutan sprite per frame yang diputar berulang (animasi sederhana). Unity tidak memutar GIF langsung. **Mode cadangan:** animasi transformasi di engine. Sistem mendukung keduanya.
 - Penamaan: `Tutorial_<Mekanik>_01.png`, `_02.png`, dst. (mis. `Tutorial_Thrust_01.png`). Disarankan 4 sampai 8 frame, 8 sampai 12 fps, loop.
-- Ukuran frame awal **16:9, 480 x 270 px** (kelipatan 40 agar rapi) **[ASSUMPTION]**; dituning sesuai ukuran pop-up.
+- Ukuran frame awal **16:9, 480 x 270 px** **[ASSUMPTION]**; dituning sesuai ukuran pop-up. Ini sprite **UI** (mengikuti Canvas Scaler 1280 x 720), **bukan** aset dunia, jadi tidak memakai PPU 360.
 - Varian Touch memakai ikon tombol (`Icon_*`); varian Keyboard memakai teks huruf tombol. Teks tidak digambar di sprite.
 - Lokasi: `Assets/_Project/Art/UI/Tutorial/`.
 
 ### 7.4 Tali Box [DECIDED]
 
-- Tali **tidak digambar di Krita**; dirender lewat `LineRenderer` flat (satu warna, tanpa tekstur), ujung membulat.
+- Tali **tidak digambar di Figma**; dirender lewat `LineRenderer` flat (satu warna, tanpa tekstur), ujung membulat.
 - Lebar awal sekitar **0,08 unit (±3 px di 720p)**; **warna diatur developer** lewat `RopeConfig` (tidak perlu aset gambar).
 - Urutan render: di belakang roket, di depan latar level.
 - Tali tidak boleh meniru Tip (hindari pink); tetap terbaca sebagai tali, bukan benda bahaya.
 
+---
+
 ## 8. Ekspor dan Import ke Unity
+
+Berlaku untuk **sprite dunia** (tile, roket, Box, Pad, Pintu, Landing Zone, Start Pad). Sprite UI mengikuti Canvas Scaler dan tidak memakai PPU 360.
 
 | Item | Nilai |
 |---|---|
-| Format | **PNG transparan** |
-| Skala ekspor | **1x** dari kanvas 1280 x 720, jadi **Pixels Per Unit = 40** |
-| Jika diekspor 2x | **PPU = 80** (ukuran di dunia game tetap sama) |
-| Filter Mode | **Bilinear** (flat dengan tepi halus). **Point** hanya untuk pixel art keras |
-| Mipmaps | Mati (2D) |
-| Kompresi | Rendah atau None untuk sprite utama (warna flat tampak bergaris jika dikompres keras); cek ukuran build WebGL |
+| Format | **PNG transparan** dari Figma, ekspor **1x** |
+| Pixels Per Unit | **360** [DECIDED] (tile 360 px = 1 unit) |
+| Jika diekspor 2x | **PPU = 720** (ukuran di dunia game tetap sama) |
+| Filter Mode | **Trilinear** (Bilinear + mipmap). **Bukan Point** [ASSUMPTION] |
+| Generate Mip Maps | **Aktif** [ASSUMPTION, VERIFY]. Art tampil 4,5x sampai 9x lebih kecil dari ukuran asli (Bagian 2); tanpa mipmap tepi bergerigi atau berkilau |
+| Kompresi | Kualitas tinggi atau None (warna flat tampak bergaris jika dikompres keras); cek ukuran build WebGL |
+| Max Size | Tidak lebih kecil dari sisi terpanjang aset (jangan mengecilkan tanpa sengaja) |
 | Wrap Mode | Clamp |
-| Gambar level (`LevelArt`) | Sprite Single, PPU 40, Mesh Type Full Rect, mipmap mati, Read/Write mati; uji kompresi terhadap ukuran build WebGL |
-| Sprite Mode | Single (satu aset), Multiple hanya untuk spritesheet |
+| Mesh Type | Full Rect untuk tile |
+| Sprite Mode | Single (satu aset); Multiple hanya jika memakai spritesheet |
+| Read/Write | Mati |
+| Shader | **Tidak ada shader custom.** Pakai material sprite bawaan URP 2D |
+
+Nilai bertanda [ASSUMPTION] dikonfirmasi lewat uji di PC dan HP nyata pada **M10**.
 
 ---
 
@@ -257,13 +269,13 @@ Aset memakai pola **`Kategori_Nama_Keadaan_Frame`** (PascalCase dipisah undersco
 
 | Contoh | Arti |
 |---|---|
-| `Rocket_Body.png` | Badan roket (termasuk Tip pink) |
+| `Tile_Platform_Fill.png`, `Tile_Boundary.png` | Tile 360 x 360 (nama tile final menyusul, 6.2) |
+| `Rocket_Body.png` | Badan roket (termasuk Tip) |
 | `Rocket_Flame.png` | Nyala thruster (satu gambar, dianimasikan lewat transformasi) |
 | `Box_<Warna>.png` | Box per warna, dengan simbol pembeda |
 | `Pad_Switch_<Warna>.png`, `Pad_Home_<Warna>.png` | Pad per warna, dengan simbol pembeda |
 | `Icon_Thrust.png`, `Icon_TurnLeft.png`, `Icon_TurnRight.png` | Ikon tombol untuk tutorial varian Touch |
 | `Door.png` | Pintu (satu gambar) |
-| `LevelArt_05.png` | Gambar level 5 (1280 x 720) |
 
 Lokasi:
 
@@ -271,14 +283,14 @@ Lokasi:
 Assets/_Project/Art/
  ├─ Characters/Rocket/    (Rocket_Body, Rocket_Flame)
  ├─ LevelElements/        (Box_*, Pad_Home_*, Pad_Switch_*, Door, LandingZone, StartPad)
- ├─ Levels/               (LevelArt_01.png, LevelArt_02.png, ...)
- ├─ Backgrounds/          (background di luar gambar level; warna mengikuti area)
+ ├─ Tiles/                (Tile_*.png, asset Tile, Tile Palette)
+ ├─ Backgrounds/          (background di luar frame; warna mengikuti area)
  └─ UI/
 
-ArtSource/                (di root repo, di luar Assets: file proyek Krita, .kra)
+ArtSource/                (opsional, di root repo, di luar Assets: cadangan ekspor .fig)
 ```
 
-File proyek Krita (`.kra`, sumber) disimpan di `ArtSource/` **di luar `Assets/`** agar tidak diimpor Unity **[ASSUMPTION]**. Pertimbangkan Git LFS jika file besar.
+Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di luar `Assets/`** agar tidak diimpor Unity **[ASSUMPTION]**. Folder `Art/Levels/` dan file `LevelArt_NN.png` sudah **tidak dipakai**.
 
 ---
 
@@ -292,6 +304,8 @@ File proyek Krita (`.kra`, sumber) disimpan di `ArtSource/` **di luar `Assets/`*
 
 ---
 
+---
+
 ## 11. Mengganti Placeholder dengan Art Final
 
 1. Ganti sprite hanya di child **`Visual`** setiap prefab.
@@ -302,17 +316,20 @@ File proyek Krita (`.kra`, sumber) disimpan di `ArtSource/` **di luar `Assets/`*
 
 ---
 
+---
+
 ## 12. Checklist Per Aset
 
-- [ ] Ukuran sesuai tabel Bagian 5 (kelipatan 20 px)
-- [ ] Warna hanya dari palet (Bagian 3)
-- [ ] Latar transparan, margin 2 sampai 4 px
+- [ ] Ukuran sesuai tabel Bagian 5 (px = unit x 360; kelipatan 180 px)
+- [ ] Warna hanya dari palet (Bagian 3); tanpa gradient dan effects
+- [ ] Posisi dan ukuran bilangan bulat di Figma; frame ber-Clip content
+- [ ] Tile: sisi sambung terisi penuh sampai tepi 360 px, tanpa margin transparan
+- [ ] Objek non-tile: latar transparan, margin kecil (Bagian 4.5)
 - [ ] Nama sesuai pola Bagian 9
-- [ ] Gambar level 1280 x 720, boundary 40 px di tepi, pas memenuhi Level Frame
 - [ ] Sprite per warna lengkap (Box, Home Pad, Switch Pad) dengan simbol pembeda; pivot sesuai Bagian 7
-- [ ] Tip pink dan terlihat jelas
-- [ ] Import: PPU 40, filter, mipmap, kompresi sesuai Bagian 8
-- [ ] Disimpan di folder yang benar; file sumber di `ArtSource/`
+- [ ] Tip kontras dan terlihat jelas
+- [ ] Import: PPU 360, Trilinear, mipmap aktif, kompresi, Clamp sesuai Bagian 8
+- [ ] Disimpan di folder yang benar (Bagian 9)
 
 ---
 
@@ -320,16 +337,20 @@ File proyek Krita (`.kra`, sumber) disimpan di `ArtSource/` **di luar `Assets/`*
 
 | Hal | Status |
 |---|---|
-| Aplikasi **Krita**, kanvas 1280 x 720 | **[DECIDED]** (menggantikan MediBang) |
-| Arah flat minimal ala Conservation of Bass | **[DECIDED]** |
-| Level = satu gambar penuh per level + collision manual hanya untuk boundary dan platform | **[DECIDED]** |
-| Objek memakai satu gambar yang sama dan dipakai terus | **[DECIDED]** |
-| Animasi lewat transformasi di engine (bukan per frame) | **[DECIDED]** |
+| Aplikasi **Figma**, vektor, ekspor PNG 1x | **[DECIDED]** (menggantikan Krita) |
+| **Tile 360 x 360 px = 1 unit, PPU 360**, Grid Tilemap 1 x 1 | **[DECIDED]** |
+| Tanpa pixel art dan tanpa shader smoothing; eksperimen tile pixel dibatalkan | **[DECIDED]** |
+| Arah flat minimal ala Conservation of Bass | [DECIDED] sebelumnya; tetap berlaku (lihat 1.2) |
+| Level = Tilemap + CompositeCollider2D (Platform dan Boundary) | **[DECIDED]** (PRD 7.4) |
+| Objek memakai satu gambar yang sama dan dipakai terus; sprite per warna tanpa tint | [DECIDED] |
+| Animasi lewat transformasi di engine (bukan per frame) | [DECIDED] |
 | Palet dan ukuran awal elemen (Bagian 3 dan 5) | Nilai awal; **dituning saat playtest** |
-| Sprite Box/Pad per warna (tanpa tint) | [DECIDED] |
+| Import: Trilinear + mipmap aktif, kompresi | [ASSUMPTION], uji di M10 |
+| Satu PNG per tile; margin objek 8 px; `colliderType` Grid untuk tile kotak | [ASSUMPTION] |
+| Struktur file Figma dan cadangan `ArtSource/` | [ASSUMPTION] |
+| Seam antar tile: Sprite Atlas dengan padding bila perlu | [VERIFY] |
+| Daftar tile final, dekorasi, background, tema area | **Belum diputuskan** (6.2, 6.6) |
 | Daftar animasi dan pivot (Bagian 7) | [ASSUMPTION] |
-| Custom Physics Shape untuk membantu collision | [VERIFY] |
-| Nama preset brush dan letak menu di versi Krita yang dipakai | [VERIFY] |
 
 ---
 
@@ -344,3 +365,4 @@ File proyek Krita (`.kra`, sumber) disimpan di `ArtSource/` **di luar `Assets/`*
 | 0.5 | 2026-10-09 | Bagian 7.4 Tali Box (visual lewat `LineRenderer`, tanpa sprite) dan satu baris di daftar animasi. |
 | 0.6 | 2026-10-09 | Tali Box dikonfirmasi: warna diatur developer lewat `RopeConfig`. |
 | 0.7 | 2026-10-09 | Animasi spawn roket memakai easing in-out. |
+| 0.8 | 2026-10-14 | **Pipeline art diganti:** vektor di Figma (menggantikan Krita), ekspor PNG 1x. **Tile 360 x 360 px = 1 unit, PPU 360.** Bagian 4 (Krita) diganti pengaturan Figma; Bagian 5 ukuran dikonversi (px = unit x 360); Bagian 6 diganti art level Tilemap; Bagian 8 import (Trilinear + mipmap, tanpa shader custom); pixel art, smoothing shader, gambar level penuh, `LevelArt_NN.png`, dan PPU 40 dihapus. Eksperimen tile pixel dibatalkan. |

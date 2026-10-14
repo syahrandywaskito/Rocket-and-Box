@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.23)
+# Project Rocket — PRD / GDD / System Design (v0.24)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -29,7 +29,7 @@
 | Dimensi | 2D side-view, satu layar (one screen), bukan top-down **[DECIDED]** |
 | Platform target | **Web (Unity WebGL)**, jalan di PC dan mobile browser secara seamless **[DECIDED]** |
 | Input | **Tiga kontrol**: Thrust (naik), Belok Kiri, Belok Kanan, di semua platform **[DECIDED]** |
-| Art style | Flat minimal ala Conservation of Bass, dibuat di **Krita** (kanvas 1280 x 720); lihat `ART_GUIDELINES.md` **[DECIDED]** |
+| Art style | Flat minimal ala Conservation of Bass, **vektor di Figma** diekspor PNG; tile **360 x 360 px = 1 unit** (PPU 360); tanpa pixel art dan tanpa shader smoothing; lihat `ART_GUIDELINES.md` **[DECIDED]** |
 | Developer | Solo developer (game designer + programmer) |
 | Bahasa kode | C# |
 
@@ -88,7 +88,7 @@ Roket berhasil mencapai **Landing Zone** di posisi lain dari titik awal.
 
 **Struktur Landing Zone:**
 - **Platform solid** tempat roket bisa mendarat atau bersandar.
-- **Area Pendaratan:** trigger collider yang menempel di **sisi atas** platform. Lebarnya mengikuti platform; tinggi awal sekitar 1 unit (40 px) di atas permukaan **[DECIDED: nilai awal]**, dituning. Area ini **tidak digambar di art**; di editor ditampilkan sebagai gizmo.
+- **Area Pendaratan:** trigger collider yang menempel di **sisi atas** platform. Lebarnya mengikuti platform; tinggi awal sekitar 1 unit di atas permukaan **[DECIDED: nilai awal]**, dituning. Area ini **tidak digambar di art**; di editor ditampilkan sebagai gizmo.
 
 **Kriteria:** bagian roket mana pun (termasuk Tip) berada **di dalam Area Pendaratan terus-menerus selama 0,2 detik**, lalu langsung **win**.
 
@@ -287,8 +287,8 @@ Aturan penting:
 
 | Elemen | MVP? | Cara dibuat | Deskripsi |
 |---|---|---|---|
-| Platform / terrain | Ya | Gambar level (Krita) + collider manual | Benda solid; berbahaya bagi Tip |
-| Level Boundary | Ya | Collider manual di gambar level | Dinding tertutup di sekeliling level; berbahaya bagi Tip |
+| Platform / terrain | Ya | Tilemap (`PlatformTilemap`) + collider otomatis | Benda solid; berbahaya bagi Tip |
+| Level Boundary | Ya | Tilemap (`BoundaryTilemap`) + collider otomatis | Dinding tertutup di sekeliling level; berbahaya bagi Tip |
 | Start Pad | Ya | Prefab (manual) | Titik muncul roket (efek pop lalu jatuh ke pad). **Aman bagi Tip** |
 | Landing Zone | Ya | Prefab (manual) | Platform solid + Area Pendaratan (trigger di sisi atas); titik tujuan |
 | Box | Ya | Prefab (manual) | Benda yang dibawa roket; punya warna |
@@ -335,7 +335,7 @@ Tambahan v0.17: `LevelData` juga memuat daftar `TutorialData` untuk mekanik baru
 
 > **Revisi v0.23:** alur gambar manual satu kanvas penuh per level diganti memakai **Unity 2D Tilemap** di dalam prefab level. Alasan: authoring dan iterasi puzzle jauh lebih cepat langsung di Scene view, collision terbentuk otomatis tanpa trace manual, dan ukuran aset jauh lebih efisien untuk WebGL.
 
-Setiap level dibangun menggunakan **Unity 2D Tilemap** (Grid 1x1 atau 0.5x0.5 unit) di dalam prefab level, dengan collision otomatis via **TilemapCollider2D** yang digabung menggunakan **CompositeCollider2D** (Geometry Type: Polygons / Outlines, Rigidbody2D: Static).
+Setiap level dibangun menggunakan **Unity 2D Tilemap** (Grid **1 x 1 unit**; satu tile = 1 unit = **360 x 360 px** art vektor dari Figma, PPU 360; lihat `ART_GUIDELINES.md` Bagian 6) di dalam prefab level, dengan collision otomatis via **TilemapCollider2D** yang digabung menggunakan **CompositeCollider2D** (Geometry Type: Polygons / Outlines, Rigidbody2D: Static).
 
 1. **Buat prefab level:** duplikat dari `Level_Template.prefab` atau buat via wizard `Tools > Project Rocket > Create Level from Template...`.
 2. **Gambar platform & terrain:** gunakan Tile Palette pada GameObject `PlatformTilemap` (Layer `Platform`, dilengkapi `TilemapCollider2D` + `CompositeCollider2D`).
@@ -347,7 +347,8 @@ Catatan dan konsekuensi:
 - `CompositeCollider2D` wajib dipakai pada Tilemap collider untuk mencegah roket tersangkut di sambungan antar tile (*ghost vertices* / *snagging*).
 - `Rigidbody2D` pada roket tetap memakai **Collision Detection: Continuous**.
 - Semua tile dan objek level harus berada di dalam batas Level Frame 32 x 18 unit dan tidak menutupi Control Safe Zone (9.1).
-- Gambar level penuh Krita per level dan SpriteShape tidak dipakai.
+- Tile dipakai ulang di semua level, jadi **tidak ada gambar level penuh per level**. SpriteShape, pixel art, dan shader smoothing tidak dipakai.
+- Sisi tile yang menyambung harus terisi penuh sampai tepi tile agar tidak ada garis celah (`ART_GUIDELINES.md` 4.4).
 
 ### 7.5 Level Frame dan Kamera [DECIDED: ukuran dan perilaku fit (opsi B)]
 
@@ -356,8 +357,9 @@ Masalah yang diselesaikan: level digambar di Prefab Mode tanpa acuan kamera, seh
 | Item | Nilai |
 |---|---|
 | Rasio | 16:9 |
-| Resolusi referensi | **1280 x 720 px** [DECIDED] |
-| Ukuran di dunia game | **32 x 18 unit** (40 piksel per unit) |
+| Resolusi referensi layar | **1280 x 720 px** [DECIDED]; hanya acuan layar dan UI (Canvas Scaler, ukuran Game view), **bukan ukuran aset** |
+| Ukuran di dunia game | **32 x 18 unit** (pada layar referensi 720p, 1 unit tampil sekitar 40 piksel layar) |
+| Ukuran art | 1 tile = 1 unit = **360 x 360 px** (PPU 360) |
 | Titik pusat | (0, 0) = pusat frame = pusat kamera |
 | Kamera | Orthographic, `Orthographic Size` **9**, posisi (0, 0, -10) |
 | `LevelRoot` di scene Gameplay | Selalu di (0, 0, 0) |
@@ -365,10 +367,10 @@ Masalah yang diselesaikan: level digambar di Prefab Mode tanpa acuan kamera, seh
 Aturan:
 - **Semua isi level berada di dalam frame**, dan Level Boundary tepat di tepi frame.
 - **Kamera menyesuaikan layar, bukan sebaliknya:** seluruh frame selalu terlihat penuh di rasio layar apa pun. Layar lebih lebar menambah ruang di kiri-kanan, layar lebih sempit menambah ruang di atas-bawah. Area tambahan itu hanya background, jadi **background harus cukup besar**. Warna latar area tambahan itu **mengikuti warna area (tema) level tersebut** [DECIDED v0.17]; sebelum area didefinisikan, pakai satu warna latar default. Di HP lebar, tombol touch boleh duduk di area tambahan.
-- **Art dari Krita:** gambar level berukuran 1280 x 720 dengan **Pixels Per Unit = 40** agar 1:1 dengan Level Frame (lihat `ART_GUIDELINES.md`).
+- **Art dari Figma:** tile 360 x 360 px dengan **Pixels Per Unit = 360** agar tepat 1 unit (lihat `ART_GUIDELINES.md`). Level tidak digambar sebagai satu kanvas.
 - **Bantuan saat menggambar level:** gizmo frame di Scene view (juga di Prefab Mode), Game view diatur ke 1280 x 720, dan Grid and Snap 0.5 atau 1 unit.
 - **Control Safe Zone** dalam unit pada frame ini: sekitar 6,4 x 6,3 unit (kiri-bawah, Thrust) dan 9,6 x 6,3 unit (kanan-bawah, Belok).
-- Ukuran frame **dikunci sebelum banyak level dibuat**. Mengubahnya berarti menggambar ulang semua level.
+- Ukuran frame **dikunci sebelum banyak level dibuat**. Mengubahnya berarti menyusun ulang semua level (ukuran tile art tidak ikut berubah).
 - Level yang tidak muat satu frame: perbesar frame untuk semua level, atau tambah mode kamera Follow (Post-MVP).
 
 ---
@@ -526,7 +528,7 @@ Aturan awal: **Touch** jika (flag mobile Unity) atau (user agent mobile) atau (p
 
 ### 10.1 Art Style [DECIDED, OQ-8; direvisi v0.9.1]
 
-Arah art, palet, tools (Krita, kanvas 1280 x 720), ukuran, dan alur aset dijelaskan di **`ART_GUIDELINES.md`**, yang **menggantikan** arah sebelumnya (pencil vector ala Doodle Jump di Figma). Ringkasnya: **flat minimal dengan tepi bersih** ala Conservation of Bass **[DECIDED]**. **Tip harus selalu kontras** dan terbaca jelas sebagai weakspot; warnanya **tidak harus pink** dan boleh berbeda per area. Area/tema belum didefinisikan; ditentukan setelah sistem inti berjalan dan game enak dimainkan bahkan tanpa aset final.
+Arah art, palet, tools (Figma), ukuran (tile 360 x 360 px = 1 unit, PPU 360), dan alur aset dijelaskan di **`ART_GUIDELINES.md`**. Ringkasnya: **vektor flat minimal dengan tepi bersih** ala Conservation of Bass, dibuat di Figma dan diekspor PNG; **bukan pixel art dan tanpa shader smoothing** **[DECIDED]**. **Tip harus selalu kontras** dan terbaca jelas sebagai weakspot; warnanya **tidak harus pink** dan boleh berbeda per area. Area/tema belum didefinisikan; ditentukan setelah sistem inti berjalan dan game enak dimainkan bahkan tanpa aset final.
 
 ### 10.2 Feel / Juice
 
@@ -556,8 +558,8 @@ Untuk sementara, **semua visual memakai placeholder berupa shape sederhana** ber
 | Entitas | Placeholder |
 |---|---|
 | Roket | Badan persegi panjang + hidung segitiga di atas (hidung = **Tip**, diberi warna menonjol, misalnya merah) + satu persegi/segitiga kecil di bawah sebagai nyala thruster (muncul saat Thrust ditekan) |
-| Platform / terrain | Gambar level placeholder: blok abu gelap dengan collider manual |
-| Level Boundary | Warna lebih gelap dari platform |
+| Platform / terrain | Tile placeholder: persegi 1 x 1 unit abu gelap pada `PlatformTilemap` (collider otomatis dari Tilemap) |
+| Level Boundary | Tile placeholder lebih gelap dari platform pada `BoundaryTilemap` |
 | Start Pad | Persegi panjang pipih berwarna netral |
 | Landing Zone | Persegi panjang hijau |
 | Box | Persegi dengan warna sesuai ID warna (placeholder; art final memakai sprite per warna) |
@@ -567,7 +569,7 @@ Untuk sementara, **semua visual memakai placeholder berupa shape sederhana** ber
 Aturan:
 - Pakai sprite bawaan Unity (2D > Sprites: Square, Triangle, Circle, dll) dan warna datar.
 - **Tip harus selalu mudah dibedakan** dari bagian roket lain (warna menonjol), karena Tip adalah bahaya utama.
-- Placeholder hanya hidup di child `Visual` (ARCHITECTURE 5.1), sehingga menggantinya dengan art final tidak mengubah logika.
+- Placeholder hanya hidup di child `Visual` (ARCHITECTURE 5.1), sehingga menggantinya dengan art final tidak mengubah logika. **Pengecualian:** tile placeholder berada di Tilemap pada prefab level.
 - Simbol pembeda warna untuk aksesibilitas (3.5) belum wajib di placeholder; cukup warna.
 
 ---
@@ -653,7 +655,7 @@ Struktur folder proyek **[DECIDED]** didefinisikan di **`ARCHITECTURE.md` Bagian
 | OQ-5 | Tidak ada fuel atau batas thrust. |
 | OQ-6 | *Digantikan v0.17 oleh OQ-24:* tidak ada state diam menunggu input pertama. |
 | OQ-7 | Web (WebGL), PC dan mobile seamless, kontrol sederhana. |
-| OQ-8 | Art style: lihat `ART_GUIDELINES.md` (flat minimal, Krita, 1280 x 720). Menggantikan arah pencil vector di Figma. |
+| OQ-8 | Art style: lihat `ART_GUIDELINES.md` (vektor flat minimal di Figma, ekspor PNG, tile 360 x 360 px = 1 unit, PPU 360; tanpa pixel art dan tanpa shader smoothing). Menggantikan arah Krita 1280 x 720 dan eksperimen pixel art (dibatalkan). |
 | OQ-9 | Box diambil otomatis; lepas otomatis hanya saat menyentuh Box Pad **berwarna sama**; jika tidak, tetap tergantung sampai dikembalikan ke Home Pad. |
 | OQ-10 | Pintu terbuka hanya selama Box berada di Switch Pad. |
 | OQ-11 | Box menggantung dan berayun lewat joint. |
@@ -709,7 +711,7 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 |---|---|---|---|
 | A-01 | Dimensi | 2D side-view, satu layar, bukan top-down | [x] |
 | A-02 | Belok Kiri + Kanan bersamaan | Saling meniadakan | [x] |
-| A-03 | Tinggi Area Pendaratan | Sekitar 1 unit (40 px), dituning | [x] |
+| A-03 | Tinggi Area Pendaratan | Sekitar 1 unit, dituning | [x] |
 | A-04 | `exitGraceSeconds` | 0,05 detik | [x] |
 | A-05 | Umpan balik Landing Zone | Berdenyut saat roket di area | [x] |
 | A-06 | Setelah menang | **DIUBAH:** tanpa layar win; transisi langsung ke level berikutnya | [x] |
@@ -762,8 +764,11 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | A-53 | Label Play/Continue | Play jika `highestCompletedLevelNumber` = 0, selain itu Continue; Continue memuat level `highestCompletedLevelNumber + 1`; semua level selesai → membuka Level Select | [ ] |
 | A-54 | Data rusak | Fallback ke data awal tanpa crash; `saveVersion` disiapkan untuk migrasi | [ ] |
 | A-55 | Akses progress dari UI | Presentation membaca progress lewat antarmuka read-only `IProgressReader` (Core) yang diimplementasi `SaveService` (App); `GameBootstrap` menyambungkannya | [ ] |
+| A-56 | Pipeline art | Vektor di Figma, ekspor PNG 1x. Tile **360 x 360 px = 1 unit** (Grid 1 x 1), **PPU 360** untuk sprite dunia. Tanpa pixel art dan tanpa shader smoothing (eksperimen tile pixel dibatalkan) | [x] |
+| A-57 | Import tekstur dunia | Trilinear dengan mipmap aktif (art tampil 4,5x sampai 9x lebih kecil dari ukuran asli); kompresi kualitas tinggi atau None. Dikonfirmasi lewat uji M10 | [ ] |
+| A-58 | Sambungan tile | Sisi sambung terisi penuh sampai tepi tile; bila garis celah muncul, pertimbangkan Sprite Atlas dengan padding | [ ] |
 
-**Asumsi di `ART_GUIDELINES.md`** (dicatat agar lengkap): palet awal, preset brush Krita, ukuran awal elemen kelipatan 20 px, pivot sprite, daftar animasi MVP, ukuran frame animasi tutorial, dan `.kra` di `ArtSource/`.
+**Asumsi di `ART_GUIDELINES.md`** (dicatat agar lengkap): palet awal, ukuran awal elemen (kelipatan 180 px), satu PNG per tile, margin objek non-tile, `colliderType` Grid untuk tile kotak, struktur file Figma dan cadangan di `ArtSource/`, pivot sprite, daftar animasi MVP, dan ukuran frame animasi tutorial.
 
 ---
 
@@ -780,7 +785,7 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | Box Pad | Platform bertanda warna yang menerima Box berwarna sama |
 | Home Pad | Pad tempat Box mulai (terpisah dari Switch Pad) |
 | Control Safe Zone | Area di sekitar tombol touch yang tidak boleh berisi elemen interaktif penting |
-| Level Art | Gambar level 1280 x 720 (dibuat di Krita) yang menjadi visual satu level; collision dibuat terpisah |
+| Tilemap / Tile | Unity 2D Tilemap pada prefab level. Satu tile = 1 unit = 360 x 360 px art vektor dari Figma (PPU 360). Collider otomatis lewat `TilemapCollider2D` + `CompositeCollider2D` |
 | Switch Pad (Switch) | Box Pad yang terhubung ke Pintu |
 | Pintu | Rintangan yang terbuka hanya saat Switch Pad terisi Box yang cocok |
 | Landing Zone (Safe Zone) | Platform solid + Area Pendaratan; roket harus berada di area 0,2 detik untuk menang; Tip menyentuh platformnya tidak crash |
@@ -823,3 +828,4 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | 0.23 | 2026-10-12 | **Level Authoring diganti Tilemap (7.4):** menggantikan gambar penuh 1280x720 + collision manual. Menggunakan Unity 2D Tilemap (Grid) dengan TilemapCollider2D + CompositeCollider2D untuk Platform dan Boundary. |
 | 0.24 | 2026-10-13 | **Efek Squish & Stretch Roket (10.2):** Menambahkan efek visual prosedural squish & stretch serta dorongan vertikal ke atas pada SpriteRenderer Body dan kedua Thruster saat tombol Thrust aktif via `RocketVisual`. |
 | 0.25 | 2026-10-13 | **Penyempurnaan Squish & Crash Visual (10.2):** Pemisahan frekuensi/amplitudo squish antara Body (~5%, 18 Hz) dan Thruster (~10%, 34 Hz, punchy), serta memastikan seluruh SpriteRenderer Thruster & Flame disembunyikan saat roket meledak via `ExplosionEffect`. |
+| 0.24 | 2026-10-14 | **Sinkron arah art:** vektor di Figma (bukan Krita), tile 360 x 360 px = 1 unit, PPU 360; tanpa pixel art dan shader smoothing (eksperimen tile pixel dibatalkan). Grid Tilemap 1 x 1 unit. Sisa teks gambar level 1280 x 720, PPU 40, dan collider manual dibersihkan (1, 3.3, 6, 7.4, 7.5, 10.1, 10.4, OQ-8, glosarium). A-56 s/d A-58. |

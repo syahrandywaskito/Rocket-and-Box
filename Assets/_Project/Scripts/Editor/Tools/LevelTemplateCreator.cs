@@ -26,6 +26,21 @@ namespace ProjectRocket.Editor.Tools
             window.InitDefaults();
         }
 
+        [MenuItem("Tools/Project Rocket/Regenerate Level Template (Tilemap)", false, 32)]
+        public static void RegenerateTemplateMenuItem()
+        {
+            GenerateDefaultTemplatePrefab();
+        }
+
+        [InitializeOnLoadMethod]
+        private static void AutoEnsureTilemapTemplate()
+        {
+            if (!System.IO.File.Exists(TemplatePrefabPath) || !IsTilemapTemplate(TemplatePrefabPath))
+            {
+                GenerateDefaultTemplatePrefab();
+            }
+        }
+
         private void InitDefaults()
         {
             LevelCatalog catalog = GetLevelCatalog();
@@ -40,7 +55,7 @@ namespace ProjectRocket.Editor.Tools
         {
             EditorGUILayout.Space(8);
             EditorGUILayout.LabelField("Level Creator Wizard", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Membuat prefab level baru dari template, membuat asset LevelData, dan mendaftarkannya ke LevelCatalog.", UnityEditor.MessageType.Info);
+            EditorGUILayout.HelpBox("Membuat prefab level baru dari template 2D Tilemap, membuat asset LevelData, dan mendaftarkannya ke LevelCatalog.", UnityEditor.MessageType.Info);
 
             EditorGUILayout.Space(8);
             levelNumber = EditorGUILayout.IntField("Nomor Level", levelNumber);
@@ -54,9 +69,20 @@ namespace ProjectRocket.Editor.Tools
             }
 
             EditorGUILayout.Space(6);
-            if (!System.IO.File.Exists(TemplatePrefabPath))
+            bool templateExists = System.IO.File.Exists(TemplatePrefabPath);
+            bool isTilemap = templateExists && IsTilemapTemplate(TemplatePrefabPath);
+
+            if (!templateExists || !isTilemap)
             {
-                if (GUILayout.Button("Generate Default Level_Template.prefab"))
+                EditorGUILayout.HelpBox("Level_Template.prefab belum menggunakan struktur 2D Tilemap (Grid). Klik tombol di bawah untuk men-generate template Tilemap.", UnityEditor.MessageType.Warning);
+                if (GUILayout.Button("Generate Level_Template.prefab (Tilemap)", GUILayout.Height(28)))
+                {
+                    GenerateDefaultTemplatePrefab();
+                }
+            }
+            else
+            {
+                if (GUILayout.Button("Force Re-generate Level_Template.prefab (Tilemap)"))
                 {
                     GenerateDefaultTemplatePrefab();
                 }
@@ -68,8 +94,8 @@ namespace ProjectRocket.Editor.Tools
             EnsureDirectoryExists(PrefabFolder);
             EnsureDirectoryExists(DataFolder);
 
-            // Pastikan template prefab tersedia
-            if (!System.IO.File.Exists(TemplatePrefabPath))
+            // Pastikan template prefab tersedia dan menggunakan struktur 2D Tilemap
+            if (!System.IO.File.Exists(TemplatePrefabPath) || !IsTilemapTemplate(TemplatePrefabPath))
             {
                 GenerateDefaultTemplatePrefab();
             }
@@ -174,18 +200,35 @@ namespace ProjectRocket.Editor.Tools
             string startPadPrefabPath = "Assets/_Project/Prefabs/LevelElements/StartPad.prefab";
             string landingZonePrefabPath = "Assets/_Project/Prefabs/LevelElements/LandingZone.prefab";
 
+            GameObject sp = null;
             GameObject startPadAsset = AssetDatabase.LoadAssetAtPath<GameObject>(startPadPrefabPath);
             if (startPadAsset != null)
             {
-                GameObject sp = (GameObject)PrefabUtility.InstantiatePrefab(startPadAsset, rootGo.transform);
+                sp = (GameObject)PrefabUtility.InstantiatePrefab(startPadAsset, rootGo.transform);
                 sp.transform.localPosition = new Vector3(-10f, -6f, 0f);
             }
 
+            GameObject lz = null;
             GameObject landingZoneAsset = AssetDatabase.LoadAssetAtPath<GameObject>(landingZonePrefabPath);
             if (landingZoneAsset != null)
             {
-                GameObject lz = (GameObject)PrefabUtility.InstantiatePrefab(landingZoneAsset, rootGo.transform);
+                lz = (GameObject)PrefabUtility.InstantiatePrefab(landingZoneAsset, rootGo.transform);
                 lz.transform.localPosition = new Vector3(10f, 6f, 0f);
+            }
+
+            LevelRoot levelRoot = rootGo.GetComponent<LevelRoot>();
+            if (levelRoot != null)
+            {
+                SerializedObject rootSo = new SerializedObject(levelRoot);
+                if (sp != null)
+                {
+                    rootSo.FindProperty("startPad").objectReferenceValue = sp.GetComponent<StartPad>();
+                }
+                if (lz != null)
+                {
+                    rootSo.FindProperty("landingZone").objectReferenceValue = lz.GetComponent<LandingZone>();
+                }
+                rootSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
             GameObject templateAsset = PrefabUtility.SaveAsPrefabAsset(rootGo, TemplatePrefabPath);
@@ -194,6 +237,26 @@ namespace ProjectRocket.Editor.Tools
             AssetDatabase.SaveAssets();
             Debug.Log($"[LevelTemplateCreator] Template Tilemap berhasil dibuat di: {TemplatePrefabPath}");
             return templateAsset;
+        }
+
+        /// <summary>
+        /// Memeriksa apakah prefab template sudah memiliki struktur 2D Tilemap (Grid).
+        /// </summary>
+        public static bool IsTilemapTemplate(string path)
+        {
+            if (!System.IO.File.Exists(path))
+            {
+                return false;
+            }
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                return false;
+            }
+
+            Grid grid = prefab.GetComponentInChildren<Grid>(true);
+            return grid != null;
         }
 
         private static void AddLevelToCatalog(LevelData newLevel)

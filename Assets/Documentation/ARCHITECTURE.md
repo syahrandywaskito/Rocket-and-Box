@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.17)
+# Project Rocket — Architecture & Code Guidelines (v0.19)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -19,7 +19,7 @@
 
 ## 1. Tujuan Arsitektur [DECIDED]
 
-1. **Data, Visual, dan Sistem terpisah.** Mengganti art (placeholder → pencil style) atau nilai tuning tidak boleh menyentuh logika.
+1. **Data, Visual, dan Sistem terpisah.** Mengganti art (placeholder → art vektor final) atau nilai tuning tidak boleh menyentuh logika.
 2. **Modular dan mudah di-extend.** Mekanik baru (misalnya Wind Zone, warna Box baru) ditambah dengan menambah modul, bukan mengubah modul lama.
 3. **Membuat level mudah dan cepat.** Level adalah prefab yang digambar/dirakit di editor; menambah level tidak butuh perubahan kode.
 
@@ -34,10 +34,11 @@ Prinsip pendukung: sederhana, mudah dibaca, **tidak over-engineering** (game kec
 | Engine | Unity **6000.6.0f1**, **URP 2D** |
 | Bahasa | C# |
 | Target | WebGL (PC dan mobile browser) |
-| Level art | Gambar level 1280 x 720 (Krita) sebagai `SpriteRenderer` + `PolygonCollider2D`/`EdgeCollider2D` manual untuk boundary dan platform. **Tanpa SpriteShape** |
+| Level art | **Unity 2D Tilemap** (Grid 1 x 1 unit) dengan `TilemapCollider2D` + `CompositeCollider2D` untuk platform dan boundary. **Tanpa SpriteShape dan tanpa gambar level penuh** |
+| Art | Vektor di Figma, ekspor PNG 1x. Tile 360 x 360 px = 1 unit, **PPU 360**. Tanpa pixel art dan tanpa shader custom (`ART_GUIDELINES.md`) **[DECIDED]** |
 | Input | Unity **Input System** package, dibungkus abstraksi `IRocketInputSource` **[DECIDED]**. Tiga aksi (`Thrust`, `TurnLeft`, `TurnRight`) didefinisikan di satu `InputActionAsset`, tiap aksi punya beberapa binding aktif bersamaan (Thrust: `W`/Panah Atas/Spasi; TurnLeft: `A`/Panah Kiri; TurnRight: `D`/Panah Kanan). Struktur ini harus mendukung **rebinding** (UI Settings Post-MVP); override disimpan lewat `SaveService` |
 | Fisika | Physics 2D (`Rigidbody2D`), logika fisika di `FixedUpdate` |
-| Resolusi referensi | **1280 x 720 px**. Level Frame 32 x 18 unit (40 px per unit). Canvas Scaler UI: *Scale With Screen Size*, reference 1280 x 720, mode *Expand* agar UI tidak terpotong **[DECIDED]** |
+| Resolusi referensi | **1280 x 720 px**. Level Frame 32 x 18 unit (di 720p, 1 unit tampil sekitar 40 piksel layar; ini acuan layar, bukan ukuran aset). Canvas Scaler UI: *Scale With Screen Size*, reference 1280 x 720, mode *Expand* agar UI tidak terpotong **[DECIDED]** |
 | Tidak dipakai | DI container, Addressables, ECS/DOTS, singleton global |
 
 ---
@@ -75,7 +76,7 @@ Data  ←  Core  ←  Gameplay  ←  App
 ```
 Assets/
 ├── _Project/
-│   ├── Art/                     (gambar level, sprite objek; lihat ART_GUIDELINES.md)
+│   ├── Art/                     (tile, sprite objek, tile palette; lihat ART_GUIDELINES.md Bagian 9)
 │   ├── Audio/
 │   ├── Data/                    (asset ScriptableObject)
 │   │   ├── Config/              (RocketConfig.asset)
@@ -102,9 +103,10 @@ Assets/
 │   │   └── Editor/              (ProjectRocket.Editor.asmdef)
 │   └── Tests/
 │       └── EditMode/            (tes untuk Core)
-└── Docs/
+└── Documentation/
     ├── PROJECT_ROCKET_PRD.md
-    └── ARCHITECTURE.md
+    ├── ARCHITECTURE.md
+    └── ART_GUIDELINES.md
 ```
 
 ---
@@ -144,12 +146,12 @@ Rocket (prefab)
 
 ### 5.3 Placeholder Art [DECIDED]
 
-Fase saat ini memakai **placeholder shape sederhana** (daftar lengkap di PRD 10.4): roket dari persegi panjang + segitiga, gambar level placeholder berupa blok abu gelap, pad/Box/Pintu dari persegi berwarna.
+Fase saat ini memakai **placeholder shape sederhana** (daftar lengkap di PRD 10.4): roket dari persegi panjang + segitiga, tile placeholder abu gelap pada Tilemap, pad/Box/Pintu dari persegi berwarna.
 
-- Semua placeholder dipasang di **child `Visual`** setiap prefab. **Dilarang** menaruh sprite placeholder di root logika.
+- Semua placeholder dipasang di **child `Visual`** setiap prefab. **Dilarang** menaruh sprite placeholder di root logika. **Pengecualian:** tile placeholder berada di `PlatformTilemap`/`BoundaryTilemap` pada prefab level.
 - Pakai sprite bawaan Unity (2D > Sprites) dan warna datar. Tidak ada aset final dulu.
 - **Tip** diberi warna menonjol agar mudah dibedakan.
-- Mengganti ke art pencil vector nanti hanya mengubah isi `Visual`, tanpa menyentuh kelas Gameplay atau Core.
+- Mengganti ke art vektor final (Figma) nanti hanya mengubah isi `Visual`, tanpa menyentuh kelas Gameplay atau Core.
 
 ### 5.4 Animasi: Transformasi di Engine [DECIDED]
 
@@ -284,7 +286,7 @@ Langkah wajib di `LevelLoader`:
 
 | Tool | Fungsi |
 |---|---|
-| `LevelValidator` | Memeriksa level: ada tepat 1 `StartPad` dan `LandingZone` (dengan child `LandingArea` berupa trigger); `LevelArt` berukuran 1280 x 720 di (0, 0) dengan PPU 40; collider boundary menutup frame dan tepat di tepi; setiap Box punya Home Pad dan Switch Pad berwarna sama; Pintu tertaut ke Switch Pad; semua collider/renderer berada di dalam Level Frame; elemen penting tidak berada di Control Safe Zone (PRD 9.1). **Tidak bisa** memeriksa kesesuaian gambar dengan collider |
+| `LevelValidator` | Memeriksa level: ada tepat 1 `StartPad` dan `LandingZone` (dengan child `LandingArea` berupa trigger); `Grid` ber-cell size 1 x 1 dengan `PlatformTilemap` (layer `Platform`) dan `BoundaryTilemap` (layer `Boundary`), masing-masing memiliki `TilemapCollider2D` (Used By Composite), `CompositeCollider2D`, dan `Rigidbody2D` Static; `BoundaryTilemap` menutup seluruh tepi Level Frame tanpa celah; setiap Box punya Home Pad dan Switch Pad berwarna sama; Pintu tertaut ke Switch Pad; semua tile, collider, dan renderer berada di dalam Level Frame; elemen penting tidak berada di Control Safe Zone (PRD 9.1) |
 | `PlayFromLevelTool` | Tombol "Play dari level ini" agar tidak perlu melewati menu |
 | `ControlSafeZoneGizmo` | Menampilkan Control Safe Zone di Scene view |
 | `LevelFrameGizmo` | Menggambar kotak Level Frame di Scene view (termasuk di Prefab Mode) memakai `LevelFrameConfig`, sebagai acuan saat menggambar level |
@@ -300,7 +302,7 @@ Detail aturan dan nilai ada di PRD 7.5. Ringkasan implementasi:
 - **`LevelCameraFitter`** (Presentation) menghitung ukuran kamera: `orthographicSize = max(tinggiFrame / 2, lebarFrame / (2 * rasioLayar))`, dan memposisikan kamera di (0, 0, -10). Dijalankan saat `OnLevelLoaded` dan saat ukuran layar berubah. Perubahan ukuran layar dideteksi dengan membandingkan nilai `Screen.width`/`Screen.height` sebelumnya di `Update` (tanpa alokasi).
 - **Background** dibuat cukup besar untuk menutupi area tambahan di rasio layar ekstrem.
 - **UI** memakai Canvas Scaler (*Scale With Screen Size*, reference 1280 x 720, *Expand*) dan `Screen.safeArea` untuk posisi tombol touch.
-- **WebGL:** canvas mengisi container portal; Unity secara default menyamakan resolusi render dengan ukuran canvas. Jika perlu mengatur sendiri (misalnya `devicePixelRatio` untuk performa mobile), lakukan di template `index.html` **[DECIDED]**; nilainya dapat diatur pemain di Settings (kualitas grafis, A-36).
+- **WebGL:** canvas mengisi container portal; Unity secara default menyamakan resolusi render dengan ukuran canvas. Jika perlu mengatur sendiri (misalnya `devicePixelRatio` untuk performa mobile), lakukan di template `index.html` **[DECIDED]**; tidak ada pengaturan grafis untuk pemain (A-36 ditolak).
 
 ---
 
@@ -476,8 +478,8 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 |---|---|
 | `Rocket` | Body collider roket |
 | `Tip` | Collider Tip roket |
-| `Platform` | Collider platform pada gambar level, dan rintangan |
-| `Boundary` | Dinding pembatas level |
+| `Platform` | Collider `PlatformTilemap` (terrain) dan rintangan |
+| `Boundary` | Collider `BoundaryTilemap` (dinding pembatas level) |
 | `LandingZone` | Collider solid platform Landing Zone |
 | `LandingArea` | Trigger di sisi atas Landing Zone (deteksi hold) |
 | `StartPad` | Platform Start Pad (Tip aman) |
@@ -486,7 +488,7 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 | `Door` | Pintu tertutup |
 
 - Gunakan **layer/tag, bukan nama objek**, untuk membedakan benda.
-- `Rigidbody2D` roket memakai **Collision Detection: Continuous**, terutama jika boundary memakai `EdgeCollider2D` tipis, agar roket tidak menembus.
+- `Rigidbody2D` roket memakai **Collision Detection: Continuous**, agar roket tidak menembus collider tilemap yang tipis.
 - Matriks tabrakan (Edit → Project Settings → Physics 2D) diatur agar `Tip` berinteraksi dengan `Platform`, `Boundary`, `Door`, `Box`. **`LandingZone` dan `StartPad` tidak dianggap bahaya bagi Tip.**
 - Box yang sedang dibawa **mengabaikan tabrakan** dengan roket pembawanya selama menempel (`Physics2D.IgnoreCollision`).
 - Prefab `LandingZone` = **platform solid** (layer `LandingZone`) + child **`LandingArea`** (trigger, layer `LandingArea`) di sisi atasnya. Roket (bagian mana pun, termasuk Tip) yang berada di dalam `LandingArea` mengisi timer hold; `OnLandingZoneReached` dilaporkan **setelah hold selesai**. `TipDetector` **mengabaikan** kontak dengan layer `LandingZone` dan `StartPad`.
@@ -514,7 +516,8 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 - **DI container** (VContainer, Zenject, Reflex). Composition root manual cukup untuk game ini.
 - **Addressables.** Build kecil; ScriptableObject yang dimuat lewat Addressables juga bisa berperilaku berbeda antara editor dan build.
 - **ECS/DOTS.** Hanya ada beberapa objek fisika.
-- **SpriteShape** dan **animasi sprite per frame.** Level berupa gambar penuh dengan collider manual, dan animasi lewat transformasi (5.4).
+- **SpriteShape**, **pixel art dengan shader smoothing custom**, dan **animasi sprite per frame.** Level dibangun dari Tilemap + `CompositeCollider2D`, art berupa PNG vektor dari Figma (PPU 360), dan animasi lewat transformasi (5.4).
+- **Tilemap Extras / Rule Tile** dan paket **Vector Graphics (SVG)**: tidak dipakai tanpa persetujuan developer (mengubah `Packages/manifest.json`).
 - **Event channel untuk semuanya.** Hanya untuk hal lintas sistem (lihat 6).
 
 Pertimbangan **WebGL**: hindari alokasi di `Update`/`FixedUpdate` (tanpa LINQ, tanpa `new` di loop panas); gunakan pooling untuk partikel/efek yang sering muncul; jangan memakai thread; jangan bergantung pada `Resources` atau file sistem.
@@ -793,3 +796,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.18 | 2026-10-12 | **Level Authoring migrasi ke Unity 2D Tilemap (7.1, 7.4):** menggantikan alur gambar 1280x720 terpisah per level. Prefab level memuat Grid dengan Tilemap Platform dan Boundary memakai TilemapCollider2D + CompositeCollider2D. |
 | 0.19 | 2026-10-13 | **Efek Squish & Stretch Roket (5.4, 9.4):** Implementasi `RocketVisual` di Presentation untuk menangani deformasi dinamis squish & stretch serta dorongan vertikal ke atas pada SpriteRenderer Body dan kedua Thruster saat tombol dorong (Thrust) aktif. |
 | 0.20 | 2026-10-13 | **Penyempurnaan Squish & Crash Visual (5.4):** Penyesuaian `RocketVisual` dengan pemisahan squish Body (~5%, 18 Hz) dan Thruster (~10%, 34 Hz, punchy), serta memastikan seluruh SpriteRenderer Thruster disembunyikan saat crash via `ExplosionEffect`. |
+| 0.19 | 2026-10-14 | **Sinkron arah art (ART_GUIDELINES v0.8):** vektor Figma, tile 360 x 360 px = 1 unit, PPU 360, tanpa pixel art dan shader custom. Tabel teknologi (2), folder (4, `Documentation/`), placeholder (5.3), `LevelValidator` (7.5, memeriksa Tilemap bukan `LevelArt`), layer fisika (10), dan 12 dibersihkan dari sisa gambar level penuh. Perbaikan 7.6: tidak ada pengaturan grafis pemain. |

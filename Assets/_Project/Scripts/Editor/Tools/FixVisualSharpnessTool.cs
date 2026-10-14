@@ -16,6 +16,21 @@ namespace ProjectRocket.Editor.Tools
         private const string Renderer2DAssetPath = "Assets/Settings/Renderer2D.asset";
         private const string UniversalRPAssetPath = "Assets/Settings/UniversalRP.asset";
 
+        /// <summary>
+        /// Menerapkan setting tekstur secara otomatis saat Editor dimuat (idempoten, hanya menyentuh tekstur yang belum sesuai).
+        /// </summary>
+        [InitializeOnLoadMethod]
+        private static void AutoApplyTextureSettings()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (OptimizeRocketTextures() > 0)
+                {
+                    AssetDatabase.SaveAssets();
+                }
+            };
+        }
+
         [MenuItem("Tools/Project Rocket/Apply Visual Sharpness Settings", priority = 40)]
         public static void ApplyVisualSharpnessSettings()
         {
@@ -27,7 +42,7 @@ namespace ProjectRocket.Editor.Tools
             AssetDatabase.Refresh();
 
             string message = $"Pengaturan ketajaman visual berhasil diterapkan!\n\n" +
-                             $"- Tekstur dioptimasi: {texturesUpdated} file (Mipmap Kaiser, Uncompressed, Bilinear)\n" +
+                             $"- Tekstur dioptimasi: {texturesUpdated} file (Mipmap Kaiser, Uncompressed, Trilinear)\n" +
                              $"- URP 2D Light Scale: {(lightScaleUpdated ? "1.0 (Full Res)" : "Sudah 1.0 atau tidak ditemukan")}\n" +
                              $"- URP MSAA: {(msaaUpdated ? "4x Anti-Aliasing" : "Sudah 4x atau tidak ditemukan")}\n\n" +
                              $"Silakan verifikasi tampilan visual di Game view pada resolusi 1280x720 (Scale 1x).";
@@ -75,10 +90,10 @@ namespace ProjectRocket.Editor.Tools
                     isModified = true;
                 }
 
-                // 2. Filter mode Bilinear (halus antar level mipmap)
-                if (importer.filterMode != FilterMode.Bilinear)
+                // 2. Filter mode Trilinear (transisi halus antar level mipmap)
+                if (importer.filterMode != FilterMode.Trilinear)
                 {
-                    importer.filterMode = FilterMode.Bilinear;
+                    importer.filterMode = FilterMode.Trilinear;
                     isModified = true;
                 }
 

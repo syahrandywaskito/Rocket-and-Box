@@ -3,6 +3,7 @@ using ProjectRocket.Data;
 using ProjectRocket.Gameplay;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace ProjectRocket.Editor.Tools
 {
@@ -46,7 +47,7 @@ namespace ProjectRocket.Editor.Tools
         {
             EditorGUILayout.Space(8);
             EditorGUILayout.LabelField("Level Prefab Validator", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Memeriksa kelengkapan LevelRoot, StartPad, LandingZone (child LandingArea), batas Level Frame, Control Safe Zone, dan relasi Box/Pad/Pintu.", UnityEditor.MessageType.Info);
+            EditorGUILayout.HelpBox("Memeriksa kelengkapan LevelRoot, struktur 2D Tilemap (Grid, PlatformTilemap, BoundaryTilemap), StartPad, LandingZone (child LandingArea), batas Level Frame, Control Safe Zone, dan relasi Box/Pad/Pintu.", UnityEditor.MessageType.Info);
 
             EditorGUILayout.Space(6);
             targetPrefab = (GameObject)EditorGUILayout.ObjectField("Level Prefab", targetPrefab, typeof(GameObject), false);
@@ -123,7 +124,10 @@ namespace ProjectRocket.Editor.Tools
                 list.Add(new ValidationEntry(MessageType.Info, "Komponen LevelRoot ditemukan.", root));
             }
 
-            // 2. Periksa StartPad
+            // 2. Periksa Struktur 2D Tilemap & Deteksi Alur Lama (PRD v0.24, ARCHITECTURE 7.1 & 7.4)
+            ValidateTilemapStructure(levelGo, list);
+
+            // 3. Periksa StartPad
             StartPad[] startPads = levelGo.GetComponentsInChildren<StartPad>(true);
             if (startPads.Length == 0)
             {
@@ -251,6 +255,130 @@ namespace ProjectRocket.Editor.Tools
             }
 
             return list;
+        }
+
+        /// <summary>
+        /// Memeriksa kesesuaian struktur arsitektur 2D Tilemap (Grid, PlatformTilemap, BoundaryTilemap) sesuai PRD v0.24 & ARCHITECTURE 7.1, 7.4.
+        /// </summary>
+        private static void ValidateTilemapStructure(GameObject levelGo, List<ValidationEntry> list)
+        {
+            // A. Deteksi alur lama (Legacy)
+            // 1. SpriteShape
+            Component spriteShape = levelGo.GetComponentInChildren(System.Type.GetType("UnityEngine.U2D.SpriteShapeRenderer, Unity.2D.SpriteShape.Runtime"));
+            if (spriteShape != null)
+            {
+                list.Add(new ValidationEntry(MessageType.Warning, $"Level masih memuat objek alur lama SpriteShape ('{spriteShape.gameObject.name}'). Migrasikan ke 2D Tilemap sesuai PRD v0.24 & ARCHITECTURE 7.1.", spriteShape));
+            }
+
+            // 2. LevelArt (1280x720 / PPU 40)
+            Transform levelArtChild = levelGo.transform.Find("LevelArt");
+            if (levelArtChild != null)
+            {
+                list.Add(new ValidationEntry(MessageType.Warning, "Level masih memuat child 'LevelArt' (alur lama gambar penuh 1280x720 PPU 40). Migrasikan ke Unity 2D Tilemap.", levelArtChild));
+            }
+
+            // B. Deteksi Grid
+            Grid grid = levelGo.GetComponentInChildren<Grid>(true);
+            if (grid == null)
+            {
+                list.Add(new ValidationEntry(MessageType.Error, "Level tidak memiliki komponen Grid untuk Unity 2D Tilemap (wajib ada untuk PlatformTilemap & BoundaryTilemap).", levelGo));
+                return;
+            }
+
+            list.Add(new ValidationEntry(MessageType.Info, "Komponen Grid untuk 2D Tilemap ditemukan.", grid));
+
+            // C. Periksa PlatformTilemap
+            int platformLayer = LayerMask.NameToLayer("Platform");
+            Transform platformTransform = null;
+            Tilemap[] tilemaps = levelGo.GetComponentsInChildren<Tilemap>(true);
+            foreach (var tm in tilemaps)
+            {
+                if (tm.gameObject.name.Contains("Platform") || (platformLayer != -1 && tm.gameObject.layer == platformLayer))
+                {
+                    platformTransform = tm.transform;
+                    break;
+                }
+            }
+
+            if (platformTransform == null)
+            {
+                list.Add(new ValidationEntry(MessageType.Error, "Objek 'PlatformTilemap' tidak ditemukan di dalam Grid level.", grid));
+            }
+            else
+            {
+                ValidateTilemapLayer(platformTransform.gameObject, "Platform", platformLayer, list);
+            }
+
+            // D. Periksa BoundaryTilemap
+            int boundaryLayer = LayerMask.NameToLayer("Boundary");
+            Transform boundaryTransform = null;
+            foreach (var tm in tilemaps)
+            {
+                if (tm.gameObject.name.Contains("Boundary") || (boundaryLayer != -1 && tm.gameObject.layer == boundaryLayer))
+                {
+                    boundaryTransform = tm.transform;
+                    break;
+                }
+            }
+
+            if (boundaryTransform == null)
+            {
+                list.Add(new ValidationEntry(MessageType.Error, "Objek 'BoundaryTilemap' tidak ditemukan di dalam Grid level.", grid));
+            }
+            else
+            {
+                ValidateTilemapLayer(boundaryTransform.gameObject, "Boundary", boundaryLayer, list);
+            }
+        }
+
+        private static void ValidateTilemapLayer(GameObject tmGo, string expectedName, int expectedLayer, List<ValidationEntry> list)
+        {
+            // 1. Layer check
+            if (expectedLayer != -1 && tmGo.layer != expectedLayer)
+            {
+                list.Add(new ValidationEntry(MessageType.Error, $"Layer '{tmGo.name}' adalah '{LayerMask.LayerToName(tmGo.layer)}', harus '{expectedName}'.", tmGo));
+            }
+            else
+            {
+                list.Add(new ValidationEntry(MessageType.Info, $"Layer '{tmGo.name}' sah ({expectedName}).", tmGo));
+            }
+
+            // 2. Tilemap & TilemapRenderer
+            Tilemap tilemap = tmGo.GetComponent<Tilemap>();
+            TilemapRenderer tmRenderer = tmGo.GetComponent<TilemapRenderer>();
+            if (tilemap == null || tmRenderer == null)
+            {
+                list.Add(new ValidationEntry(MessageType.Error, $"'{tmGo.name}' harus memiliki komponen Tilemap dan TilemapRenderer.", tmGo));
+            }
+
+            // 3. TilemapCollider2D
+            TilemapCollider2D tmCol = tmGo.GetComponent<TilemapCollider2D>();
+            if (tmCol == null)
+            {
+                list.Add(new ValidationEntry(MessageType.Error, $"'{tmGo.name}' harus memiliki TilemapCollider2D.", tmGo));
+            }
+            else if (tmCol.compositeOperation != Collider2D.CompositeOperation.Merge)
+            {
+                list.Add(new ValidationEntry(MessageType.Warning, $"TilemapCollider2D pada '{tmGo.name}' disarankan menggunakan compositeOperation = Merge.", tmCol));
+            }
+
+            // 4. CompositeCollider2D
+            CompositeCollider2D compCol = tmGo.GetComponent<CompositeCollider2D>();
+            if (compCol == null)
+            {
+                list.Add(new ValidationEntry(MessageType.Error, $"'{tmGo.name}' harus memiliki CompositeCollider2D untuk menyatukan geometri collision.", tmGo));
+            }
+            else if (compCol.geometryType != CompositeCollider2D.GeometryType.Polygons)
+            {
+                list.Add(new ValidationEntry(MessageType.Warning, $"CompositeCollider2D pada '{tmGo.name}' disarankan menggunakan GeometryType Polygons.", compCol));
+            }
+
+            // 5. Rigidbody2D Static
+            Rigidbody2D rb = tmGo.GetComponent<Rigidbody2D>();
+            if (rb == null || rb.bodyType != RigidbodyType2D.Static)
+            {
+                list.Add(new ValidationEntry(MessageType.Error, $"Rigidbody2D pada '{tmGo.name}' harus Static.", tmGo));
+            }
         }
 
         private static void CheckSafeZoneOverlap(Collider2D col, string label, List<ValidationEntry> list)
