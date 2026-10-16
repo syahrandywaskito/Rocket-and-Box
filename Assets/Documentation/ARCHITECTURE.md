@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.24)
+# Project Rocket — Architecture & Code Guidelines (v0.25)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -420,7 +420,8 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `BoxColorVisualSet` | Asset per warna: memetakan satu `BoxColorDefinition` ke sprite Box, Home Pad, dan Switch Pad (simbol sudah ada di sprite). **[ASSUMPTION A-35]** |
 | `RocketSpawnVisual` | Memainkan pop skala kecil ke besar pada child `Visual` roket saat spawn, dengan easing in-out (kurva animasi) |
 | `RopeVisual` | Menyimulasikan tali (Verlet) dan menggambarnya lewat `LineRenderer`. Mendengarkan `OnBoxGrabbed`/`OnBoxReleased`. Tanpa Rigidbody/collider, array titik dialokasikan sekali. **[DECIDED]** Panjang tali mengikuti jarak aktual roket-Box (jarak diam segmen dihitung tiap frame dari jarak ujung, tanpa alokasi). Ringan untuk WebGL. |
-| `LevelTransitionScreen` | Menutup layar saat `OnLevelTransitionStarted`, me-raise `OnLevelTransitionCovered`, lalu membuka layar saat `OnLevelLoaded` |
+| `LevelTransitionScreen` | **Transisi Antar Level (Cutout).** Menutup layar dengan efek lubang transparan (cutout / iris wipe) yang mengikuti posisi roket di layar saat `OnLevelTransitionStarted` (area luar hitam), me-raise `OnLevelTransitionCovered` saat tertutup penuh, lalu membuka kembali cutout saat `OnLevelLoaded` **[DECIDED v0.25; detail A-64 s/d A-67]** |
+| `SceneTransitionScreen` | **Transisi Antar Scene (Wipe Kiri → Kanan).** Menyapu viewport dari kiri ke kanan (placeholder persegi + kepala roket dengan prinsip animasi juice) khusus saat perpindahan scene `MainMenu` ⇄ `Game`. Bertahan lintas scene (`PersistAcrossScenes`) **[DECIDED v0.25; detail A-60 s/d A-62]** |
 | `TutorialPopupScreen` | Menampilkan tutorial (animasi di tengah, penjelasan di bawah) sesuai `ControlScheme`; navigasi keyboard (`Enter`/`Esc`) atau tombol X/OK di touch; me-raise `OnTutorialClosed` |
 | `AudioPlayer` | Memutar SFX/musik berdasarkan event |
 | `AudioEventPlayer` | **Pemutar audio pusat (port EchoForge).** Mendengarkan `OnAudioPlayRequested`, memilih klip, menerapkan cooldown/`maxInstances`/prioritas, memutar lewat pool atau `MusicCrossfader`, dan menerapkan volume bus (`SetBusVolume`). Bukan singleton. Menggantikan tugas memutar milik `AudioPlayer`; `AudioPlayer` cukup menerjemahkan event game menjadi `OnAudioPlayRequested` **[ASSUMPTION A-59]** |
@@ -453,8 +454,8 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `KeyboardInputSource` / `TouchInputSource` | Membaca input dari satu jenis perangkat (implementasi `IRocketInputSource`). Keyboard memakai binding default: Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan; semua binding aktif bersamaan |
 | `ControlRebindingService` | **[Post-MVP]** Menjalankan rebinding tombol dan menyimpan override lewat `SaveService` |
 | `SaveService` | Menyimpan dan membaca `SaveData` sebagai satu JSON di `PlayerPrefs`; mengimplementasi `IProgressReader`. Menyimpan segera saat `OnLevelCompleted`, `OnTutorialClosed`, dan `OnSettingsChanged`; memanggil `PlayerPrefs.Save()` tiap penulisan (WebGL); fallback ke data awal jika data rusak. **[ASSUMPTION A-51 s/d A-55]** |
-| `GameSession` | Menyimpan level terpilih dan data sesi aktif (`ScriptableObject` di Data/Session) |
-| `SceneLoader` | Memuat scene (`MainMenu`, `Game`) atas event `OnLevelSelected` dan `OnLevelSelectRequested` |
+| `GameSession` | Menyimpan level terpilih, posisi dunia roket terakhir untuk cutout transisi level (`A-64`), dan data sesi aktif (`ScriptableObject` di Data/Session) |
+| `SceneLoader` | Memuat scene (`MainMenu`, `Game`) atas event `OnLevelSelected` dan `OnLevelSelectRequested` berkoordinasi dengan `SceneTransitionScreen` |
 | `ControlSchemeDetector` | Mengumpulkan sinyal platform dan input, memanggil `ControlSchemeResolver`, dan me-raise `OnControlSchemeChanged`. Punya field `forcedControlScheme` untuk uji di Editor |
 | `PlatformSignalReader` | Membaca sinyal platform: `Application.isMobilePlatform` dan, di build WebGL, sinyal browser lewat plugin JS `PlatformSignals.jslib` |
 
@@ -464,8 +465,8 @@ Detail layar dan alur ada di PRD 9.2 sampai 9.5. Ringkasan struktur:
 
 - **Teknologi:** uGUI (Canvas Screen Space Overlay) + Canvas Scaler (Scale With Screen Size, reference 1280 x 720, mode Expand) **[DECIDED]**.
 - **Scene:**
-  - `MainMenu` (`MainMenu.unity`): `StartScreen`, `MainMenuScreen`, `LevelSelectScreen`, `SettingsScreen`, `RotateDevicePrompt`, `ControlSchemeDetector`, `SceneLoader`, serta `AudioSystem` (`PersistAcrossScenes`, `AudioEventPlayer`, `AudioPlayer`, `MusicCrossfader`) yang bertahan antar scene **[DECIDED: DontDestroyOnLoad]**.
-  - `Game` (`Game.unity`): `HudScreen`, `PauseMenuScreen`, `SettingsScreen`, `TutorialPopupScreen`, `LevelTransitionScreen`, `TouchButtonsUI`, `RotateDevicePrompt`.
+  - `MainMenu` (`MainMenu.unity`): `StartScreen`, `MainMenuScreen`, `LevelSelectScreen`, `SettingsScreen`, `RotateDevicePrompt`, `ControlSchemeDetector`, `SceneLoader`, serta objek persisten antar scene (`AudioSystem` dan `SceneTransitionScreen` dengan `PersistAcrossScenes`) **[DECIDED: DontDestroyOnLoad]**.
+  - `Game` (`Game.unity`): `HudScreen`, `PauseMenuScreen`, `SettingsScreen`, `TutorialPopupScreen`, `LevelTransitionScreen` (cutout posisi roket), `TouchButtonsUI`, `RotateDevicePrompt`.
 - **Satu kelas per layar** (SRP). `ScreenRouter` hanya mengatur layar mana yang tampil.
 - **UI tidak berisi logika game.** UI mengirim event (`OnPauseRequested`, `OnLevelSelected`, ...) dan mendengarkan event/state (`OnGameStateChanged`, `OnLevelCompleted`). Ini mengikuti aturan layer: Presentation tidak memanggil Gameplay.
 - **Alur level terpilih:** `LevelSelectScreen` / `MainMenuScreen` me-raise `OnLevelSelected` → `SceneLoader` mencatat level ke `GameSession` dan memuat scene `Game` → `LevelLoader` membaca `GameSession`.
@@ -821,3 +822,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.22 | 2026-10-15 | **Audio EchoForge (port dari Godot):** `AudioEventDefinition`, `AudioLibrary`, `AudioHandle`, `AudioPlayRequest` (Data); `AudioClipSelector`, `AudioEventRuntimeState`, `AudioBusVolumes` dkk (Core, dengan EditMode tests); `AudioEventPlayer`, `AudioVoice(Pool)`, `MusicCrossfader`, `AudioTrigger(2D)` (Presentation); event `OnAudioPlayRequested`. Autoload `/root/Audio` diganti event channel agar tidak ada singleton. A-59. |
 | 0.23 | 2026-10-16 | **Integrasi M8c & Optimasi WebGL Mobile (M10):** `PersistAcrossScenes` dan `AudioButtonClick` (Presentation); `AudioPlayer` diubah menjadi penerjemah event game ke `AudioPlayRequest`. Custom WebGL Template `Assets/WebGLTemplates/Responsive/` (fluid 100% viewport + batas `devicePixelRatio` 1.5 di mobile). Wiring `ControlSchemeDetector` dan `RotateDevicePrompt` di scene `MainMenu` & `Game`. Perbaikan `VirtualTouchButton` dengan pelacakan `activePointerId` tanpa pembatalan `OnPointerExit`. |
 | 0.24 | 2026-10-16 | **Audit & Sinkronisasi Dokumentasi:** Struktur folder Bagian 4 dan daftar scene Bagian 9.6 disinkronkan dengan repo (`MainMenu.unity`, `Game.unity`, `Plugins/WebGL/`, `WebGLTemplates/Responsive/`, `AUDIO_ECHOFORGE.md`). Katalog kelas Bagian 9.4 dilengkapi (`VirtualTouchButton`, `AudioButtonClick`, `PersistAcrossScenes`). Status joint Box di Bagian 15 diperbarui menjadi `[DECIDED]` (`SpringJoint2D`). |
+| 0.25 | 2026-10-16 | **Desain Transisi Antar Scene & Cutout Transisi Level (9.4, 9.5, 9.6):** Penambahan `SceneTransitionScreen` (wipe kiri ke kanan dengan prinsip animasi juice untuk perpindahan `MainMenu` ⇄ `Game`, bertahan lintas scene) dan pembaruan `LevelTransitionScreen` menjadi efek cutout/iris wipe yang mengikuti posisi roket di layar (A-60 s/d A-67, OQ-35 s/d OQ-39). |

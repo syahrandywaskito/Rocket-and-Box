@@ -9,14 +9,39 @@ namespace ProjectRocket.Data
     public class GameSession : ScriptableObject
     {
         [Header("Active Session")]
+
+        /// <summary>Data level yang sedang aktif atau dipilih pemain.</summary>
         [SerializeField] private LevelData currentLevelData;
+
+        /// <summary>Flag runtime untuk membuka langsung layar Level Select saat scene MainMenu dimuat.</summary>
         [System.NonSerialized] private bool openLevelSelectOnLoad;
+
+        /// <summary>Flag runtime penanda apakah layar awal (StartScreen) sudah pernah dilewati.</summary>
         [System.NonSerialized] private bool hasPassedStartScreen;
 
+        /// <summary>Referensi Transform roket yang sedang aktif di level saat ini (A-64).</summary>
+        [System.NonSerialized] private Transform currentRocketTransform;
+
+        /// <summary>Posisi dunia terakhir roket yang tercatat sebagai cadangan jika objek roket telah dihancurkan.</summary>
+        [System.NonSerialized] private Vector3 lastKnownRocketWorldPosition;
+
+        /// <summary>Flag runtime penanda apakah tercatat sudah ada posisi roket yang valid.</summary>
+        [System.NonSerialized] private bool hasRocketPosition;
+
+        /// <summary>Flag runtime penanda apakah masih ada level berikutnya di katalog setelah level aktif saat ini (OQ-39).</summary>
+        [System.NonSerialized] private bool hasNextLevelInCatalog = true;
+
+        /// <summary>
+        /// Mereset state non-serialized saat ScriptableObject diaktifkan.
+        /// </summary>
         private void OnEnable()
         {
             openLevelSelectOnLoad = false;
             hasPassedStartScreen = false;
+            currentRocketTransform = null;
+            lastKnownRocketWorldPosition = Vector3.zero;
+            hasRocketPosition = false;
+            hasNextLevelInCatalog = true;
         }
 
         /// <summary>
@@ -47,12 +72,52 @@ namespace ProjectRocket.Data
         }
 
         /// <summary>
+        /// Menandakan apakah level aktif saat ini masih memiliki level lanjutan di katalog (OQ-39).
+        /// </summary>
+        public bool HasNextLevelInCatalog
+        {
+            get => hasNextLevelInCatalog;
+            set => hasNextLevelInCatalog = value;
+        }
+
+        /// <summary>
         /// Menetapkan level yang dipilih.
         /// </summary>
         /// <param name="levelData">Data level target.</param>
         public void SetSelectedLevel(LevelData levelData)
         {
             currentLevelData = levelData;
+        }
+
+        /// <summary>
+        /// Menyimpan referensi Transform roket aktif agar posisinya dapat dibaca oleh sistem transisi UI tanpa melanggar batas layer (A-64).
+        /// </summary>
+        /// <param name="rocketTransform">Transform instance roket yang baru di-spawn.</param>
+        public void SetCurrentRocketTransform(Transform rocketTransform)
+        {
+            currentRocketTransform = rocketTransform;
+            if (rocketTransform != null)
+            {
+                lastKnownRocketWorldPosition = rocketTransform.position;
+                hasRocketPosition = true;
+            }
+        }
+
+        /// <summary>
+        /// Mengambil posisi dunia roket saat ini (atau posisi terakhir yang tercatat jika Transform sudah tidak aktif).
+        /// </summary>
+        /// <param name="worldPosition">Output posisi dunia roket.</param>
+        /// <returns>True jika posisi roket tersedia; false jika belum pernah ada roket yang di-spawn.</returns>
+        public bool TryGetRocketWorldPosition(out Vector3 worldPosition)
+        {
+            if (currentRocketTransform != null)
+            {
+                lastKnownRocketWorldPosition = currentRocketTransform.position;
+                hasRocketPosition = true;
+            }
+
+            worldPosition = lastKnownRocketWorldPosition;
+            return hasRocketPosition;
         }
 
         /// <summary>
@@ -63,6 +128,10 @@ namespace ProjectRocket.Data
             currentLevelData = null;
             openLevelSelectOnLoad = false;
             hasPassedStartScreen = false;
+            currentRocketTransform = null;
+            lastKnownRocketWorldPosition = Vector3.zero;
+            hasRocketPosition = false;
+            hasNextLevelInCatalog = true;
         }
     }
 }

@@ -194,6 +194,8 @@ namespace ProjectRocket.App
             if (gameSession != null)
             {
                 gameSession.CurrentLevelData = levelData;
+                gameSession.SetCurrentRocketTransform(currentRocketInstance != null ? currentRocketInstance.transform : null);
+                gameSession.HasNextLevelInCatalog = LevelProgression.HasNextLevel(levelIndex, levelCatalog.TotalLevels);
             }
 
             BroadcastLevelLoaded(levelData);

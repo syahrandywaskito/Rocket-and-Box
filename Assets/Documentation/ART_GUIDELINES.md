@@ -215,7 +215,8 @@ Dekorasi tanpa collision (tile atau sprite hias), background di luar frame, dan 
 | Tali Box | Digambar lewat kode (`LineRenderer`), bukan sprite; saat lepas ditarik ke roket lalu hilang (±0,15 detik) |
 | Menang | "Pop" skala pada Landing Zone atau roket |
 | Roket spawn | Pop skala kecil ke besar pada child `Visual` dengan **easing in-out** (collider tidak diskala), lalu jatuh ke Start Pad |
-| Transisi level | Layar menutup lalu membuka (mis. wipe/fade/skala), tanpa layar win |
+| Transisi antar scene (`MainMenu` ⇄ `Game`) | Sapuan (wipe) roket + tirai dari **kiri ke kanan** menutupi lalu membuka viewport (placeholder persegi; nanti memakai sprite roket khusus) |
+| Transisi antar level (di dalam `Game`) | **Cutout (lubang transparan)** yang berpusat pada posisi roket saat berada di `LandingZone` (mengecil dari besar ke kecil menutup posisi roket, area di luar cutout berwarna hitam), tanpa layar win |
 
 Semua nilai (durasi, kurva, kekuatan) dituning di engine.
 

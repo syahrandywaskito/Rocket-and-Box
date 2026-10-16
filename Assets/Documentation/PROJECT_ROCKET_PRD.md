@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.27)
+# Project Rocket — PRD / GDD / System Design (v0.28)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -425,10 +425,13 @@ Aturan:
 Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → Level Select → Gameplay (Scene Game)`.
 
 - **Pemisahan Scene [DECIDED]:** UI menu utama berada di scene `MainMenu`, sedangkan gameplay berada di scene `Game` (atau `Gameplay`).
-- **Transisi Scene [DECIDED]:**
+- **Transisi Scene (`MainMenu` ⇄ `Game`) [DECIDED v0.28]:**
   - Menekan **Play/Continue** di `MainMenuScreen` atau memilih salah satu ubin di `LevelSelectScreen` menaikkan event `OnLevelSelected`.
-  - Komponen `SceneLoader` mendengarkan `OnLevelSelected`, menyimpan referensi level ke `GameSession`, lalu memuat scene gameplay (`Game`).
-  - Dari layar jeda (`PauseMenuScreen`), tombol **Level Select** menaikkan event `OnLevelSelectRequested`; `SceneLoader` memuat scene `MainMenu` yang **langsung membuka Level Select** (bukan Main Menu).
+  - Dari layar jeda (`PauseMenuScreen`), tombol **Level Select** (atau tamatnya level terakhir) menaikkan event `OnLevelSelectRequested`.
+  - Perpindahan antar scene (`MainMenu` → `Game` maupun `Game` → `MainMenu`) menggunakan **Transisi Antar Scene khusus** yang terpisah dari transisi antar level:
+    - **Arah sapuan:** **Kiri ke Kanan** (tirai/roket masuk dari tepi kiri menutup seluruh viewport → `SceneLoader` memuat scene tujuan saat layar tertutup penuh → tirai/roket melanjutkan gerak keluar ke tepi kanan membuka scene baru) **[DECIDED]**.
+    - **Visual:** Nanti memakai asset khusus roket melintas; untuk saat ini memakai **placeholder sprite persegi** yang cukup menutupi seluruh viewport **[DECIDED]**.
+    - **Juice (12 Prinsip Animasi) [DECIDED OQ-35]:** Menggabungkan 4 prinsip: (1) *Slow In & Slow Out* (easing non-linear), (2) *Overlapping Action & Follow Through* (lapisan jejak tirai bertingkat), (3) *Anticipation* singkat di tepi kiri, dan (4) *Squash & Stretch* horizontal saat melesat.
 
 | Layar | Isi | MVP? |
 |---|---|---|
@@ -437,6 +440,7 @@ Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → L
 | **Level Select** | Grid level (lihat 9.4) | Ya |
 | **Settings** | **Slider Musik** dan **slider SFX** (volume), tampilan sederhana tanpa pengaturan visual. Post-MVP: rebinding tombol PC, reset progress, toggle fullscreen | Ya (minimal) |
 | **Peringatan rotasi** | Overlay "putar perangkat ke landscape" saat orientasi portrait di perangkat touch | Ya (web mobile) |
+| **Transisi Antar Scene** | Sapuan (wipe) roket + tirai dari **kiri ke kanan** khusus saat berpindah `MainMenu` ⇄ `Game` (placeholder persegi penutup viewport) | Ya |
 | **Credits** | Daftar kredit | Opsional |
 
 ### 9.3 UI Dalam Game
@@ -445,10 +449,10 @@ Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → L
 |---|---|---|
 | **HUD** | Nomor level, tombol **Pause**, tombol **Restart**; tombol touch di mobile (9.1). **Tanpa indikator tambahan** (HUD sengaja minimal) **[DECIDED]** | Ya |
 | **Pause Menu** | Resume, Restart, Settings, Level Select (tanpa tombol Main Menu). Lihat 9.8 | Ya |
-| **Transisi level** | Efek transisi singkat (layar menutup lalu membuka level baru) setelah win. **Tanpa layar win**, tanpa tombol | Ya |
+| **Transisi Antar Level** | Efek **Cutout (lubang transparan mengikuti siluet roket)** yang berpusat pada posisi roket di `LandingZone` (mengecil membingkai roket, tahan sejenak *hold framing* ~0,14 dtk, lalu menutup hitam penuh), dan membuka kembali dari posisi roket baru di `StartPad` **[DECIDED OQ-36 s/d OQ-38]** | Ya |
 | **Tutorial Pop-up** | Muncul hanya saat ada mekanik baru; lihat 9.7 | Ya (struktur) |
 | **Lose** | **Tanpa layar penuh.** Restart otomatis cepat (≤ ~1 detik) dengan umpan balik singkat (efek hancur) | Ya |
-| **Setelah level terakhir** | Kembali ke Level Select (OQ-26); kelak ke Area Select | Ya |
+| **Setelah level terakhir** | Kembali ke Level Select memakai **Transisi Antar Scene** (wipe kiri-ke-kanan) sebagai penanda seluruh level telah tamat **[DECIDED OQ-26, OQ-39]** | Ya |
 
 - Shortcut PC **[DECIDED]**: `R` restart, `P` pause/resume, `Esc` menutup lapisan UI teratas (9.8). Dapat di-rebind di Post-MVP.
 - Tombol HUD (Pause, Restart) diletakkan di **sudut atas**, jauh dari Control Safe Zone (9.1) yang berada di pojok bawah.
@@ -544,7 +548,8 @@ Arah art, palet, tools (Figma), ukuran (tile 360 x 360 px = 1 unit, PPU 360), da
 - Efek win
 - **Efek pop roket saat spawn** (skala kecil ke besar pada child `Visual`)
 - **Tali Box** (simulasi Verlet visual) dan animasi tali ditarik ke roket saat Box dilepas
-- **Transisi level** setelah win (layar menutup lalu membuka)
+- **Transisi Antar Scene (`MainMenu` ⇄ `Game`) [DECIDED v0.28]:** Sapuan (wipe) roket + tirai dari **kiri ke kanan** (placeholder persegi penutup viewport) dengan 4 prinsip animasi: *Slow In & Slow Out*, *Overlapping Action* berlapis, *Anticipation* singkat, dan *Squash & Stretch* horizontal. Hanya dipakai untuk pindah scene (termasuk saat level terakhir selesai).
+- **Transisi Antar Level (Cutout Siluet Roket) [DECIDED v0.28]:** Saat roket menang di `LandingZone` (dan masih ada level berikutnya), muncul lubang transparan (**cutout mengikuti siluet roket**) yang berpusat pada posisi roket di layar, mengecil membingkai roket dan berhenti sejenak (*hold framing* ~0,14 detik), lalu menutup rapat (area luar berwarna hitam), dan membuka kembali dari posisi roket baru di `StartPad`.
 
 ### 10.3 Audio
 
@@ -681,6 +686,11 @@ Struktur folder proyek **[DECIDED]** didefinisikan di **`ARCHITECTURE.md` Bagian
 | OQ-33 | **Settings sederhana:** hanya slider Musik dan slider SFX. |
 | OQ-34 | **Pause:** semua berhenti termasuk audio; hanya dari Spawning/Playing; resume langsung; Pause Menu tanpa Main Menu (Level Select langsung terbuka); auto-pause saat tab tersembunyi (9.8). |
 | OQ-31 | **Tali visual** (Verlet) dari Grab Point ke Box; physics tetap `SpringJoint2D` (bukan rantai Rigidbody). |
+| OQ-35 | **Prinsip animasi Transisi Scene (Kiri → Kanan):** memakai 4 prinsip: (1) *Slow In & Slow Out* easing, (2) *Overlapping Action & Follow Through* tirai berlapis, (3) *Anticipation* singkat di tepi kiri, dan (4) *Squash & Stretch* horizontal saat melesat (tanpa wobble rotasi). |
+| OQ-36 | **Bentuk Cutout Transisi Level:** langsung mengikuti **siluet sprite roket** (`Rocker_body_F1.png`). |
+| OQ-37 | **Perilaku Cutout saat Membuka Level Baru (`Reveal`):** cutout membuka kembali (membesar) dari titik **posisi roket baru di `StartPad`**. |
+| OQ-38 | **Efek *Hold Framing* pada Cutout Level:** memakai opsi B — cutout mengecil membingkai roket di `LandingZone`, **berhenti sejenak (~0,14 detik, gaya kartun/fun)**, lalu menutup rapat sampai hitam pekat. |
+| OQ-39 | **Transisi setelah Level Terakhir Tamat:** saat level terakhir selesai, langsung menggunakan **Transisi Antar Scene** (wipe kiri-ke-kanan) menuju `MainMenu` (Level Select) sebagai penanda jelas bahwa seluruh level telah tamat. |
 
 #### Masih terbuka
 
@@ -701,7 +711,7 @@ Tidak ada Open Question yang memblokir MVP. Yang masih terbuka:
 
 ### 14.2 Register Asumsi
 
-Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi saat art final masuk. Kolom "Keputusan" mencatat hasil konfirmasi. Catatan **DIUBAH/DIGANTI** berarti jawaban developer mengubah isi asumsi.
+Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi developer. Kolom "Keputusan" mencatat hasil konfirmasi. Catatan **DIUBAH/DIGANTI** berarti jawaban developer mengubah isi asumsi.
 
 | ID | Topik | Keputusan | Status |
 |---|---|---|---|
@@ -764,6 +774,14 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | A-57 | Import tekstur dunia | Trilinear dengan mipmap aktif (art tampil 4,5x sampai 9x lebih kecil dari ukuran asli); kompresi kualitas tinggi atau None. Dikonfirmasi saat art final masuk | [ ] |
 | A-58 | Sambungan tile | Sisi sambung terisi penuh sampai tepi tile; bila garis celah muncul, pertimbangkan Sprite Atlas dengan padding | [ ] |
 | A-59 | Audio EchoForge & Prioritas Pool | `AudioEventPlayer` memotong suara berprioritas lebih rendah saat voice pool penuh; `AudioPlayer` bertindak sebagai penerjemah event game ke `OnAudioPlayRequested` | [x] |
+| A-60 | Lifespan Canvas Transisi Scene | Canvas `SceneTransitionScreen` hidup di objek persisten (`DontDestroyOnLoad` bersama `PersistAcrossScenes`, sorting order tertinggi) agar sapuan kiri → tengah (di scene asal) dan tengah → kanan (di scene tujuan) berjalan mulus tanpa terputus saat `SceneManager.LoadScene` | [x] |
+| A-61 | Waktu Transisi Scene (`unscaledDeltaTime`) | Animasi `SceneTransitionScreen` memakai `Time.unscaledDeltaTime` agar tetap berjalan normal meskipun dipicu dari `PauseMenuScreen` saat `Time.timeScale = 0` | [x] |
+| A-62 | Durasi & Kurva Transisi Scene | Durasi masuk (kiri → tutup) sekitar `0.55s` (*Ease-In-Out Cubic* + *Anticipation* halus), tahan singkat `0.08s` saat memuat scene, lalu keluar (tutup → kanan) sekitar `0.55s` (*Ease-Out Cubic*) menggunakan satu panel tirai solid murni tanpa tumpukan multi-layer overlapping (menghindari artefak pixelated pada sambungan layer); seluruh parameter dapat dituning di Inspector | [x] |
+| A-63 | Restart Level Tidak Memicu Transisi | Restart karena kalah (`Lost`) maupun tombol Restart di HUD/Pause tetap instan tanpa efek cutout atau wipe scene (karena roket sudah punya efek pop-out saat spawn) | [x] |
+| A-64 | Sumber Posisi Roket untuk Cutout Level | Agar layer `Presentation` tidak memanggil `Gameplay`, referensi/posisi dunia roket disimpan di `GameSession` saat roket spawn, lalu dikonversi ke posisi layar/canvas oleh `LevelTransitionScreen` | [x] |
+| A-65 | Teknik Render Cutout Siluet Roket | Menggunakan shader UI ringan (`ProjectRocket/UIRocketCutout`) pada `Image` penutup layar yang memotong alpha mengikuti siluet sprite roket (`Rocker_body_F1.png`) secara halus (izin fallback shader disetujui developer karena bentuk cutout mengikuti siluet roket) | [x] |
+| A-66 | Perilaku & Tuning Cutout Level | Menutup ke bingkai roket (~`0.32s`), tahan membingkai roket (~`0.14s`), menutup rapat ke `0` (~`0.20s`), lalu setelah `OnLevelLoaded` membuka kembali dari posisi roket baru di `StartPad` (~`0.42s`); seluruh durasi dan skala dapat dituning di Inspector | [x] |
+| A-67 | Warna Area Luar Cutout Level | Area di luar lubang cutout berwarna hitam pekat (`#000000`) secara default dan dapat dituning di Inspector | [x] |
 
 **Asumsi di `ART_GUIDELINES.md`** (dicatat agar lengkap): palet awal, ukuran awal elemen (kelipatan 180 px), satu PNG per tile, margin objek non-tile, `colliderType` Grid untuk tile kotak, struktur file Figma dan cadangan di `ArtSource/`, pivot sprite, daftar animasi MVP, dan ukuran frame animasi tutorial.
 
@@ -828,3 +846,4 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | 0.25.1 | 2026-10-14 | **Sinkron arah art:** vektor di Figma (bukan Krita), tile 360 x 360 px = 1 unit, PPU 360; tanpa pixel art dan shader smoothing (eksperimen tile pixel dibatalkan). Grid Tilemap 1 x 1 unit. Sisa teks gambar level 1280 x 720, PPU 40, dan collider manual dibersihkan (1, 3.3, 6, 7.4, 7.5, 10.1, 10.4, OQ-8, glosarium). A-56 s/d A-58. |
 | 0.26 | 2026-10-16 | **Optimasi & Responsivitas WebGL Mobile (M10):** Custom WebGL Template `Responsive` (100% fluid viewport untuk iframe itch.io & fullscreen, `touch-action: none`, batas `devicePixelRatio` maksimal 1.5 di mobile/tablet). Pemasangan `RotateDevicePrompt` & `ControlSchemeDetector` di scene `MainMenu` dan `Game`. Perbaikan presisi multi-touch `VirtualTouchButton` (melacak `activePointerId`, menghapus pembatalan `OnPointerExit` saat jari bergeser). |
 | 0.27 | 2026-10-16 | **Audit & Sinkronisasi Dokumentasi:** Checklist MVP (12.1) dicentang sesuai penyelesaian M1–M10; pembersihan OQ-20/OQ-21 yang kontradiktif/duplikat di tabel 14.1; penambahan `A-59` serta pembaruan status asumsi terverifikasi di Register Asumsi (14.2); perbaikan penomoran versi Changelog. |
+| 0.28 | 2026-10-16 | **Desain Transisi Antar Scene & Transisi Antar Level (9.2, 9.3, 10.2):** Pemisahan tegas antara **Transisi Antar Scene** (`MainMenu` ⇄ `Game`, sapuan roket + tirai kiri ke kanan dengan prinsip animasi juice, placeholder persegi) dan **Transisi Antar Level** (cutout/lubang transparan mengikuti posisi roket saat menang di `LandingZone`, luar hitam). Ditambah OQ-35 s/d OQ-39 dan asumsi A-60 s/d A-67. |

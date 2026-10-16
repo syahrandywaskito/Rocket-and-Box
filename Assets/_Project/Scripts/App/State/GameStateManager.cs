@@ -53,6 +53,9 @@ namespace ProjectRocket.App
         /// <summary>Event channel penyiar dimulainya penutupan transisi level setelah jeda kemenangan.</summary>
         [SerializeField] private VoidEventChannel onLevelTransitionStartedChannel;
 
+        /// <summary>Event channel peminta kembali ke pemilihan level jika seluruh level telah selesai (OQ-39).</summary>
+        [SerializeField] private VoidEventChannel onLevelSelectRequestedChannel;
+
         /// <summary>Event channel peminta muat ulang level ke level loader setelah kegagalan.</summary>
         [SerializeField] private VoidEventChannel onRestartRequestedChannel;
 
@@ -60,6 +63,9 @@ namespace ProjectRocket.App
 
         /// <summary>Konfigurasi parameter roket (opsional, untuk menyelaraskan durasi timing transisi).</summary>
         [SerializeField] private RocketConfig rocketConfig;
+
+        /// <summary>Wadah data sesi aktif untuk memeriksa apakah masih ada level berikutnya di katalog (OQ-39).</summary>
+        [SerializeField] private GameSession gameSession;
 
         [Header("Timing")]
 
@@ -385,13 +391,20 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
-        /// Menunggu jeda mengendap sesaat setelah pendaratan sebelum memulai transisi ke level berikutnya.
+        /// Menunggu jeda mengendap sesaat setelah pendaratan sebelum memulai transisi ke level berikutnya,
+        /// atau langsung memicu transisi scene kembali ke Level Select jika level terakhir telah tamat (OQ-39).
         /// </summary>
         /// <returns>Enumerator coroutine.</returns>
         private IEnumerator DelayWinRoutine()
         {
             float delay = rocketConfig != null ? rocketConfig.WinTransitionDelaySeconds : winDelaySeconds;
             yield return new WaitForSeconds(delay);
+
+            if (gameSession != null && !gameSession.HasNextLevelInCatalog && onLevelSelectRequestedChannel != null)
+            {
+                onLevelSelectRequestedChannel.RaiseEvent();
+                yield break;
+            }
 
             if (onLevelTransitionStartedChannel != null)
             {

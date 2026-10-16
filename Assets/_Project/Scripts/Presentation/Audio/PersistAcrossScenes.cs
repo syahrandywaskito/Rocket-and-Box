@@ -17,7 +17,7 @@ namespace ProjectRocket.Presentation
             for (int index = 0; index < instances.Length; index++)
             {
                 PersistAcrossScenes other = instances[index];
-                if (other != this && other.gameObject.scene.name == "DontDestroyOnLoad")
+                if (other != this && other.gameObject.name == gameObject.name && other.gameObject.scene.name == "DontDestroyOnLoad")
                 {
                     Destroy(gameObject);
                     return;
