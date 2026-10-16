@@ -150,6 +150,7 @@ GameObject:
   - component: {fileID: 8971858709587414111}
   - component: {fileID: 706954032131728972}
   - component: {fileID: 4206116638527820524}
+  - component: {fileID: 2707384551052270654}
   m_Layer: 0
   m_Name: ResumeButton
   m_TagString: Untagged
@@ -281,6 +282,20 @@ MonoBehaviour:
   m_LayoutPriority: 1
   m_MaxWidth: -1
   m_MaxHeight: -1
+--- !u!114 &2707384551052270654
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 616674535812989929}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &2931802795158739162
 GameObject:
   m_ObjectHideFlags: 0
@@ -698,6 +713,7 @@ GameObject:
   - component: {fileID: 3732667836338543140}
   - component: {fileID: 1992051776454021902}
   - component: {fileID: 1612485266978387740}
+  - component: {fileID: 5045213528316784171}
   m_Layer: 0
   m_Name: SettingsButton
   m_TagString: Untagged
@@ -829,6 +845,20 @@ MonoBehaviour:
   m_LayoutPriority: 1
   m_MaxWidth: -1
   m_MaxHeight: -1
+--- !u!114 &5045213528316784171
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4958596580357722822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &5163318796369440473
 GameObject:
   m_ObjectHideFlags: 0
@@ -1114,6 +1144,7 @@ GameObject:
   - component: {fileID: 2582763392667959001}
   - component: {fileID: 9036840446943576826}
   - component: {fileID: 5058152827417327835}
+  - component: {fileID: 6560286163223201476}
   m_Layer: 0
   m_Name: LevelSelectButton
   m_TagString: Untagged
@@ -1245,6 +1276,20 @@ MonoBehaviour:
   m_LayoutPriority: 1
   m_MaxWidth: -1
   m_MaxHeight: -1
+--- !u!114 &6560286163223201476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7696875242548840495}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &7992902658778404765
 GameObject:
   m_ObjectHideFlags: 0
@@ -1395,6 +1440,7 @@ GameObject:
   - component: {fileID: 5478382097744166773}
   - component: {fileID: 131113665805331294}
   - component: {fileID: 5120213052018353383}
+  - component: {fileID: 5649723478502831682}
   m_Layer: 0
   m_Name: RestartButton
   m_TagString: Untagged
@@ -1526,3 +1572,17 @@ MonoBehaviour:
   m_LayoutPriority: 1
   m_MaxWidth: -1
   m_MaxHeight: -1
+--- !u!114 &5649723478502831682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8656744479925965535}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click

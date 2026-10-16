@@ -394,6 +394,7 @@ GameObject:
   - component: {fileID: 7043054259045956853}
   - component: {fileID: 608576140086354077}
   - component: {fileID: 7365497232233304914}
+  - component: {fileID: 2396430667464141041}
   m_Layer: 0
   m_Name: BackButton
   m_TagString: Untagged
@@ -525,6 +526,20 @@ MonoBehaviour:
   m_LayoutPriority: 1
   m_MaxWidth: -1
   m_MaxHeight: -1
+--- !u!114 &2396430667464141041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2756776905776902303}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &2757681942573890250
 GameObject:
   m_ObjectHideFlags: 0

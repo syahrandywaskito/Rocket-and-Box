@@ -96,15 +96,17 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 - Jangan mengubah file di luar lingkup tugas.
 
 **Batasan Unity (penting):**
-- Agent **tidak mengoperasikan Unity Editor**. Tulis kode dan sebutkan **langkah manual di Editor** yang diperlukan (membuat prefab, mengisi referensi Inspector, mengatur layer, membuat asset ScriptableObject).
-- **Jangan menyunting** file `.unity`, `.prefab`, atau `.asset` secara manual (YAML rawan rusak) kecuali diminta.
+- Agent **boleh mengoperasikan Unity Editor lewat Unity MCP** (membuat prefab, mengisi referensi Inspector, mengatur layer, membuat asset ScriptableObject, membaca console/compilation error, menjalankan Play Mode). Cek koneksi dulu dengan `unity_editor_ping`. Jika MCP tidak terhubung, tulis kode dan sebutkan **langkah manual di Editor** yang diperlukan.
+- Perubahan scene/prefab/asset dilakukan **lewat tool MCP**, bukan menyunting YAML. **Jangan menyunting** file `.unity`, `.prefab`, atau `.asset` secara manual (YAML rawan rusak) kecuali diminta.
+- Setelah mengubah kode, cek `unity_get_compilation_errors` dan console; pastikan tidak ada error sebelum melapor selesai.
+- Operasi MCP yang mengubah `ProjectSettings/`, paket (`unity_packages_*`), atau melakukan build tetap butuh izin developer (lihat aturan di bawah dan Bagian 8).
 - **Jangan menghapus/mengubah** file `.meta`. File baru tanpa `.meta` akan dibuat Unity sendiri.
 - Jangan menyentuh `Library/`, `Temp/`, `Logs/`, `UserSettings/`. Jangan mengubah `ProjectSettings/` atau `Packages/manifest.json` tanpa izin.
 - Setiap `.asmdef` harus mengikuti tabel dependensi di ARCHITECTURE Bagian 3.
 
 **Setelah selesai, laporkan:**
 - Daftar file yang dibuat/diubah.
-- **Langkah manual di Unity Editor** yang harus dilakukan developer.
+- Apa yang sudah dikerjakan di Unity Editor lewat MCP, dan **langkah manual** yang masih harus dilakukan developer.
 - Asumsi yang diambil.
 - Hal yang belum dikerjakan atau butuh keputusan.
 
@@ -137,8 +139,9 @@ Centang item saat selesai. Satu milestone per sesi.
   - [x] l. Tali Box: `RopeAnchors`, `RopeAnchorsEventChannel`, `RopeConfig`, event `OnBoxGrabbed`/`OnBoxReleased` dari `BoxAttachment`, `RopeVisual` (Verlet + `LineRenderer`, tanpa alokasi per frame), animasi tarik saat lepas
   - [x] m. Pause: sesuaikan `GameStateManager` (Paused dari Spawning/Playing, `timeScale`, `AudioListener.pause`), hapus `OnMainMenuRequested` dan tombol Main Menu, `Esc` menutup lapisan teratas, `TabVisibilityWatcher` + sinyal `visibilitychange` di `PlatformSignals.jslib`
   - [x] n. Save system: `SaveData`, `IProgressReader`, `SaveService` (JSON di `PlayerPrefs`, simpan saat level selesai/tutorial ditutup/volume diubah), label Play/Continue di `MainMenuScreen`; EditMode tests untuk aturan Continue di `LevelProgression`
+- [x] **M8c Audio EchoForge:** `AudioEventPlayer` + `MusicCrossfader` + `PersistAcrossScenes` di objek `AudioSystem` (scene MainMenu); asset `OnAudioPlayRequested`, `AudioLibrary` dan 5 event di `Data/Audio`; `AudioPlayer` kini hanya menerjemahkan event game menjadi `AudioPlayRequest`; volume Settings diterapkan per bus; `AudioButtonClick` di semua `Button` UI mengirim `ui_click`. **Sudah diuji developer, tetapi klip audio masih kosong** (isi klip di tiap `AudioEventDefinition`)
 - [x] **M9 Tool editor:** `LevelValidator`, `PlayFromLevelTool`, `ControlSafeZoneGizmo`, `LevelFrameGizmo`, `LevelTemplateCreator`
-- [x] **M9b Sinkron tool editor dengan Tilemap (PRD v0.24):** `LevelValidator` memeriksa `Grid` + `PlatformTilemap` + `BoundaryTilemap` (bukan `LevelArt` 1280 x 720 PPU 40), `LevelTemplateCreator` menghasilkan struktur itu; periksa dulu, kerjakan hanya jika masih memakai alur lama
+- [ ] **M9b Sinkron tool editor dengan Tilemap (PRD v0.24):** `LevelValidator` memeriksa `Grid` + `PlatformTilemap` + `BoundaryTilemap` (bukan `LevelArt` 1280 x 720 PPU 40), `LevelTemplateCreator` menghasilkan struktur itu; periksa dulu, kerjakan hanya jika masih memakai alur lama
 - [ ] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio)
 
 ---

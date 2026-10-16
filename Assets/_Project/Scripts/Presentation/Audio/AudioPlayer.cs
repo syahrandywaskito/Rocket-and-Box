@@ -1,17 +1,32 @@
 using ProjectRocket.Core;
 using ProjectRocket.Data;
-using ProjectRocket.Presentation.UI;
 using UnityEngine;
 
 namespace ProjectRocket.Presentation.Audio
 {
     /// <summary>
-    /// Memutar musik latar dan efek suara (SFX) berdasarkan sinyal event permainan dan preferensi pengaturan.
-    /// Mendukung pembukaan audio browser WebGL pada interaksi pertama (PRD 9.2 & 10.3).
+    /// Penerjemah event permainan menjadi permintaan putar suara (<see cref="AudioPlayRequest"/>).
+    /// Tidak memutar suara sendiri: pemutaran dikerjakan <see cref="AudioEventPlayer"/> lewat
+    /// <see cref="AudioPlayRequestEventChannel"/>. Volume diatur <see cref="AudioEventPlayer"/> per bus.
     /// </summary>
     public class AudioPlayer : MonoBehaviour
     {
+        /// <summary>ID event musik latar level.</summary>
+        private const string MusicEventId = "music_level";
+
+        /// <summary>ID event ledakan saat roket hancur.</summary>
+        private const string CrashEventId = "sfx_explosion";
+
+        /// <summary>ID event SFX saat level selesai.</summary>
+        private const string WinEventId = "sfx_win";
+
+        /// <summary>ID event loop suara thruster.</summary>
+        private const string ThrusterEventId = "sfx_thruster_loop";
+
         [Header("Event Channels")]
+
+        /// <summary>Channel tujuan permintaan putar suara.</summary>
+        [SerializeField] private AudioPlayRequestEventChannel playRequestedChannel;
 
         /// <summary>Event channel untuk mendengarkan masukan kontrol roket (suara mesin thruster).</summary>
         [SerializeField] private RocketControlInputEventChannel onControlInputChangedChannel;
@@ -22,48 +37,26 @@ namespace ProjectRocket.Presentation.Audio
         /// <summary>Event channel saat level selesai (SFX win).</summary>
         [SerializeField] private VoidEventChannel onLevelCompletedChannel;
 
-        /// <summary>Event channel saat pengaturan audio diubah pemain.</summary>
-        [SerializeField] private VoidEventChannel onSettingsChangedChannel;
+        /// <summary>Handle loop thruster, dibuat sekali dan dipakai ulang agar tidak ada alokasi per frame.</summary>
+        private readonly AudioHandle thrusterHandle = new AudioHandle();
 
-        [Header("Audio Sources")]
+        /// <summary>Handle musik latar.</summary>
+        private readonly AudioHandle musicHandle = new AudioHandle();
 
-        [SerializeField] private AudioSource bgmSource;
-        [SerializeField] private AudioSource sfxSource;
-        [SerializeField] private AudioSource thrusterSource;
+        /// <summary>True jika musik latar sudah diminta diputar.</summary>
+        private bool isMusicRequested;
 
-        [Header("Audio Clips")]
-
-        [SerializeField] private AudioClip bgmClip;
-        [SerializeField] private AudioClip crashClip;
-        [SerializeField] private AudioClip winClip;
-        [SerializeField] private AudioClip thrusterLoopClip;
-
-        private bool isAudioUnlocked;
-
-        private void Awake()
-        {
-            ApplySettings();
-        }
-
+        /// <summary>
+        /// Meminta musik latar diputar saat objek mulai aktif.
+        /// </summary>
         private void Start()
         {
-            if (bgmSource != null && bgmClip != null)
-            {
-                bgmSource.clip = bgmClip;
-                bgmSource.loop = true;
-                if (SettingsScreen.IsMusicEnabled)
-                {
-                    bgmSource.Play();
-                }
-            }
-
-            if (thrusterSource != null && thrusterLoopClip != null)
-            {
-                thrusterSource.clip = thrusterLoopClip;
-                thrusterSource.loop = true;
-            }
+            UnlockAudio();
         }
 
+        /// <summary>
+        /// Mulai mendengarkan event permainan.
+        /// </summary>
         private void OnEnable()
         {
             if (onControlInputChangedChannel != null)
@@ -80,13 +73,11 @@ namespace ProjectRocket.Presentation.Audio
             {
                 onLevelCompletedChannel.OnEventRaised += HandleLevelCompleted;
             }
-
-            if (onSettingsChangedChannel != null)
-            {
-                onSettingsChangedChannel.OnEventRaised += HandleSettingsChanged;
-            }
         }
 
+        /// <summary>
+        /// Berhenti mendengarkan event permainan.
+        /// </summary>
         private void OnDisable()
         {
             if (onControlInputChangedChannel != null)
@@ -103,108 +94,73 @@ namespace ProjectRocket.Presentation.Audio
             {
                 onLevelCompletedChannel.OnEventRaised -= HandleLevelCompleted;
             }
-
-            if (onSettingsChangedChannel != null)
-            {
-                onSettingsChangedChannel.OnEventRaised -= HandleSettingsChanged;
-            }
         }
 
         /// <summary>
-        /// Membuka audio browser WebGL pada saat klik interaksi pertama (StartScreen).
+        /// Meminta musik latar diputar satu kali (aman dipanggil berulang). Dipanggil juga dari interaksi pertama (StartScreen).
         /// </summary>
         public void UnlockAudio()
         {
-            if (isAudioUnlocked)
+            if (isMusicRequested)
             {
                 return;
             }
 
-            isAudioUnlocked = true;
-            if (bgmSource != null && SettingsScreen.IsMusicEnabled && !bgmSource.isPlaying)
-            {
-                bgmSource.Play();
-            }
+            isMusicRequested = true;
+            RequestPlay(MusicEventId, musicHandle);
         }
 
+        /// <summary>
+        /// Menyalakan loop thruster saat tombol Thrust ditekan dan memudarkannya saat dilepas.
+        /// </summary>
+        /// <param name="input">Masukan kontrol roket terbaru.</param>
         private void HandleControlInputChanged(RocketControlInput input)
         {
-            if (thrusterSource == null || !SettingsScreen.IsSfxEnabled)
-            {
-                return;
-            }
-
             if (input.Thrust)
             {
-                if (!thrusterSource.isPlaying)
+                if (!thrusterHandle.IsPlaying())
                 {
-                    thrusterSource.Play();
+                    thrusterHandle.Reset();
+                    RequestPlay(ThrusterEventId, thrusterHandle);
                 }
             }
             else
             {
-                if (thrusterSource.isPlaying)
-                {
-                    thrusterSource.Stop();
-                }
+                thrusterHandle.FadeOut();
             }
         }
 
+        /// <summary>
+        /// Menghentikan thruster dan memutar ledakan saat roket hancur.
+        /// </summary>
         private void HandleRocketDestroyed()
         {
-            if (thrusterSource != null && thrusterSource.isPlaying)
-            {
-                thrusterSource.Stop();
-            }
-
-            PlayOneShot(crashClip);
+            thrusterHandle.FadeOut();
+            RequestPlay(CrashEventId, null);
         }
 
+        /// <summary>
+        /// Menghentikan thruster dan memutar suara menang saat level selesai.
+        /// </summary>
         private void HandleLevelCompleted()
         {
-            if (thrusterSource != null && thrusterSource.isPlaying)
-            {
-                thrusterSource.Stop();
-            }
-
-            PlayOneShot(winClip);
+            thrusterHandle.FadeOut();
+            RequestPlay(WinEventId, null);
         }
 
-        private void HandleSettingsChanged()
+        /// <summary>
+        /// Mengirim permintaan putar ke channel jika channel terpasang.
+        /// </summary>
+        /// <param name="eventId">ID event suara di <see cref="AudioLibrary"/>.</param>
+        /// <param name="handle">Handle untuk mengontrol suara berulang, atau null untuk sekali putar.</param>
+        private void RequestPlay(string eventId, AudioHandle handle)
         {
-            ApplySettings();
-        }
-
-        private void ApplySettings()
-        {
-            float musicVolume = SettingsScreen.MusicVolume;
-            float sfxVolume = SettingsScreen.SfxVolume;
-
-            if (bgmSource != null)
+            if (playRequestedChannel == null)
             {
-                bgmSource.volume = musicVolume;
-                bgmSource.mute = musicVolume <= 0.001f;
+                return;
             }
 
-            if (sfxSource != null)
-            {
-                sfxSource.volume = sfxVolume;
-                sfxSource.mute = sfxVolume <= 0.001f;
-            }
-
-            if (thrusterSource != null)
-            {
-                thrusterSource.volume = sfxVolume;
-                thrusterSource.mute = sfxVolume <= 0.001f;
-            }
-        }
-
-        private void PlayOneShot(AudioClip clip)
-        {
-            if (clip != null && sfxSource != null && SettingsScreen.IsSfxEnabled)
-            {
-                sfxSource.PlayOneShot(clip, SettingsScreen.SfxVolume);
-            }
+            playRequestedChannel.RaiseEvent(AudioPlayRequest.Create(eventId, handle));
         }
     }
 }

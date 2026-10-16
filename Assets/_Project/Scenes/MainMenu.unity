@@ -119,6 +119,87 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &78669942
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 78669945}
+  - component: {fileID: 78669944}
+  - component: {fileID: 78669943}
+  - component: {fileID: 78669946}
+  m_Layer: 0
+  m_Name: AudioSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &78669943
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 78669942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6fce6493e2e49f4782a6f5b25e20393, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.AudioEventPlayer
+  library: {fileID: 11400000, guid: a97f876a1d86be048b417cc7a3203efe, type: 2}
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  musicCrossfader: {fileID: 1551500038}
+  settingsChangedChannel: {fileID: 11400000, guid: adf3a809f470e3a4f8491d469fbd79f5, type: 2}
+  voiceCount: 16
+  listenerPlaneZ: -10
+--- !u!114 &78669944
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 78669942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f46f0b708a598a4d9355f6e82ad4859, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.PersistAcrossScenes
+--- !u!4 &78669945
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 78669942}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1551500039}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &78669946
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 78669942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4783eff6d93d39d40b3ad0a4e7bd36a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioPlayer
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  onControlInputChangedChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
+  onRocketDestroyedChannel: {fileID: 11400000, guid: 747464e22b4c4956989d4cc88b3fbef7, type: 2}
+  onLevelCompletedChannel: {fileID: 11400000, guid: b7c7a44a4a2e4f4ca9f72c511e773b43, type: 2}
 --- !u!1 &344766282
 GameObject:
   m_ObjectHideFlags: 0
@@ -131,6 +212,7 @@ GameObject:
   - component: {fileID: 344766286}
   - component: {fileID: 344766285}
   - component: {fileID: 344766284}
+  - component: {fileID: 344766287}
   m_Layer: 5
   m_Name: StartButton
   m_TagString: Untagged
@@ -240,6 +322,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 344766282}
   m_CullTransparentMesh: 1
+--- !u!114 &344766287
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 344766282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &605534151
 GameObject:
   m_ObjectHideFlags: 0
@@ -807,6 +903,20 @@ RectTransform:
   m_AnchoredPosition: {x: -5, y: 0}
   m_SizeDelta: {x: -20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1245178732
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900000040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &1291058016
 GameObject:
   m_ObjectHideFlags: 0
@@ -1256,6 +1366,50 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1 &1551500037
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1551500039}
+  - component: {fileID: 1551500038}
+  m_Layer: 0
+  m_Name: MusicCrossfader
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1551500038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1551500037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5761d610e17c66a4590c0a5ecd4c9939, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.MusicCrossfader
+--- !u!4 &1551500039
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1551500037}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 78669945}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1688347068
 GameObject:
   m_ObjectHideFlags: 0
@@ -1761,6 +1915,7 @@ GameObject:
   - component: {fileID: 1800000022}
   - component: {fileID: 1800000023}
   - component: {fileID: 1800000024}
+  - component: {fileID: 1800000029}
   m_Layer: 5
   m_Name: PlayButton
   m_TagString: Untagged
@@ -2007,6 +2162,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1800000029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1800000020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &1800000030
 GameObject:
   m_ObjectHideFlags: 0
@@ -2019,6 +2188,7 @@ GameObject:
   - component: {fileID: 1800000032}
   - component: {fileID: 1800000033}
   - component: {fileID: 1800000034}
+  - component: {fileID: 1800000039}
   m_Layer: 5
   m_Name: LevelSelectButton
   m_TagString: Untagged
@@ -2265,6 +2435,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1800000039
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1800000030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &1800000040
 GameObject:
   m_ObjectHideFlags: 0
@@ -2277,6 +2461,7 @@ GameObject:
   - component: {fileID: 1800000042}
   - component: {fileID: 1800000043}
   - component: {fileID: 1800000044}
+  - component: {fileID: 1800000049}
   m_Layer: 5
   m_Name: SettingsButton
   m_TagString: Untagged
@@ -2523,6 +2708,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1800000049
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1800000040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &1900000000
 GameObject:
   m_ObjectHideFlags: 0
@@ -2885,6 +3084,7 @@ GameObject:
   - component: {fileID: 1900000042}
   - component: {fileID: 1900000043}
   - component: {fileID: 1900000044}
+  - component: {fileID: 1245178732}
   m_Layer: 5
   m_Name: PrevButton
   m_TagString: Untagged
@@ -3245,6 +3445,7 @@ GameObject:
   - component: {fileID: 1900000052}
   - component: {fileID: 1900000053}
   - component: {fileID: 1900000054}
+  - component: {fileID: 1900000059}
   m_Layer: 5
   m_Name: NextButton
   m_TagString: Untagged
@@ -3491,6 +3692,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1900000059
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900000050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &1900000060
 GameObject:
   m_ObjectHideFlags: 0
@@ -3503,6 +3718,7 @@ GameObject:
   - component: {fileID: 1900000062}
   - component: {fileID: 1900000063}
   - component: {fileID: 1900000064}
+  - component: {fileID: 1900000069}
   m_Layer: 5
   m_Name: BackButton
   m_TagString: Untagged
@@ -3749,6 +3965,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1900000069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900000060}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!1 &1969270715
 GameObject:
   m_ObjectHideFlags: 0
@@ -4246,6 +4476,7 @@ GameObject:
   - component: {fileID: 2000000052}
   - component: {fileID: 2000000053}
   - component: {fileID: 2000000054}
+  - component: {fileID: 2000000059}
   m_Layer: 5
   m_Name: BackButton
   m_TagString: Untagged
@@ -4492,6 +4723,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &2000000059
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2000000050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea0b0a503d36514a9698247aa918cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Audio.AudioButtonClick
+  playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
+  eventId: ui_click
 --- !u!222 &19000000470
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4534,3 +4779,4 @@ SceneRoots:
   - {fileID: 1371318340}
   - {fileID: 605534154}
   - {fileID: 1706495892}
+  - {fileID: 78669945}

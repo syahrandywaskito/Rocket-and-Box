@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.19)
+# Project Rocket — Architecture & Code Guidelines (v0.22)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -202,11 +202,12 @@ Penamaan dan aturan event: lihat 13.4.
 | `OnResumeRequested` | tidak ada | `PauseMenuScreen` | `GameStateManager` |
 | `OnLevelSelected` | `LevelData` | `LevelSelectScreen` | `GameSession`, `SceneLoader` |
 | `OnSettingsChanged` | tidak ada | `SettingsScreen` | `AudioPlayer`, `SaveService` |
+| `OnAudioPlayRequested` | `AudioPlayRequest` (ID event, posisi, tambahan jeda, `AudioHandle` opsional) | `AudioTrigger`, `AudioTrigger2D`, kelas Presentation lain | `AudioEventPlayer` |
 | `OnControlSchemeChanged` | `ControlScheme` | `ControlSchemeDetector` | `TouchButtonsUI`, `RotateDevicePrompt`, `SettingsScreen`, `TutorialPopupScreen` |
 
 Catatan:
 - `OnTipCrashed` dan `OnLandingZoneReached` adalah **laporan mentah**. `OnRocketDestroyed` dan `OnLevelCompleted` adalah **hasil resmi** setelah diputuskan `OutcomeResolver` (lihat 8.2). Pemisahan ini yang membuat aturan prioritas ("win menang jika bersamaan") bisa diterapkan di satu tempat.
-- Tipe channel: `VoidEventChannel`, `RocketControlInputEventChannel`, `GameStateEventChannel`, `LevelDataEventChannel`, `ControlSchemeEventChannel`, `TutorialDataEventChannel`, `RopeAnchorsEventChannel`. Tambah tipe baru hanya jika ada payload baru.
+- Tipe channel: `VoidEventChannel`, `RocketControlInputEventChannel`, `GameStateEventChannel`, `LevelDataEventChannel`, `ControlSchemeEventChannel`, `TutorialDataEventChannel`, `RopeAnchorsEventChannel`. Tambah tipe baru hanya jika ada payload baru, `AudioPlayRequestEventChannel`.
 
 ---
 
@@ -358,6 +359,11 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `RopeAnchors` | Struct payload event: Transform Grab Point roket dan Transform titik kait Box. Hanya dibaca posisinya |
 | `SaveData` | Kelas serializable data simpanan: `saveVersion`, `highestCompletedLevelNumber`, `seenTutorialIds`, `musicVolume`, `sfxVolume`. Tanpa logika |
 | `RopeConfig` | Parameter tali: jumlah titik (awal 8), iterasi (awal 3), faktor kendur (awal 1,05), gravitasi tali, redaman, lebar, **warna** (diatur developer), **offset lokal ujung tali di roket** (terhadap Grab Point), durasi tarik saat lepas (awal 0,15 dtk). Read-only saat runtime |
+| `AudioEventDefinition` | Data satu event suara (ID, klip, bus, volume/pitch acak, loop, cooldown, `maxInstances`, prioritas, jeda acak, fade). Read-only saat runtime |
+| `AudioLibrary` | Database `AudioEventDefinition` + validasi (ID kosong/ganda, klip kosong) |
+| `AudioBus`, `AudioSelectionMode`, `AudioSpatialMode` | Enum routing, cara memilih klip, dan mode posisi (`NonSpatial`/`Spatial2D`; tanpa 3D). **Di Data** karena dipakai asset |
+| `AudioPlayRequest` | Struct payload `OnAudioPlayRequested`: ID event, posisi, tambahan jeda, `AudioHandle` opsional |
+| `AudioHandle`, `IAudioVoiceControl` | Pegangan untuk menghentikan/memudarkan suara; `IAudioVoiceControl` diimplementasi Presentation (dengan nomor generasi agar handle usang aman) |
 | `VoidEventChannel` dkk | Meneruskan sinyal dari pengirim ke pendengar |
 
 ### 9.2 Core
@@ -370,6 +376,9 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `IProgressReader` | Antarmuka read-only progress (`HighestCompletedLevelNumber`, `HasSeenTutorial`, volume). Diimplementasi `SaveService`, dibaca Presentation tanpa bergantung pada App |
 | `LandingHoldTimer` | Menghitung durasi roket berada di Area Pendaratan (reset jika keluar, dengan toleransi singkat) dan menyatakan hold selesai |
 | `ControlSchemeResolver` | Menentukan `ControlScheme` dari sinyal platform dan input terakhir (aturan di PRD 9.6). C# murni, bisa dites |
+| `AudioClipSelector` | Memilih indeks klip sebuah event (acak tanpa pengulangan langsung, atau berurutan). State pemilihan tinggal di sini, bukan di asset |
+| `AudioEventRuntimeState` | Cooldown dan jumlah instance aktif satu event; memutuskan `CanPlay` |
+| `AudioBusVolumes`, `AudioDecibelConverter`, `AudioRandomizer` | Pengali volume per bus, konversi dB ke linear, dan pengacak yang bisa di-seed untuk tes |
 
 ### 9.3 Gameplay
 
@@ -406,6 +415,10 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `LevelTransitionScreen` | Menutup layar saat `OnLevelTransitionStarted`, me-raise `OnLevelTransitionCovered`, lalu membuka layar saat `OnLevelLoaded` |
 | `TutorialPopupScreen` | Menampilkan tutorial (animasi di tengah, penjelasan di bawah) sesuai `ControlScheme`; navigasi keyboard (`Enter`/`Esc`) atau tombol X/OK di touch; me-raise `OnTutorialClosed` |
 | `AudioPlayer` | Memutar SFX/musik berdasarkan event |
+| `AudioEventPlayer` | **Pemutar audio pusat (port EchoForge).** Mendengarkan `OnAudioPlayRequested`, memilih klip, menerapkan cooldown/`maxInstances`/prioritas, memutar lewat pool atau `MusicCrossfader`, dan menerapkan volume bus (`SetBusVolume`). Bukan singleton. Menggantikan tugas memutar milik `AudioPlayer`; `AudioPlayer` cukup menerjemahkan event game menjadi `OnAudioPlayRequested` **[ASSUMPTION A-59]** |
+| `AudioVoice`, `AudioVoicePool` | Satu pemutar `AudioSource` yang dipakai ulang (jeda awal, fade in/out) dan kolam yang membuatnya di awal (tanpa alokasi saat game berjalan) |
+| `MusicCrossfader` | Dua `AudioSource` musik untuk crossfade antar lagu |
+| `AudioTrigger`, `AudioTrigger2D` | Komponen pemicu suara tanpa skrip: saat Start atau saat collider layer tertentu masuk trigger. Mengirim `OnAudioPlayRequested`, tidak memanggil pemutar langsung |
 | `TouchButtonsUI` | Menampilkan tiga tombol touch (Thrust di kiri-bawah; Belok Kiri dan Belok Kanan di kanan-bawah) dan mengirim input ke `InputReader`. **Tampil hanya saat `ControlScheme` = Touch** |
 | `ScreenRouter` | Menampilkan/menyembunyikan layar berdasarkan permintaan navigasi (satu tugas: navigasi panel) |
 | `StartScreen` | Layar klik/tap pertama (membuka audio browser) |
@@ -441,7 +454,7 @@ Detail layar dan alur ada di PRD 9.2 sampai 9.5. Ringkasan struktur:
 
 - **Teknologi:** uGUI (Canvas Screen Space Overlay) + Canvas Scaler (Scale With Screen Size, reference 1280 x 720, mode Expand) **[DECIDED]**.
 - **Scene:**
-  - `Bootstrap`: objek yang bertahan antar scene (`GameBootstrap`, `GameSession`, `SaveService`, `AudioPlayer`, `SceneLoader`) **[DECIDED: DontDestroyOnLoad]**.
+  - `Bootstrap`: objek yang bertahan antar scene (`GameBootstrap`, `GameSession`, `SaveService`, `AudioPlayer`, `AudioEventPlayer`, `SceneLoader`) **[DECIDED: DontDestroyOnLoad]**.
   - `MainMenu`: `StartScreen`, `MainMenuScreen`, `LevelSelectScreen`, `SettingsScreen`.
   - `Gameplay`: `HudScreen`, `PauseMenuScreen`, `TutorialPopupScreen`, `LevelTransitionScreen`, `TouchButtonsUI`.
   - `RotateDevicePrompt` ada di semua scene yang menampilkan UI.
@@ -796,4 +809,5 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.18 | 2026-10-12 | **Level Authoring migrasi ke Unity 2D Tilemap (7.1, 7.4):** menggantikan alur gambar 1280x720 terpisah per level. Prefab level memuat Grid dengan Tilemap Platform dan Boundary memakai TilemapCollider2D + CompositeCollider2D. |
 | 0.19 | 2026-10-13 | **Efek Squish & Stretch Roket (5.4, 9.4):** Implementasi `RocketVisual` di Presentation untuk menangani deformasi dinamis squish & stretch serta dorongan vertikal ke atas pada SpriteRenderer Body dan kedua Thruster saat tombol dorong (Thrust) aktif. |
 | 0.20 | 2026-10-13 | **Penyempurnaan Squish & Crash Visual (5.4):** Penyesuaian `RocketVisual` dengan pemisahan squish Body (~5%, 18 Hz) dan Thruster (~10%, 34 Hz, punchy), serta memastikan seluruh SpriteRenderer Thruster disembunyikan saat crash via `ExplosionEffect`. |
-| 0.19 | 2026-10-14 | **Sinkron arah art (ART_GUIDELINES v0.8):** vektor Figma, tile 360 x 360 px = 1 unit, PPU 360, tanpa pixel art dan shader custom. Tabel teknologi (2), folder (4, `Documentation/`), placeholder (5.3), `LevelValidator` (7.5, memeriksa Tilemap bukan `LevelArt`), layer fisika (10), dan 12 dibersihkan dari sisa gambar level penuh. Perbaikan 7.6: tidak ada pengaturan grafis pemain. |
+| 0.21 | 2026-10-14 | **Sinkron arah art (ART_GUIDELINES v0.8):** vektor Figma, tile 360 x 360 px = 1 unit, PPU 360, tanpa pixel art dan shader custom. Tabel teknologi (2), folder (4, `Documentation/`), placeholder (5.3), `LevelValidator` (7.5, memeriksa Tilemap bukan `LevelArt`), layer fisika (10), dan 12 dibersihkan dari sisa gambar level penuh. Perbaikan 7.6: tidak ada pengaturan grafis pemain. |
+| 0.22 | 2026-10-15 | **Audio EchoForge (port dari Godot):** `AudioEventDefinition`, `AudioLibrary`, `AudioHandle`, `AudioPlayRequest` (Data); `AudioClipSelector`, `AudioEventRuntimeState`, `AudioBusVolumes` dkk (Core, dengan EditMode tests); `AudioEventPlayer`, `AudioVoice(Pool)`, `MusicCrossfader`, `AudioTrigger(2D)` (Presentation); event `OnAudioPlayRequested`. Autoload `/root/Audio` diganti event channel agar tidak ada singleton. A-59. |

@@ -27,6 +27,7 @@ namespace ProjectRocket.Tests.EditMode
 
             serviceHost = new GameObject("SaveServiceHost");
             saveService = serviceHost.AddComponent<SaveService>();
+            saveService.Load();
         }
 
         [TearDown]
