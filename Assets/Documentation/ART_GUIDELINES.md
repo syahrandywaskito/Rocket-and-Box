@@ -78,8 +78,6 @@ Warna Box/Pad di sini hanya **panduan menggambar** sprite per warna. Engine tida
 
 ---
 
----
-
 ## 4. Pengaturan Figma
 
 Karena gayanya flat dan tepi bersih, **bentuk vektor yang rapi lebih penting daripada detail.** Tanpa brush; semua dibuat dari bentuk (Rectangle, Polygon, Ellipse, Pen).
@@ -304,8 +302,6 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 
 ---
 
----
-
 ## 11. Mengganti Placeholder dengan Art Final
 
 1. Ganti sprite hanya di child **`Visual`** setiap prefab.
@@ -313,8 +309,6 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 3. Jangan mengubah script Gameplay atau Core untuk keperluan art.
 4. Cek Tip tetap mudah dibedakan di semua keadaan (termasuk saat animasi).
 5. Cek ukuran build WebGL setelah aset baru masuk.
-
----
 
 ---
 

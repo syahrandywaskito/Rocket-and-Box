@@ -1,7 +1,7 @@
 # AUDIO_ECHOFORGE.md — Port EchoForge (Godot) ke Project Rocket (Unity)
 
-Dokumen tugas untuk developer dan AI agent. Letakkan di `Assets/Documentation/`. Baca bersama `AGENTS.md` dan `ARCHITECTURE.md` (6.1, 9.1, 9.2, 9.4).
-Status: kode sudah ditulis dan **lolos compile-check (stub UnityEngine)** serta **13 EditMode test Core lulus**. Belum pernah dijalankan di Unity Editor atau WebGL.
+Dokumen referensi dan integrasi untuk developer dan AI agent. Terletak di `Assets/Documentation/`. Baca bersama `AGENTS.md` dan `ARCHITECTURE.md` (6.1, 9.1, 9.2, 9.4).
+Status: **Selesai diintegrasikan (M8c) dan diuji di WebGL PC & Mobile (M10)**. Seluruh **70/70 EditMode test Core lulus** (termasuk 13 test audio). Klip audio fisik (`.wav`/`.ogg`) pada 5 asset `AudioEventDefinition` menunggu diisi oleh developer.
 
 ---
 
@@ -33,7 +33,7 @@ Status: kode sudah ditulis dan **lolos compile-check (stub UnityEngine)** serta 
 9. **`priority`** (di Godot hanya field) sekarang dipakai: saat pool penuh, suara berprioritas lebih rendah dipotong **[ASSUMPTION A-59]**. `maxInstances` penuh = permintaan baru ditolak.
 10. **Event bus `Music`** diputar lewat crossfade: `fadeInSeconds` event baru = durasi masuk, `fadeOutSeconds` event lama = durasi keluar. Lagu yang sama diminta ulang diabaikan. Jeda acak tidak dipakai untuk musik.
 
-## 3. File (salin ke repo)
+## 3. Struktur File di Repo
 
 ```
 Assets/_Project/Scripts/Data/Audio/          AudioBus, AudioSelectionMode, AudioSpatialMode, AudioEventDefinition,
@@ -42,38 +42,42 @@ Assets/_Project/Scripts/Data/Audio/          AudioBus, AudioSelectionMode, Audio
 Assets/_Project/Scripts/Core/Audio/          AudioRandomizer, AudioClipSelector, AudioEventRuntimeState,
                                              AudioBusVolumes, AudioDecibelConverter
 Assets/_Project/Scripts/Presentation/Audio/  AudioVoiceSettings, AudioVoice, AudioVoicePool, MusicCrossfader,
-                                             AudioEventPlayer, AudioTrigger, AudioTrigger2D
+                                             AudioEventPlayer, AudioTrigger, AudioTrigger2D, AudioPlayer,
+                                             AudioButtonClick, PersistAcrossScenes
 Assets/_Project/Tests/EditMode/Audio/        AudioClipSelectorTests, AudioEventRuntimeStateTests, AudioBusVolumesTests
+Assets/_Project/Data/Audio/                  AudioLibrary.asset, sfx_thruster_loop.asset, sfx_explosion.asset,
+                                             sfx_win.asset, ui_click.asset, music_level.asset
+Assets/_Project/Data/EventChannels/          OnAudioPlayRequested.asset
 ```
 
 Dependensi mengikuti ARCHITECTURE 3: Core hanya ke Data, Presentation ke Data dan Core. Tidak ada referensi ke Gameplay atau App.
 
-## 4. Langkah manual di Unity Editor
+## 4. Integrasi di Scene & Asset (Sudah Terpasang di M8c)
 
-1. Salin file ke folder di atas, tunggu kompilasi. Pastikan asmdef Tests EditMode mereferensi `ProjectRocket.Core` dan `ProjectRocket.Data`.
-2. Buat asset `OnAudioPlayRequested` (Create > Project Rocket > Events > Audio Play Request Event Channel). `AudioPlayRequestEventChannel` sudah mewarisi `EventChannel<T>` proyek (API: `RaiseEvent`, `OnEventRaised`).
-3. Buat `AudioEventDefinition` per suara (mis. `sfx_explosion`, `ui_click`, `music_level`) dan satu `AudioLibrary` berisi semuanya. Console menampilkan peringatan jika ID kosong/ganda atau tanpa klip.
-4. Di scene Bootstrap, pada objek yang bertahan antar scene: tambah `AudioEventPlayer`, buat anak `MusicCrossfader`, isi `library`, `playRequestedChannel`, `musicCrossfader`.
-5. Centang `ignoreListenerPause` pada semua event bus `Ui`.
-6. Sambungkan volume: tempat `AudioPlayer`/`OnSettingsChanged` saat ini menerapkan volume harus memanggil `AudioEventPlayer.SetBusVolume(AudioBus.Music/Sfx/Ui, nilai0sampai1)`. Saya tidak melihat kode `AudioPlayer` dan `SaveService`, jadi bagian ini **dikerjakan agent**.
-7. Ubah `AudioPlayer`: alih-alih memutar sendiri, kirim `playRequestedChannel.Raise(AudioPlayRequest.Create("sfx_explosion"))` saat event game datang (`OnRocketDestroyed`, `OnBoxGrabbed`, dst.).
+1. Asset `OnAudioPlayRequested.asset` berada di `Assets/_Project/Data/EventChannels/` (`AudioPlayRequestEventChannel` mewarisi `EventChannel<AudioPlayRequest>`, API: `RaiseEvent` / `OnEventRaised`).
+2. Lima `AudioEventDefinition` (`sfx_thruster_loop`, `sfx_explosion`, `sfx_win`, `ui_click`, `music_level`) dan satu `AudioLibrary.asset` berada di `Assets/_Project/Data/Audio/`. Event `ui_click` memakai bus `Ui` dengan `ignoreListenerPause = true`.
+3. Di `MainMenu.unity`, GameObject `AudioSystem` memiliki `PersistAcrossScenes` (`DontDestroyOnLoad`), `AudioEventPlayer`, `AudioPlayer`, dan child `MusicCrossfader` yang semuanya sudah ditautkan ke `AudioLibrary` dan `OnAudioPlayRequested`.
+4. `AudioPlayer` menerjemahkan event game (`OnRocketDestroyed`, `OnLevelCompleted`, `OnControlInputChanged`, `OnGameStateChanged`, `OnSettingsChanged`) menjadi `AudioPlayRequest` dan menerapkan volume `SaveService` ke `AudioEventPlayer.SetBusVolume(AudioBus.Music / Sfx / Ui)`.
+5. Seluruh `Button` UI di `MainMenu.unity` dan `Game.unity` dilengkapi komponen `AudioButtonClick` yang mengirim `ui_click` ke `OnAudioPlayRequested`.
 
-## 5. Contoh pemakaian
+## 5. Contoh Pemakaian
 
 ```csharp
 // Sekali putar (tanpa handle)
-playRequestedChannel.Raise(AudioPlayRequest.Create("sfx_explosion"));
+playRequestedChannel.RaiseEvent(AudioPlayRequest.Create("sfx_explosion"));
 
 // Suara berulang yang bisa dihentikan (mis. thruster)
 AudioHandle thrusterHandle = new AudioHandle();          // buat sekali, pakai ulang
 thrusterHandle.Reset();
-playRequestedChannel.Raise(AudioPlayRequest.Create("sfx_thruster_loop", thrusterHandle));
+playRequestedChannel.RaiseEvent(AudioPlayRequest.Create("sfx_thruster_loop", thrusterHandle));
 thrusterHandle.FadeOut();                                // memakai fadeOutSeconds event
 ```
 
-## 6. Yang belum dikerjakan / perlu keputusan
+## 6. Langkah Selanjutnya untuk Developer (Konten Audio)
 
-- **Binder event game ke suara tanpa kode** (event channel apa memicu event suara apa). Butuh kode `VoidEventChannel` yang ada untuk ditulis dengan benar.
-- Integrasi ke `AudioPlayer`, `SaveService`, `OnSettingsChanged` (langkah 6 dan 7).
-- Uji di **WebGL dan HP nyata** (M10): `AudioSource.isPlaying` saat `AudioListener.pause`, perilaku audio sebelum tap pertama, dan batas real voice.
-- A-59 (prioritas memotong suara, `AudioPlayer` menjadi penerjemah event) menunggu konfirmasi.
+- Masukkan file audio (`.wav` / `.ogg`) ke dalam field `clips` pada masing-masing asset di `Assets/_Project/Data/Audio/`:
+  - `sfx_thruster_loop.asset` (loop mesin roket)
+  - `sfx_explosion.asset` (SFX roket hancur)
+  - `sfx_win.asset` (SFX menang / mendarat)
+  - `ui_click.asset` (SFX klik tombol UI)
+  - `music_level.asset` (BGM gameplay / menu)

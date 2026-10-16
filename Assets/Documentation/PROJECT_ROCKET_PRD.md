@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.24)
+# Project Rocket — PRD / GDD / System Design (v0.27)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -600,20 +600,20 @@ Prioritas: (1) mengendalikan roket, (2) win condition, (3) puzzle Box → Switch
 
 ### 12.1 MVP
 
-- [ ] Kontrol roket tiga input (Thrust, Belok Kiri, Belok Kanan) sesuai 3.2 (keyboard + touch)
-- [ ] Fisika roket dengan parameter yang bisa di-tuning
-- [ ] Spawn roket dengan efek pop di Start Pad; kontrol mati selama pop, lalu aktif (tanpa freeze)
-- [ ] Lose: Tip menyentuh benda solid (platform, batas level, pintu, Box), **kecuali Landing Zone**
-- [ ] Win: roket berada di Area Pendaratan selama 0,2 detik (timer reset jika keluar); roket tidak dibekukan setelah menang; transisi langsung ke level berikutnya tanpa layar win
-- [ ] Level tertutup dengan Level Boundary
-- [ ] Puzzle dasar: Grab Point (otomatis) + Box tergantung berayun + pencocokan warna Box Pad + Switch Pad + Pintu
-- [ ] Level authoring: Unity 2D Tilemap + CompositeCollider2D (Platform & Boundary), objek prefab berbagi satu sprite
-- [ ] Tombol touch semi-transparan dengan Control Safe Zone (gizmo di editor)
-- [ ] Restart cepat yang me-reset seluruh level
-- [ ] Minimal 5-8 level dengan kurva kesulitan dasar (termasuk beberapa level puzzle box)
-- [ ] Game state manager dan UI dasar (menu, level select, tutorial pop-up, pause, transisi level)
-- [ ] Build WebGL yang jalan di PC dan mobile browser
-- [ ] Placeholder art berupa **shape sederhana** (lihat 10.4) dan SFX dasar
+- [x] Kontrol roket tiga input (Thrust, Belok Kiri, Belok Kanan) sesuai 3.2 (keyboard + touch)
+- [x] Fisika roket dengan parameter yang bisa di-tuning
+- [x] Spawn roket dengan efek pop di Start Pad; kontrol mati selama pop, lalu aktif (tanpa freeze)
+- [x] Lose: Tip menyentuh benda solid (platform, batas level, pintu, Box), **kecuali Landing Zone**
+- [x] Win: roket berada di Area Pendaratan selama 0,2 detik (timer reset jika keluar); roket tidak dibekukan setelah menang; transisi langsung ke level berikutnya tanpa layar win
+- [x] Level tertutup dengan Level Boundary
+- [x] Puzzle dasar: Grab Point (otomatis) + Box tergantung berayun + pencocokan warna Box Pad + Switch Pad + Pintu
+- [x] Level authoring: Unity 2D Tilemap + CompositeCollider2D (Platform & Boundary), objek prefab berbagi satu sprite
+- [x] Tombol touch semi-transparan dengan Control Safe Zone (gizmo di editor)
+- [x] Restart cepat yang me-reset seluruh level
+- [ ] Minimal 5-8 level dengan kurva kesulitan dasar (termasuk beberapa level puzzle box; saat ini tersedia Level 1–5)
+- [x] Game state manager dan UI dasar (menu, level select, tutorial pop-up, pause, transisi level, peringatan rotasi portrait)
+- [x] Build WebGL yang jalan di PC dan mobile browser (template `Responsive`, cap DPI 1.5x, Brotli + Decompression Fallback)
+- [x] Placeholder art berupa **shape sederhana** (lihat 10.4) dan sistem audio EchoForge (klip SFX/musik menunggu diisi di asset `AudioEventDefinition`)
 
 ### 12.2 Post-MVP
 
@@ -688,24 +688,20 @@ Tidak ada Open Question yang memblokir MVP. Yang masih terbuka:
 
 | Topik | Catatan |
 |---|---|
-| OQ-20 Jenis joint Box | `HingeJoint2D` / `DistanceJoint2D` / `SpringJoint2D` belum dipilih di dokumen mana pun. Pilih lewat prototipe M7 lalu catat di `ARCHITECTURE.md` |
-| OQ-21 Isi tutorial | Belum didefinisikan (9.6). Jangan dikarang |
-| OQ-22 Desain level 5-15 | Hanya level 1-6+ yang punya tujuan belajar (7.2); Level Select menyediakan 15 slot |
-| Isi tutorial | Struktur sudah ditetapkan (9.7). Teks dan animasi per mekanik belum ditulis; jangan dikarang |
-| Desain level | Belum ada. Dibuat setelah slice berjalan; kurva 7.2 tetap draft |
+| OQ-21 Isi tutorial | Struktur sudah ditetapkan (9.7). Teks dan animasi per mekanik belum ditulis; jangan dikarang |
+| OQ-22 Desain level 6-15 | Saat ini Level 1-5 sudah dibuat untuk vertical slice; kurva 7.2 tetap draft untuk level selanjutnya |
 | Area / tema | Belum didefinisikan: palet, background di luar frame, warna Tip per area. Ditentukan setelah sistem inti enak dimainkan |
 | OQ-32 Evaluasi joint | Setelah playtest tali: pertimbangkan `DistanceJoint2D` mode jarak maksimal (boleh kendur) bila feel kurang "tali". Mengubah gameplay, jadi diputuskan lewat playtest |
-| Switch Pad multi-Box | Setelah slice (`requiredBoxCount`) |
+| Switch Pad multi-Box | Setelah slice (`requiredBoxCount` sudah disiapkan di kode) |
 | Kamera Follow | Hanya jika level kelak lebih besar dari satu layar; struktur `LevelData` sudah menyisakan ruang (7.3) |
-| Jumlah Box/Switch/Pintu per level | Post-MVP; desain data harus mendukung banyak warna |
-| Nilai tuning (thrust, joint, safe zone, opacity) | Ditentukan lewat playtest, termasuk di perangkat mobile nyata |
-| Perilaku detail kontrol (4.1) | Asumsi: thrust searah hadap roket; belok bisa tanpa thrust; rotasi lewat kecepatan sudut target. Dikonfirmasi lewat playtest; semua nilai di `RocketConfig` |
+| Jumlah Box/Switch/Pintu per level | Post-MVP; desain data sudah mendukung banyak warna |
+| Nilai tuning (thrust, joint, safe zone, opacity) | Ditentukan lewat playtest berkelanjutan, termasuk di perangkat mobile nyata |
 
 ---
 
 ### 14.2 Register Asumsi
 
-Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Keputusan" mencatat hasil konfirmasi (v0.17). Catatan **DIUBAH/DIGANTI** berarti jawaban developer mengubah isi asumsi.
+Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi saat art final masuk. Kolom "Keputusan" mencatat hasil konfirmasi. Catatan **DIUBAH/DIGANTI** berarti jawaban developer mengubah isi asumsi.
 
 | ID | Topik | Keputusan | Status |
 |---|---|---|---|
@@ -733,10 +729,10 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | A-22 | uGUI + Canvas Scaler | Disetujui | [x] |
 | A-23 | Deteksi Touch/Keyboard | Disetujui; pindah ke Keyboard hanya oleh tombol keyboard | [x] |
 | A-24 | Deteksi sekali di Bootstrap | Disetujui | [x] |
-| A-25 | Objek Bootstrap + DontDestroyOnLoad | Dipahami dan disetujui | [x] |
+| A-25 | Objek Bootstrap + DontDestroyOnLoad | Dipahami dan disetujui (`PersistAcrossScenes` pada `AudioSystem`) | [x] |
 | A-26 | Warna Tip | **DIUBAH:** harus kontras, tidak harus pink, per area | [x] |
 | A-27 | Rasio non-16:9 | Opsi B; background mengikuti warna area | [x] |
-| A-28 | `devicePixelRatio` | Disetujui; ditentukan developer lewat uji M10 (bukan pengaturan pemain) | [x] |
+| A-28 | `devicePixelRatio` | Disetujui; dibatasi maksimal `1.5` di perangkat mobile lewat template `Responsive/index.html` (uji M10) | [x] |
 | A-29 | Hindari 2D Lights/post-processing | Disetujui | [x] |
 | A-30 | Animasi transformasi | Disetujui; ditambah pop spawn dan transisi level | [x] |
 | A-31 | Testing EditMode Core | Disetujui | [x] |
@@ -752,21 +748,22 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | A-41 | Parameter tali | `RopeConfig`, **ringan untuk game**: awal 8 titik dan 3 iterasi (dapat dinaikkan). **Panjang tali mengikuti jarak roket-Box** (jarak diam tiap segmen dihitung dari jarak aktual, ditambah faktor kendur kecil yang dapat dituning, awal 1,05) | [x] |
 | A-42 | Tampilan tali | `LineRenderer` flat, lebar sekitar 0,08 unit. **Warna diatur developer** (field di `RopeConfig`) | [x] |
 | A-43 | Saat lepas | Tali ditarik ke roket sekitar 0,15 detik lalu hilang | [x] |
-| A-44 | Mekanisme pause | `Time.timeScale = 0` dan `AudioListener.pause = true`; UI Pause memakai waktu tanpa skala. Semua berhenti, termasuk audio | [ ] |
+| A-44 | Mekanisme pause | `Time.timeScale = 0` dan `AudioListener.pause = true`; UI Pause memakai waktu tanpa skala. Semua berhenti, termasuk audio | [x] |
 | A-45 | Pause dari state | Hanya `Spawning` dan `Playing`; kembali ke state asal; diabaikan di `Won`, `Lost`, `ShowingTutorial`, transisi | [x] |
-| A-46 | Tombol Pause dan Esc | `P` toggle pause; `Esc` menutup lapisan UI teratas (tutorial / Pause Menu / mulai pause); tutorial memakai `Enter` sebagai tombol utama | [ ] |
+| A-46 | Tombol Pause dan Esc | `P` toggle pause; `Esc` menutup lapisan UI teratas (tutorial / Pause Menu / mulai pause); tutorial memakai `Enter` sebagai tombol utama | [x] |
 | A-47 | Resume | Langsung, tanpa hitung mundur | [x] |
 | A-48 | Isi Pause Menu | Resume, Restart, Settings, Level Select (tanpa Main Menu); kembali dari game membuka Level Select langsung | [x] |
-| A-49 | Auto-pause | Hanya saat tab/aplikasi tersembunyi (`visibilitychange` lewat jslib); tidak ada resume otomatis; blur jendela desktop tidak memicu pause | [ ] |
+| A-49 | Auto-pause | Hanya saat tab/aplikasi tersembunyi (`visibilitychange` lewat jslib); tidak ada resume otomatis; blur jendela desktop tidak memicu pause | [x] |
 | A-50 | Input tertahan | Polling, tanpa buffer; Thrust yang masih ditekan langsung berlaku setelah resume | [x] |
-| A-51 | Format save | Satu entri `PlayerPrefs` berisi JSON (`SaveData`): `saveVersion`, `highestCompletedLevelNumber`, `seenTutorialIds`, `musicVolume`, `sfxVolume`. `PlayerPrefs.Save()` dipanggil setiap penulisan (penting di WebGL) | [ ] |
-| A-52 | Waktu menyimpan | Segera saat `OnLevelCompleted`, saat `OnTutorialClosed`, dan saat volume diubah (slider dilepas) | [ ] |
-| A-53 | Label Play/Continue | Play jika `highestCompletedLevelNumber` = 0, selain itu Continue; Continue memuat level `highestCompletedLevelNumber + 1`; semua level selesai → membuka Level Select | [ ] |
-| A-54 | Data rusak | Fallback ke data awal tanpa crash; `saveVersion` disiapkan untuk migrasi | [ ] |
-| A-55 | Akses progress dari UI | Presentation membaca progress lewat antarmuka read-only `IProgressReader` (Core) yang diimplementasi `SaveService` (App); `GameBootstrap` menyambungkannya | [ ] |
+| A-51 | Format save | Satu entri `PlayerPrefs` berisi JSON (`SaveData`): `saveVersion`, `highestCompletedLevelNumber`, `seenTutorialIds`, `musicVolume`, `sfxVolume`. `PlayerPrefs.Save()` dipanggil setiap penulisan (penting di WebGL) | [x] |
+| A-52 | Waktu menyimpan | Segera saat `OnLevelCompleted`, saat `OnTutorialClosed`, dan saat volume diubah (slider dilepas) | [x] |
+| A-53 | Label Play/Continue | Play jika `highestCompletedLevelNumber` = 0, selain itu Continue; Continue memuat level `highestCompletedLevelNumber + 1`; semua level selesai → membuka Level Select | [x] |
+| A-54 | Data rusak | Fallback ke data awal tanpa crash; `saveVersion` disiapkan untuk migrasi | [x] |
+| A-55 | Akses progress dari UI | Presentation membaca progress lewat antarmuka read-only `IProgressReader` (Core) yang diimplementasi `SaveService` (App) | [x] |
 | A-56 | Pipeline art | Vektor di Figma, ekspor PNG 1x. Tile **360 x 360 px = 1 unit** (Grid 1 x 1), **PPU 360** untuk sprite dunia. Tanpa pixel art dan tanpa shader smoothing (eksperimen tile pixel dibatalkan) | [x] |
-| A-57 | Import tekstur dunia | Trilinear dengan mipmap aktif (art tampil 4,5x sampai 9x lebih kecil dari ukuran asli); kompresi kualitas tinggi atau None. Dikonfirmasi lewat uji M10 | [ ] |
+| A-57 | Import tekstur dunia | Trilinear dengan mipmap aktif (art tampil 4,5x sampai 9x lebih kecil dari ukuran asli); kompresi kualitas tinggi atau None. Dikonfirmasi saat art final masuk | [ ] |
 | A-58 | Sambungan tile | Sisi sambung terisi penuh sampai tepi tile; bila garis celah muncul, pertimbangkan Sprite Atlas dengan padding | [ ] |
+| A-59 | Audio EchoForge & Prioritas Pool | `AudioEventPlayer` memotong suara berprioritas lebih rendah saat voice pool penuh; `AudioPlayer` bertindak sebagai penerjemah event game ke `OnAudioPlayRequested` | [x] |
 
 **Asumsi di `ART_GUIDELINES.md`** (dicatat agar lengkap): palet awal, ukuran awal elemen (kelipatan 180 px), satu PNG per tile, margin objek non-tile, `colliderType` Grid untuk tile kotak, struktur file Figma dan cadangan di `ArtSource/`, pivot sprite, daftar animasi MVP, dan ukuran frame animasi tutorial.
 
@@ -828,5 +825,6 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | 0.23 | 2026-10-12 | **Level Authoring diganti Tilemap (7.4):** menggantikan gambar penuh 1280x720 + collision manual. Menggunakan Unity 2D Tilemap (Grid) dengan TilemapCollider2D + CompositeCollider2D untuk Platform dan Boundary. |
 | 0.24 | 2026-10-13 | **Efek Squish & Stretch Roket (10.2):** Menambahkan efek visual prosedural squish & stretch serta dorongan vertikal ke atas pada SpriteRenderer Body dan kedua Thruster saat tombol Thrust aktif via `RocketVisual`. |
 | 0.25 | 2026-10-13 | **Penyempurnaan Squish & Crash Visual (10.2):** Pemisahan frekuensi/amplitudo squish antara Body (~5%, 18 Hz) dan Thruster (~10%, 34 Hz, punchy), serta memastikan seluruh SpriteRenderer Thruster & Flame disembunyikan saat roket meledak via `ExplosionEffect`. |
-| 0.24 | 2026-10-14 | **Sinkron arah art:** vektor di Figma (bukan Krita), tile 360 x 360 px = 1 unit, PPU 360; tanpa pixel art dan shader smoothing (eksperimen tile pixel dibatalkan). Grid Tilemap 1 x 1 unit. Sisa teks gambar level 1280 x 720, PPU 40, dan collider manual dibersihkan (1, 3.3, 6, 7.4, 7.5, 10.1, 10.4, OQ-8, glosarium). A-56 s/d A-58. |
+| 0.25.1 | 2026-10-14 | **Sinkron arah art:** vektor di Figma (bukan Krita), tile 360 x 360 px = 1 unit, PPU 360; tanpa pixel art dan shader smoothing (eksperimen tile pixel dibatalkan). Grid Tilemap 1 x 1 unit. Sisa teks gambar level 1280 x 720, PPU 40, dan collider manual dibersihkan (1, 3.3, 6, 7.4, 7.5, 10.1, 10.4, OQ-8, glosarium). A-56 s/d A-58. |
 | 0.26 | 2026-10-16 | **Optimasi & Responsivitas WebGL Mobile (M10):** Custom WebGL Template `Responsive` (100% fluid viewport untuk iframe itch.io & fullscreen, `touch-action: none`, batas `devicePixelRatio` maksimal 1.5 di mobile/tablet). Pemasangan `RotateDevicePrompt` & `ControlSchemeDetector` di scene `MainMenu` dan `Game`. Perbaikan presisi multi-touch `VirtualTouchButton` (melacak `activePointerId`, menghapus pembatalan `OnPointerExit` saat jari bergeser). |
+| 0.27 | 2026-10-16 | **Audit & Sinkronisasi Dokumentasi:** Checklist MVP (12.1) dicentang sesuai penyelesaian M1–M10; pembersihan OQ-20/OQ-21 yang kontradiktif/duplikat di tabel 14.1; penambahan `A-59` serta pembaruan status asumsi terverifikasi di Register Asumsi (14.2); perbaikan penomoran versi Changelog. |

@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.22)
+# Project Rocket — Architecture & Code Guidelines (v0.24)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -77,21 +77,22 @@ Data  ←  Core  ←  Gameplay  ←  App
 Assets/
 ├── _Project/
 │   ├── Art/                     (tile, sprite objek, tile palette; lihat ART_GUIDELINES.md Bagian 9)
-│   ├── Audio/
+│   ├── Audio/                   (file klip audio .wav/.ogg)
 │   ├── Data/                    (asset ScriptableObject)
-│   │   ├── Config/              (RocketConfig.asset)
-│   │   ├── Levels/              (LevelData_01.asset, ..., LevelCatalog.asset)
+│   │   ├── Audio/               (AudioLibrary.asset, AudioEventDefinition assets)
 │   │   ├── BoxColors/           (BoxColor_Red.asset = hanya ID; BoxColorVisual_Red.asset = sprite per warna)
-│   │   ├── Tutorials/           (TutorialData_*.asset)
-│   │   └── EventChannels/       (OnRocketDestroyed.asset, ...)
+│   │   ├── Config/              (RocketConfig.asset, LevelFrameConfig.asset, RopeConfig.asset)
+│   │   ├── EventChannels/       (OnRocketDestroyed.asset, OnAudioPlayRequested.asset, ...)
+│   │   ├── Levels/              (LevelData_01.asset, ..., LevelCatalog.asset)
+│   │   ├── Session/             (GameSession.asset)
+│   │   └── Tutorials/           (TutorialData_*.asset)
 │   ├── Prefabs/
 │   │   ├── Rocket/
-│   │   ├── LevelElements/       (Box, Pads, Door, LandingZone, Platform)
+│   │   ├── LevelElements/       (Box, Pads, Door, LandingZone, StartPad)
 │   │   └── Levels/              (Level_Template, Level_01, ...)
 │   ├── Scenes/
-│   │   ├── Bootstrap.unity
-│   │   ├── MainMenu.unity
-│   │   └── Gameplay.unity
+│   │   ├── MainMenu.unity       (menu utama + AudioSystem persisten antar scene)
+│   │   └── Game.unity           (scene gameplay permanen)
 │   ├── Scripts/
 │   │   ├── Data/                (ProjectRocket.Data.asmdef)
 │   │   ├── Core/                (ProjectRocket.Core.asmdef)
@@ -99,14 +100,21 @@ Assets/
 │   │   │   ├── Rocket/
 │   │   │   └── Level/
 │   │   ├── Presentation/        (ProjectRocket.Presentation.asmdef)
-│   │   ├── App/                 (ProjectRocket.App.asmdef)
+│   │   ├── App/                 (ProjectRocket.App.asmdef, termasuk Infrastructure/Input)
 │   │   └── Editor/              (ProjectRocket.Editor.asmdef)
 │   └── Tests/
 │       └── EditMode/            (tes untuk Core)
+├── Plugins/
+│   └── WebGL/
+│       └── PlatformSignals.jslib
+├── WebGLTemplates/
+│   └── Responsive/
+│       └── index.html
 └── Documentation/
     ├── PROJECT_ROCKET_PRD.md
     ├── ARCHITECTURE.md
-    └── ART_GUIDELINES.md
+    ├── ART_GUIDELINES.md
+    └── AUDIO_ECHOFORGE.md
 ```
 
 ---
@@ -419,7 +427,10 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `AudioVoice`, `AudioVoicePool` | Satu pemutar `AudioSource` yang dipakai ulang (jeda awal, fade in/out) dan kolam yang membuatnya di awal (tanpa alokasi saat game berjalan) |
 | `MusicCrossfader` | Dua `AudioSource` musik untuk crossfade antar lagu |
 | `AudioTrigger`, `AudioTrigger2D` | Komponen pemicu suara tanpa skrip: saat Start atau saat collider layer tertentu masuk trigger. Mengirim `OnAudioPlayRequested`, tidak memanggil pemutar langsung |
+| `AudioButtonClick` | Komponen pemicu suara klik (`ui_click`) pada `UnityEngine.UI.Button` melalui `OnAudioPlayRequested` |
+| `PersistAcrossScenes` | Menjaga GameObject sistem (seperti `AudioSystem`) bertahan antar perpindahan scene (`DontDestroyOnLoad`) dan mencegah duplikasi saat kembali ke scene asal, tanpa singleton |
 | `TouchButtonsUI` | Menampilkan tiga tombol touch (Thrust di kiri-bawah; Belok Kiri dan Belok Kanan di kanan-bawah) dan mengirim input ke `InputReader`. **Tampil hanya saat `ControlScheme` = Touch** |
+| `VirtualTouchButton` | Komponen tombol sentuh multi-touch yang melacak `activePointerId` pada `OnPointerDown`/`OnPointerUp` (tanpa pembatalan `OnPointerExit` saat jari bergeser sedikit) |
 | `ScreenRouter` | Menampilkan/menyembunyikan layar berdasarkan permintaan navigasi (satu tugas: navigasi panel) |
 | `StartScreen` | Layar klik/tap pertama (membuka audio browser) |
 | `MainMenuScreen` | Judul, tombol utama **Play** atau **Continue** (label dari `IProgressReader`: Play jika belum ada level selesai, Continue jika ada), Level Select, Settings |
@@ -427,7 +438,6 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `SettingsScreen` | Dua slider sederhana: volume Musik dan volume SFX (tanpa pengaturan grafis). Mengirim perubahan lewat event/`SaveService`. Bagian rebinding (Post-MVP) hanya tampil saat `ControlScheme` = Keyboard |
 | `HudScreen` | Nomor level, tombol Pause dan Restart |
 | `PauseMenuScreen` | Resume, Restart, Settings, Level Select (tanpa Main Menu) |
-
 | `RotateDevicePrompt` | Menampilkan peringatan jika `ControlScheme` = Touch dan layar berorientasi portrait |
 
 ### 9.5 App
@@ -454,13 +464,11 @@ Detail layar dan alur ada di PRD 9.2 sampai 9.5. Ringkasan struktur:
 
 - **Teknologi:** uGUI (Canvas Screen Space Overlay) + Canvas Scaler (Scale With Screen Size, reference 1280 x 720, mode Expand) **[DECIDED]**.
 - **Scene:**
-  - `Bootstrap`: objek yang bertahan antar scene (`GameBootstrap`, `GameSession`, `SaveService`, `AudioPlayer`, `AudioEventPlayer`, `SceneLoader`) **[DECIDED: DontDestroyOnLoad]**.
-  - `MainMenu`: `StartScreen`, `MainMenuScreen`, `LevelSelectScreen`, `SettingsScreen`.
-  - `Gameplay`: `HudScreen`, `PauseMenuScreen`, `TutorialPopupScreen`, `LevelTransitionScreen`, `TouchButtonsUI`.
-  - `RotateDevicePrompt` ada di semua scene yang menampilkan UI.
+  - `MainMenu` (`MainMenu.unity`): `StartScreen`, `MainMenuScreen`, `LevelSelectScreen`, `SettingsScreen`, `RotateDevicePrompt`, `ControlSchemeDetector`, `SceneLoader`, serta `AudioSystem` (`PersistAcrossScenes`, `AudioEventPlayer`, `AudioPlayer`, `MusicCrossfader`) yang bertahan antar scene **[DECIDED: DontDestroyOnLoad]**.
+  - `Game` (`Game.unity`): `HudScreen`, `PauseMenuScreen`, `SettingsScreen`, `TutorialPopupScreen`, `LevelTransitionScreen`, `TouchButtonsUI`, `RotateDevicePrompt`.
 - **Satu kelas per layar** (SRP). `ScreenRouter` hanya mengatur layar mana yang tampil.
 - **UI tidak berisi logika game.** UI mengirim event (`OnPauseRequested`, `OnLevelSelected`, ...) dan mendengarkan event/state (`OnGameStateChanged`, `OnLevelCompleted`). Ini mengikuti aturan layer: Presentation tidak memanggil Gameplay.
-- **Alur level terpilih:** `LevelSelectScreen` me-raise `OnLevelSelected` → `GameSession` mencatat level → `SceneLoader` memuat scene `Gameplay` → `LevelLoader` membaca `GameSession`.
+- **Alur level terpilih:** `LevelSelectScreen` / `MainMenuScreen` me-raise `OnLevelSelected` → `SceneLoader` mencatat level ke `GameSession` dan memuat scene `Game` → `LevelLoader` membaca `GameSession`.
 - **Progress dan pengaturan** disimpan lewat `SaveService` (penyimpanan browser).
 - `RotateDevicePrompt` memeriksa perubahan ukuran layar dengan membandingkan nilai sebelumnya di `Update` (tanpa alokasi).
 - **Multi-touch** tombol kontrol harus diuji di perangkat nyata.
@@ -778,7 +786,7 @@ Catatan contoh: Thrust diterapkan sebagai gaya murni di pusat massa (`AddForce`)
 | Identifier dalam bahasa Inggris, komentar dokumentasi dalam Bahasa Indonesia | **[DECIDED]** |
 | Input memakai Unity Input System package | **[DECIDED]** |
 | Perilaku kontrol: Thrust searah hadap roket, Belok independen via kecepatan sudut target (PRD 4.1) | [DECIDED]; nilai dituning lewat playtest |
-| Jenis joint untuk Box (`Hinge`/`Distance`/`Spring`) | Ditentukan saat implementasi `BoxAttachment`; tuning lewat `RocketConfig` |
+| Jenis joint untuk Box | **[DECIDED]** memakai `SpringJoint2D` (ada jarak dari roket, terasa memantul); parameter dituning lewat `RocketConfig` |
 
 Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendekatan testing di Bagian 14) boleh diikuti, tetapi beri komentar di kode jika bergantung padanya.
 
@@ -812,3 +820,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.21 | 2026-10-14 | **Sinkron arah art (ART_GUIDELINES v0.8):** vektor Figma, tile 360 x 360 px = 1 unit, PPU 360, tanpa pixel art dan shader custom. Tabel teknologi (2), folder (4, `Documentation/`), placeholder (5.3), `LevelValidator` (7.5, memeriksa Tilemap bukan `LevelArt`), layer fisika (10), dan 12 dibersihkan dari sisa gambar level penuh. Perbaikan 7.6: tidak ada pengaturan grafis pemain. |
 | 0.22 | 2026-10-15 | **Audio EchoForge (port dari Godot):** `AudioEventDefinition`, `AudioLibrary`, `AudioHandle`, `AudioPlayRequest` (Data); `AudioClipSelector`, `AudioEventRuntimeState`, `AudioBusVolumes` dkk (Core, dengan EditMode tests); `AudioEventPlayer`, `AudioVoice(Pool)`, `MusicCrossfader`, `AudioTrigger(2D)` (Presentation); event `OnAudioPlayRequested`. Autoload `/root/Audio` diganti event channel agar tidak ada singleton. A-59. |
 | 0.23 | 2026-10-16 | **Integrasi M8c & Optimasi WebGL Mobile (M10):** `PersistAcrossScenes` dan `AudioButtonClick` (Presentation); `AudioPlayer` diubah menjadi penerjemah event game ke `AudioPlayRequest`. Custom WebGL Template `Assets/WebGLTemplates/Responsive/` (fluid 100% viewport + batas `devicePixelRatio` 1.5 di mobile). Wiring `ControlSchemeDetector` dan `RotateDevicePrompt` di scene `MainMenu` & `Game`. Perbaikan `VirtualTouchButton` dengan pelacakan `activePointerId` tanpa pembatalan `OnPointerExit`. |
+| 0.24 | 2026-10-16 | **Audit & Sinkronisasi Dokumentasi:** Struktur folder Bagian 4 dan daftar scene Bagian 9.6 disinkronkan dengan repo (`MainMenu.unity`, `Game.unity`, `Plugins/WebGL/`, `WebGLTemplates/Responsive/`, `AUDIO_ECHOFORGE.md`). Katalog kelas Bagian 9.4 dilengkapi (`VirtualTouchButton`, `AudioButtonClick`, `PersistAcrossScenes`). Status joint Box di Bagian 15 diperbarui menjadi `[DECIDED]` (`SpringJoint2D`). |
