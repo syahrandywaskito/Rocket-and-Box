@@ -263,11 +263,15 @@ namespace ProjectRocket.Editor.Tools
         private static void ValidateTilemapStructure(GameObject levelGo, List<ValidationEntry> list)
         {
             // A. Deteksi alur lama (Legacy)
-            // 1. SpriteShape
-            Component spriteShape = levelGo.GetComponentInChildren(System.Type.GetType("UnityEngine.U2D.SpriteShapeRenderer, Unity.2D.SpriteShape.Runtime"));
-            if (spriteShape != null)
+            // 1. SpriteShape (jika package ada)
+            System.Type spriteShapeType = System.Type.GetType("UnityEngine.U2D.SpriteShapeRenderer, Unity.2D.SpriteShape.Runtime");
+            if (spriteShapeType != null)
             {
-                list.Add(new ValidationEntry(MessageType.Warning, $"Level masih memuat objek alur lama SpriteShape ('{spriteShape.gameObject.name}'). Migrasikan ke 2D Tilemap sesuai PRD v0.24 & ARCHITECTURE 7.1.", spriteShape));
+                Component spriteShape = levelGo.GetComponentInChildren(spriteShapeType);
+                if (spriteShape != null)
+                {
+                    list.Add(new ValidationEntry(MessageType.Warning, $"Level masih memuat objek alur lama SpriteShape ('{spriteShape.gameObject.name}'). Migrasikan ke 2D Tilemap sesuai PRD v0.24 & ARCHITECTURE 7.1.", spriteShape));
+                }
             }
 
             // 2. LevelArt (1280x720 / PPU 40)

@@ -140,9 +140,8 @@ Centang item saat selesai. Satu milestone per sesi.
   - [x] m. Pause: sesuaikan `GameStateManager` (Paused dari Spawning/Playing, `timeScale`, `AudioListener.pause`), hapus `OnMainMenuRequested` dan tombol Main Menu, `Esc` menutup lapisan teratas, `TabVisibilityWatcher` + sinyal `visibilitychange` di `PlatformSignals.jslib`
   - [x] n. Save system: `SaveData`, `IProgressReader`, `SaveService` (JSON di `PlayerPrefs`, simpan saat level selesai/tutorial ditutup/volume diubah), label Play/Continue di `MainMenuScreen`; EditMode tests untuk aturan Continue di `LevelProgression`
 - [x] **M8c Audio EchoForge:** `AudioEventPlayer` + `MusicCrossfader` + `PersistAcrossScenes` di objek `AudioSystem` (scene MainMenu); asset `OnAudioPlayRequested`, `AudioLibrary` dan 5 event di `Data/Audio`; `AudioPlayer` kini hanya menerjemahkan event game menjadi `AudioPlayRequest`; volume Settings diterapkan per bus; `AudioButtonClick` di semua `Button` UI mengirim `ui_click`. **Sudah diuji developer, tetapi klip audio masih kosong** (isi klip di tiap `AudioEventDefinition`)
-- [x] **M9 Tool editor:** `LevelValidator`, `PlayFromLevelTool`, `ControlSafeZoneGizmo`, `LevelFrameGizmo`, `LevelTemplateCreator`
-- [ ] **M9b Sinkron tool editor dengan Tilemap (PRD v0.24):** `LevelValidator` memeriksa `Grid` + `PlatformTilemap` + `BoundaryTilemap` (bukan `LevelArt` 1280 x 720 PPU 40), `LevelTemplateCreator` menghasilkan struktur itu; periksa dulu, kerjakan hanya jika masih memakai alur lama
-- [ ] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio)
+- [x] **M9b Sinkron tool editor dengan Tilemap (PRD v0.24):** `LevelValidator` memeriksa `Grid` + `PlatformTilemap` + `BoundaryTilemap` (bukan `LevelArt` 1280 x 720 PPU 40), `LevelTemplateCreator` menghasilkan struktur itu. Guard null safety untuk package SpriteShape telah diperbaiki.
+- [x] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio). Template `PROJECT:Responsive` (fluid + cap DPI 1.5x), Brotli + Decompression Fallback, `RotateDevicePrompt`, dan fix presisi `VirtualTouchButton` sudah diuji di PC, smartphone, dan tablet via itch.io.
 
 ---
 

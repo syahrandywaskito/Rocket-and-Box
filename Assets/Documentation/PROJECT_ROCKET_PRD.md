@@ -579,11 +579,11 @@ Aturan:
 | Hal | Catatan |
 |---|---|
 | Target build | Unity **WebGL** |
-| Ukuran build | Jaga kecil agar loading cepat di mobile: kompres tekstur, hindari aset berlebihan |
+| Ukuran build | Kompresi **Brotli + Decompression Fallback** (`WebGLCompressionFormat.Brotli`, `decompressionFallback = true`) pada build Release agar ukuran unduhan sangat kecil dan aman di CDN portal web (itch.io) |
 | Performa mobile | Unity WebGL di mobile browser didukung dengan batasan (memori, ukuran build). **Wajib dites di perangkat mobile nyata**, bukan hanya di PC. |
 | Layout layar | **Landscape** **[DECIDED]**; Level Frame 16:9 (32 x 18 unit, referensi 1280 x 720 px); kamera orthographic statis yang menyesuaikan rasio layar lewat `LevelCameraFitter` (lihat 7.5); Control Safe Zone di 9.1 |
-| Ukuran canvas web | Canvas mengisi container portal dan resolusi render mengikuti ukuran canvas (perilaku default Unity WebGL). Rasio non-16:9 ditangani kamera (7.5), bukan letterbox HTML **[DECIDED]**. Cek persyaratan ukuran embed tiap portal tujuan. |
-| Resolusi render | HP beresolusi tinggi merender sangat banyak piksel; pertimbangkan `devicePixelRatio` lebih rendah untuk performa mobile. Batas awal 2x, diputuskan lewat uji perangkat nyata, ditentukan developer di template `index.html`; **tidak ada pengaturan grafis untuk pemain** (A-36 ditolak) **[DECIDED]** |
+| Ukuran canvas web | Custom WebGL Template `Assets/WebGLTemplates/Responsive/` (`width: 100%; height: 100%`, `touch-action: none`) agar canvas selalu mengisi penuh ukuran iframe portal (mis. 640x360 di itch.io) maupun layar penuh tanpa terpotong. Rasio non-16:9 ditangani kamera (`LevelCameraFitter`, 7.5) dan UI (`CanvasScaler` Expand, 9.5), bukan letterbox HTML **[DECIDED]**. |
+| Resolusi render | HP beresolusi tinggi merender sangat banyak piksel; di template `Responsive/index.html`, `config.devicePixelRatio` dibatasi maksimal **`1.5`** pada perangkat mobile/tablet (`Math.min(window.devicePixelRatio, 1.5)`) untuk menjaga 60 FPS tanpa mengorbankan ketajaman. **Tidak ada pengaturan grafis untuk pemain** (A-36 ditolak) **[DECIDED]** |
 | URP 2D | Hindari fitur berat (2D Lights, post-processing) kecuali sudah dites di mobile browser **[DECIDED]**; game harus tetap ringan untuk web |
 | Audio | Perlu interaksi pertama (lihat 10.3) |
 | Input | Satu abstraksi untuk keyboard dan touch (lihat 9) |
@@ -829,3 +829,4 @@ Status: `[x]` sudah dikonfirmasi developer; `[ ]` menunggu konfirmasi. Kolom "Ke
 | 0.24 | 2026-10-13 | **Efek Squish & Stretch Roket (10.2):** Menambahkan efek visual prosedural squish & stretch serta dorongan vertikal ke atas pada SpriteRenderer Body dan kedua Thruster saat tombol Thrust aktif via `RocketVisual`. |
 | 0.25 | 2026-10-13 | **Penyempurnaan Squish & Crash Visual (10.2):** Pemisahan frekuensi/amplitudo squish antara Body (~5%, 18 Hz) dan Thruster (~10%, 34 Hz, punchy), serta memastikan seluruh SpriteRenderer Thruster & Flame disembunyikan saat roket meledak via `ExplosionEffect`. |
 | 0.24 | 2026-10-14 | **Sinkron arah art:** vektor di Figma (bukan Krita), tile 360 x 360 px = 1 unit, PPU 360; tanpa pixel art dan shader smoothing (eksperimen tile pixel dibatalkan). Grid Tilemap 1 x 1 unit. Sisa teks gambar level 1280 x 720, PPU 40, dan collider manual dibersihkan (1, 3.3, 6, 7.4, 7.5, 10.1, 10.4, OQ-8, glosarium). A-56 s/d A-58. |
+| 0.26 | 2026-10-16 | **Optimasi & Responsivitas WebGL Mobile (M10):** Custom WebGL Template `Responsive` (100% fluid viewport untuk iframe itch.io & fullscreen, `touch-action: none`, batas `devicePixelRatio` maksimal 1.5 di mobile/tablet). Pemasangan `RotateDevicePrompt` & `ControlSchemeDetector` di scene `MainMenu` dan `Game`. Perbaikan presisi multi-touch `VirtualTouchButton` (melacak `activePointerId`, menghapus pembatalan `OnPointerExit` saat jari bergeser). |
