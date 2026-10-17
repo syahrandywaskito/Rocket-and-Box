@@ -45,8 +45,9 @@ Assets/_Project/Scripts/Presentation/Audio/  AudioVoiceSettings, AudioVoice, Aud
                                              AudioEventPlayer, AudioTrigger, AudioTrigger2D, AudioPlayer,
                                              AudioButtonClick, PersistAcrossScenes
 Assets/_Project/Tests/EditMode/Audio/        AudioClipSelectorTests, AudioEventRuntimeStateTests, AudioBusVolumesTests
-Assets/_Project/Data/Audio/                  AudioLibrary.asset, sfx_thruster_loop.asset, sfx_explosion.asset,
-                                             sfx_win.asset, ui_click.asset, music_level.asset
+Assets/_Project/Data/Audio/                  AudioLibrary.asset
+Assets/_Project/Data/Audio/Events/           sfx_thruster_loop.asset, sfx_explosion.asset, sfx_win.asset,
+                                             ui_click.asset, music_level.asset
 Assets/_Project/Data/EventChannels/          OnAudioPlayRequested.asset
 ```
 
@@ -55,7 +56,7 @@ Dependensi mengikuti ARCHITECTURE 3: Core hanya ke Data, Presentation ke Data da
 ## 4. Integrasi di Scene & Asset (Sudah Terpasang di M8c)
 
 1. Asset `OnAudioPlayRequested.asset` berada di `Assets/_Project/Data/EventChannels/` (`AudioPlayRequestEventChannel` mewarisi `EventChannel<AudioPlayRequest>`, API: `RaiseEvent` / `OnEventRaised`).
-2. Lima `AudioEventDefinition` (`sfx_thruster_loop`, `sfx_explosion`, `sfx_win`, `ui_click`, `music_level`) dan satu `AudioLibrary.asset` berada di `Assets/_Project/Data/Audio/`. Event `ui_click` memakai bus `Ui` dengan `ignoreListenerPause = true`.
+2. `AudioLibrary.asset` berada di `Assets/_Project/Data/Audio/`, sedangkan lima `AudioEventDefinition` (`sfx_thruster_loop`, `sfx_explosion`, `sfx_win`, `ui_click`, `music_level`) berada di `Assets/_Project/Data/Audio/Events/`. Event `ui_click` memakai bus `Ui` dengan `ignoreListenerPause = true`.
 3. Di `MainMenu.unity`, GameObject `AudioSystem` memiliki `PersistAcrossScenes` (`DontDestroyOnLoad`), `AudioEventPlayer`, `AudioPlayer`, dan child `MusicCrossfader` yang semuanya sudah ditautkan ke `AudioLibrary` dan `OnAudioPlayRequested`.
 4. `AudioPlayer` menerjemahkan event game (`OnRocketDestroyed`, `OnLevelCompleted`, `OnControlInputChanged`, `OnGameStateChanged`, `OnSettingsChanged`) menjadi `AudioPlayRequest` dan menerapkan volume `SaveService` ke `AudioEventPlayer.SetBusVolume(AudioBus.Music / Sfx / Ui)`.
 5. Seluruh `Button` UI di `MainMenu.unity` dan `Game.unity` dilengkapi komponen `AudioButtonClick` yang mengirim `ui_click` ke `OnAudioPlayRequested`.
@@ -75,7 +76,7 @@ thrusterHandle.FadeOut();                                // memakai fadeOutSecon
 
 ## 6. Langkah Selanjutnya untuk Developer (Konten Audio)
 
-- Masukkan file audio (`.wav` / `.ogg`) ke dalam field `clips` pada masing-masing asset di `Assets/_Project/Data/Audio/`:
+- Masukkan file audio (`.wav` / `.ogg`) ke dalam field `clips` pada masing-masing asset di `Assets/_Project/Data/Audio/Events/`:
   - `sfx_thruster_loop.asset` (loop mesin roket)
   - `sfx_explosion.asset` (SFX roket hancur)
   - `sfx_win.asset` (SFX menang / mendarat)

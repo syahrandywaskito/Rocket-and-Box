@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.29)
+# Project Rocket — PRD / GDD / System Design (v0.30)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -536,9 +536,13 @@ Arah art, palet, tools (Figma), ukuran (tile 360 x 360 px = 1 unit, PPU 360), da
 ### 10.2 Feel / Juice
 
 - Partikel/api thruster saat tombol Thrust ditekan
+- **Animasi 2-Frame Line-Boil Roket [DECIDED v0.30]:** Badan roket (`Rocker_body_F1.png` & `Rocker_body_F2.png` via `body_anim_controller`) dan kedua thruster (`Thruster_F1.png` & `Thruster_F2.png` via `thruster_anim_controller`) memutar animasi 2-frame bergaya *hand-drawn boil* secara berulang pada kecepatan **4 FPS** (`0,25 detik` per frame), hanya mengubah `SpriteRenderer.m_Sprite` sehingga ukuran selalu mengikuti skala GameObject (`0.35`).
 - **Efek Squish & Stretch Roket saat Terbang [DECIDED v0.25]:** Deformasi visual prosedural terpisah antara Body dan Thruster saat tombol Thrust aktif:
   - **Body Roket:** Squish proporsional yang tidak terlalu panjang (peregangan sumbu Y ~5%, penyusutan sumbu X ~3.5%, denyut mesin ~18 Hz).
   - **Thruster (Pendorong):** Squish berfrekuensi tinggi & berdenyut cepat sebagai motor pendorong utama (peregangan sumbu Y ~10%, penyusutan sumbu X ~6%, getaran rapat ~34 Hz, dorongan ke atas ~0.06 unit) dengan respon transisi punchy (`squishSpeed = 28`). Kembali halus ke posisi normal saat tombol dilepas.
+- **Efek Landing Squish & Jiggle saat Mendarat [DECIDED v0.30]:** Saat roket mendarat dari udara bertumpu pada collider kaki thruster (`ThrusterLeft` / `ThrusterRight`), `RocketVisual` memicu **satu siklus squish pendaratan halus** (tanpa berulang selama masih menapak):
+  - **Body Roket:** Memendek vertikal (~`10%`), melebar horizontal (~`7.5%`), dan turun sedikit di antara kedua thruster (`0.03` unit) lalu kembali ke bentuk semula (`landingJiggleFrequency = 14`, `landingJiggleDamping = 9`, durasi `0.38s`).
+  - **Kaki Thruster:** Memendek (~`8%`), melebar (~`6%`), dan sedikit membuka ke samping (`0.025` unit) dengan kompensasi posisi alas bawah kaki agar collider tetap menempel stabil di permukaan tanah.
 - **Penyembunyian Visual saat Roket Hancur [DECIDED v0.25]:** Seluruh SpriteRenderer pada roket (Body, ThrusterLeft, ThrusterRight) otomatis disembunyikan dan semburan partikel thruster dihentikan seketika (`StopEmittingAndClear`) saat crash/meledak via `ExplosionEffect` dan `ThrusterEffects`.
 - **Flame Thruster Dinamis (`ParticleSystem` Flat Cel-Shaded) [DECIDED v0.29]:** Efek nyala api pada `FlameLeft` dan `FlameRight` di `Rocket.prefab` menggunakan `ParticleSystem` bergaya **Flat 2D Cartoon / Cel-Shaded** yang selaras dengan palet warna [`Rocker_body_F1.png`](file:///E:/Unity%20Project/Project-Rocket/Assets/_Project/Art/Rocket/Rocker_body_F1.png):
   - **Tanpa Gradasi Halus (`GradientMode.Fixed`):** *Color over Lifetime* memakai mode **Fixed (Stepped Color Bands)** sehingga warna berpindah tegas tanpa *blending* realistis: Kuning Emas (`#FFE066`, 0–22%) → Oranye Tangerine (`#F48C2A`, 22–52%) → Merah-Magenta Roket (`#FF2E8A`, 52–80%) → Ungu-Abu Muted Roket (`#8E729A`, 80–100%).
@@ -548,7 +552,7 @@ Arah art, palet, tools (Figma), ukuran (tile 360 x 360 px = 1 unit, PPU 360), da
 - Efek hancur (coretan/ledakan doodle) dan screen shake ringan saat crash
 - Efek kecil saat Box menempel, Switch aktif, Pintu terbuka
 - Efek win
-- **Efek pop roket saat spawn** (skala kecil ke besar pada child `Visual`)
+- **Efek pop roket saat spawn** (skala kecil ke besar lewat `RocketSpawnTimer`)
 - **Tali Box** (simulasi Verlet visual) dan animasi tali ditarik ke roket saat Box dilepas
 - **Transisi Antar Scene (`MainMenu` ⇄ `Game`) [DECIDED v0.28]:** Sapuan (wipe) tirai solid dari **kiri ke kanan** (mendukung slot `Transition Sprite` ukuran `1280x720`) dengan *Slow In & Slow Out* serta *Anticipation* singkat. Hanya dipakai untuk pindah scene (termasuk saat level terakhir selesai).
 - **Transisi Antar Level (Cutout Siluet Roket) [DECIDED v0.28]:** Saat roket menang di `LandingZone` (dan masih ada level berikutnya), muncul lubang transparan (**cutout mengikuti siluet roket** `Rocker_cutout.png`) yang berpusat pada posisi roket di layar, mengecil membingkai roket dan berhenti sejenak (*hold framing* ~0,30 detik), lalu menutup rapat (area luar berwarna hitam), dan membuka kembali dari posisi roket baru di `StartPad`.
@@ -560,11 +564,11 @@ Arah art, palet, tools (Figma), ukuran (tile 360 x 360 px = 1 unit, PPU 360), da
 
 ### 10.4 Placeholder Art (Fase Saat Ini) [DECIDED]
 
-Untuk sementara, **semua visual memakai placeholder berupa shape sederhana** bergaya flat color, tanpa aset final. Art final (10.1) baru dipasang di fase polish.
+Untuk sementara, elemen level masih memakai placeholder berupa shape sederhana bergaya flat color, sedangkan **Roket sudah memakai sprite vektor 2-frame** (`Rocker_body_F1/F2.png` dan `Thruster_F1/F2.png`).
 
-| Entitas | Placeholder |
+| Entitas | Status Visual Saat Ini |
 |---|---|
-| Roket | Badan persegi panjang + hidung segitiga di atas (hidung = **Tip**, diberi warna menonjol, misalnya merah) + satu persegi/segitiga kecil di bawah sebagai nyala thruster (muncul saat Thrust ditekan) |
+| Roket | Sprite vektor 2-frame (`Rocker_body_F1/F2.png` untuk badan + Tip magenta kontras, `Thruster_F1/F2.png` untuk thruster kiri/kanan) + `ParticleSystem` flat cel-shaded untuk nyala api thruster |
 | Platform / terrain | Tile placeholder: persegi 1 x 1 unit abu gelap pada `PlatformTilemap` (collider otomatis dari Tilemap) |
 | Level Boundary | Tile placeholder lebih gelap dari platform pada `BoundaryTilemap` |
 | Start Pad | Persegi panjang pipih berwarna netral |
@@ -574,7 +578,7 @@ Untuk sementara, **semua visual memakai placeholder berupa shape sederhana** ber
 | Pintu | Persegi panjang tegak berwarna coklat; saat terbuka disembunyikan atau dibuat transparan |
 
 Aturan:
-- Pakai sprite bawaan Unity (2D > Sprites: Square, Triangle, Circle, dll) dan warna datar.
+- Pakai sprite bawaan Unity (2D > Sprites: Square, Triangle, Circle, dll) dan warna datar untuk elemen yang belum punya aset final.
 - **Tip harus selalu mudah dibedakan** dari bagian roket lain (warna menonjol), karena Tip adalah bahaya utama.
 - Placeholder hanya hidup di child `Visual` (ARCHITECTURE 5.1), sehingga menggantinya dengan art final tidak mengubah logika. **Pengecualian:** tile placeholder berada di Tilemap pada prefab level.
 - Simbol pembeda warna untuk aksesibilitas (3.5) belum wajib di placeholder; cukup warna.
@@ -617,10 +621,10 @@ Prioritas: (1) mengendalikan roket, (2) win condition, (3) puzzle Box → Switch
 - [x] Level authoring: Unity 2D Tilemap + CompositeCollider2D (Platform & Boundary), objek prefab berbagi satu sprite
 - [x] Tombol touch semi-transparan dengan Control Safe Zone (gizmo di editor)
 - [x] Restart cepat yang me-reset seluruh level
-- [ ] Minimal 5-8 level dengan kurva kesulitan dasar (termasuk beberapa level puzzle box; saat ini tersedia Level 1–5)
+- [ ] Minimal 5-8 level dengan kurva kesulitan dasar (termasuk beberapa level puzzle box; saat ini tersedia Level 1–4)
 - [x] Game state manager dan UI dasar (menu, level select, tutorial pop-up, pause, transisi level, peringatan rotasi portrait)
 - [x] Build WebGL yang jalan di PC dan mobile browser (template `Responsive`, cap DPI 1.5x, Brotli + Decompression Fallback)
-- [x] Placeholder art berupa **shape sederhana** (lihat 10.4) dan sistem audio EchoForge (klip SFX/musik menunggu diisi di asset `AudioEventDefinition`)
+- [x] Art roket 2-frame + partikel thruster cel-shaded, placeholder art shape sederhana untuk elemen level (lihat 10.4), dan sistem audio EchoForge (klip SFX/musik menunggu diisi di asset `AudioEventDefinition`)
 
 ### 12.2 Post-MVP
 
@@ -688,10 +692,10 @@ Struktur folder proyek **[DECIDED]** didefinisikan di **`ARCHITECTURE.md` Bagian
 | OQ-33 | **Settings sederhana:** hanya slider Musik dan slider SFX. |
 | OQ-34 | **Pause:** semua berhenti termasuk audio; hanya dari Spawning/Playing; resume langsung; Pause Menu tanpa Main Menu (Level Select langsung terbuka); auto-pause saat tab tersembunyi (9.8). |
 | OQ-31 | **Tali visual** (Verlet) dari Grab Point ke Box; physics tetap `SpringJoint2D` (bukan rantai Rigidbody). |
-| OQ-35 | **Prinsip animasi Transisi Scene (Kiri → Kanan):** memakai 4 prinsip: (1) *Slow In & Slow Out* easing, (2) *Overlapping Action & Follow Through* tirai berlapis, (3) *Anticipation* singkat di tepi kiri, dan (4) *Squash & Stretch* horizontal saat melesat (tanpa wobble rotasi). |
-| OQ-36 | **Bentuk Cutout Transisi Level:** langsung mengikuti **siluet sprite roket** (`Rocker_body_F1.png`). |
+| OQ-35 | **Prinsip animasi Transisi Scene (Kiri → Kanan):** memakai satu panel tirai solid murni (tanpa multi-layer dan tanpa stretch horizontal, dengan slot `Transition Sprite` `1280x720`) yang menerapkan *Slow In & Slow Out* easing serta *Anticipation* singkat di tepi kiri. |
+| OQ-36 | **Bentuk Cutout Transisi Level:** langsung mengikuti **siluet sprite roket** (`Rocker_cutout.png`). |
 | OQ-37 | **Perilaku Cutout saat Membuka Level Baru (`Reveal`):** cutout membuka kembali (membesar) dari titik **posisi roket baru di `StartPad`**. |
-| OQ-38 | **Efek *Hold Framing* pada Cutout Level:** memakai opsi B — cutout mengecil membingkai roket di `LandingZone`, **berhenti sejenak (~0,14 detik, gaya kartun/fun)**, lalu menutup rapat sampai hitam pekat. |
+| OQ-38 | **Efek *Hold Framing* pada Cutout Level:** memakai opsi B — cutout mengecil membingkai roket di `LandingZone`, **berhenti sejenak (~0,30 detik, gaya kartun/fun)**, lalu menutup rapat sampai hitam pekat. |
 | OQ-39 | **Transisi setelah Level Terakhir Tamat:** saat level terakhir selesai, langsung menggunakan **Transisi Antar Scene** (wipe kiri-ke-kanan) menuju `MainMenu` (Level Select) sebagai penanda jelas bahwa seluruh level telah tamat. |
 
 #### Masih terbuka
@@ -701,7 +705,7 @@ Tidak ada Open Question yang memblokir MVP. Yang masih terbuka:
 | Topik | Catatan |
 |---|---|
 | OQ-21 Isi tutorial | Struktur sudah ditetapkan (9.7). Teks dan animasi per mekanik belum ditulis; jangan dikarang |
-| OQ-22 Desain level 6-15 | Saat ini Level 1-5 sudah dibuat untuk vertical slice; kurva 7.2 tetap draft untuk level selanjutnya |
+| OQ-22 Desain level 5-15 | Saat ini Level 1-4 sudah dibuat untuk vertical slice; kurva 7.2 tetap draft untuk level selanjutnya |
 | Area / tema | Belum didefinisikan: palet, background di luar frame, warna Tip per area. Ditentukan setelah sistem inti enak dimainkan |
 | OQ-32 Evaluasi joint | Setelah playtest tali: pertimbangkan `DistanceJoint2D` mode jarak maksimal (boleh kendur) bila feel kurang "tali". Mengubah gameplay, jadi diputuskan lewat playtest |
 | Switch Pad multi-Box | Setelah slice (`requiredBoxCount` sudah disiapkan di kode) |
@@ -748,7 +752,7 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | A-29 | Hindari 2D Lights/post-processing | Disetujui | [x] |
 | A-30 | Animasi transformasi | Disetujui; ditambah pop spawn dan transisi level | [x] |
 | A-31 | Testing EditMode Core | Disetujui | [x] |
-| A-32 | Spawn detail | Pop hanya pada child `Visual` dengan **easing in-out** (terasa juicy); collider tidak diskala; physics aktif, roket jatuh pendek ke Start Pad; kontrol aktif setelah `spawnDurationSeconds` (awal 0,6 detik) | [x] |
+| A-32 | Spawn detail | Pop dengan **easing in-out** (`RocketSpawnTimer`); physics aktif, roket jatuh pendek ke Start Pad; kontrol aktif setelah `spawnDurationSeconds` (awal 0,6 detik) | [x] |
 | A-33 | Alur tutorial | Tampil setelah level dimuat dan sebelum spawn; game dijeda; sekali per mekanik; status disimpan; `LevelData` memuat daftar `TutorialData` | [x] |
 | A-34 | Navigasi PC pop-up | `Enter` atau `Esc` menutup; OK terfokus otomatis; tombol gameplay tidak menutup; input diabaikan sesaat setelah muncul | [x] |
 | A-35 | Pemetaan ID → sprite | `BoxColorDefinition` hanya ID; `BoxColorVisualSet` (Presentation) memetakan ID ke sprite Box/Home Pad/Switch Pad. Warna baru = 1 definition + 1 visual set | [x] |
@@ -781,8 +785,8 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | A-62 | Durasi & Kurva Transisi Scene | Durasi masuk (kiri → tutup) sekitar `0.55s` (*Ease-In-Out Cubic* + *Anticipation* halus), tahan singkat `0.08s` saat memuat scene, lalu keluar (tutup → kanan) sekitar `0.55s` (*Ease-Out Cubic*) menggunakan satu panel tirai solid murni tanpa tumpukan multi-layer overlapping (menghindari artefak pixelated pada sambungan layer); seluruh parameter dapat dituning di Inspector | [x] |
 | A-63 | Restart Level Tidak Memicu Transisi | Restart karena kalah (`Lost`) maupun tombol Restart di HUD/Pause tetap instan tanpa efek cutout atau wipe scene (karena roket sudah punya efek pop-out saat spawn) | [x] |
 | A-64 | Sumber Posisi Roket untuk Cutout Level | Agar layer `Presentation` tidak memanggil `Gameplay`, referensi/posisi dunia roket disimpan di `GameSession` saat roket spawn, lalu dikonversi ke posisi layar/canvas oleh `LevelTransitionScreen` | [x] |
-| A-65 | Teknik Render Cutout Siluet Roket | Menggunakan shader UI ringan (`ProjectRocket/UIRocketCutout`) pada `Image` penutup layar yang memotong alpha mengikuti siluet sprite roket (`Rocker_body_F1.png`) secara halus (izin fallback shader disetujui developer karena bentuk cutout mengikuti siluet roket) | [x] |
-| A-66 | Perilaku & Tuning Cutout Level | Menutup ke bingkai roket (~`0.32s`), tahan membingkai roket (~`0.14s`), menutup rapat ke `0` (~`0.20s`), lalu setelah `OnLevelLoaded` membuka kembali dari posisi roket baru di `StartPad` (~`0.42s`); seluruh durasi dan skala dapat dituning di Inspector | [x] |
+| A-65 | Teknik Render Cutout Siluet Roket | Menggunakan shader UI ringan (`ProjectRocket/UIRocketCutout`) pada `Image` penutup layar yang memotong alpha mengikuti siluet sprite roket (`Rocker_cutout.png`) secara halus (izin fallback shader disetujui developer karena bentuk cutout mengikuti siluet roket) | [x] |
+| A-66 | Perilaku & Tuning Cutout Level | Menutup ke bingkai roket (~`0.35s`), tahan membingkai roket (~`0.30s`), menutup rapat ke `0` (~`0.24s`), lalu setelah `OnLevelLoaded` membuka kembali dari posisi roket baru di `StartPad` (~`0.45s`); seluruh durasi dan skala dapat dituning di Inspector | [x] |
 | A-67 | Warna Area Luar Cutout Level | Area di luar lubang cutout berwarna hitam pekat (`#000000`) secara default dan dapat dituning di Inspector | [x] |
 
 **Asumsi di `ART_GUIDELINES.md`** (dicatat agar lengkap): palet awal, ukuran awal elemen (kelipatan 180 px), satu PNG per tile, margin objek non-tile, `colliderType` Grid untuk tile kotak, struktur file Figma dan cadangan di `ArtSource/`, pivot sprite, daftar animasi MVP, dan ukuran frame animasi tutorial.
@@ -848,4 +852,6 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | 0.25.1 | 2026-10-14 | **Sinkron arah art:** vektor di Figma (bukan Krita), tile 360 x 360 px = 1 unit, PPU 360; tanpa pixel art dan shader smoothing (eksperimen tile pixel dibatalkan). Grid Tilemap 1 x 1 unit. Sisa teks gambar level 1280 x 720, PPU 40, dan collider manual dibersihkan (1, 3.3, 6, 7.4, 7.5, 10.1, 10.4, OQ-8, glosarium). A-56 s/d A-58. |
 | 0.26 | 2026-10-16 | **Optimasi & Responsivitas WebGL Mobile (M10):** Custom WebGL Template `Responsive` (100% fluid viewport untuk iframe itch.io & fullscreen, `touch-action: none`, batas `devicePixelRatio` maksimal 1.5 di mobile/tablet). Pemasangan `RotateDevicePrompt` & `ControlSchemeDetector` di scene `MainMenu` dan `Game`. Perbaikan presisi multi-touch `VirtualTouchButton` (melacak `activePointerId`, menghapus pembatalan `OnPointerExit` saat jari bergeser). |
 | 0.27 | 2026-10-16 | **Audit & Sinkronisasi Dokumentasi:** Checklist MVP (12.1) dicentang sesuai penyelesaian M1–M10; pembersihan OQ-20/OQ-21 yang kontradiktif/duplikat di tabel 14.1; penambahan `A-59` serta pembaruan status asumsi terverifikasi di Register Asumsi (14.2); perbaikan penomoran versi Changelog. |
-| 0.28 | 2026-10-16 | **Desain Transisi Antar Scene & Transisi Antar Level (9.2, 9.3, 10.2):** Pemisahan tegas antara **Transisi Antar Scene** (`MainMenu` ⇄ `Game`, sapuan roket + tirai kiri ke kanan dengan prinsip animasi juice, placeholder persegi) dan **Transisi Antar Level** (cutout/lubang transparan mengikuti posisi roket saat menang di `LandingZone`, luar hitam). Ditambah OQ-35 s/d OQ-39 dan asumsi A-60 s/d A-67. |
+| 0.28 | 2026-10-16 | **Desain Transisi Antar Scene & Transisi Antar Level (9.2, 9.3, 10.2):** Pemisahan tegas antara **Transisi Antar Scene** (`MainMenu` ⇄ `Game`, sapuan tirai kiri ke kanan dengan slot `Transition Sprite` `1280x720`) dan **Transisi Antar Level** (cutout/lubang transparan mengikuti siluet roket `Rocker_cutout.png` saat menang di `LandingZone`, luar hitam). Ditambah OQ-35 s/d OQ-39 dan asumsi A-60 s/d A-67. |
+| 0.29 | 2026-10-17 | **Penghapusan `StartScreen` & Partikel Thruster Flat Cel-Shaded (9.2, 10.2):** Menghapus layar `StartScreen` yang redundan sehingga game langsung masuk ke `MainMenuScreen`. Mengganti `SpriteRenderer` statis pada `FlameLeft`/`FlameRight` di `Rocket.prefab` dengan `ParticleSystem` bergaya flat cel-shaded (`GradientMode.Fixed` selaras palet `Rocker_body_F1.png`, alpha 100% solid opaque shrink-to-zero). |
+| 0.30 | 2026-10-17 | **Animasi 2-Frame Line-Boil Roket & Landing Squish (10.2, 10.4, 16):** Menambahkan animasi 2-frame (4 FPS) pada badan roket (`Rocker_body_F1/F2.png`) dan thruster (`Thruster_F1/F2.png`), serta efek satu siklus *Landing Squish & Jiggle* saat mendarat bertumpu pada thruster di `RocketVisual`. Audit dan sinkronisasi penuh seluruh dokumentasi. |

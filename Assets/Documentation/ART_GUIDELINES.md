@@ -1,4 +1,4 @@
-# Project Rocket — Art Guidelines (v0.8)
+# Project Rocket — Art Guidelines (v0.9)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan seluruh arah art sebelumnya**: pencil vector (PRD lama), gambar level penuh di Krita, dan pixel art + smoothing shader (eksperimen tile 16/32/64 px, **dibatalkan**).
@@ -27,7 +27,7 @@ Referensi gaya: **Conservation of Bass** (Emlise, happysquared, sunnydazey, Hoko
 
 - **Vektor flat minimal, dibuat di Figma**, diekspor sebagai **PNG** (bukan pixel art).
 - Bentuk sederhana, warna solid, sudut dan tepi bersih. Tepi halus datang dari bentuk vektor yang di-rasterisasi saat ekspor, **bukan dari shader**.
-- **Tidak ada shader custom.** Sprite memakai material sprite bawaan URP 2D dan filter Bilinear/Trilinear (Bagian 8).
+- **Tidak ada shader smoothing custom untuk sprite dunia.** Sprite dunia memakai material sprite bawaan URP 2D dan filter Bilinear/Trilinear (Bagian 8). **Pengecualian tunggal:** shader UI [`UIRocketCutout.shader`](file:///E:/Unity%20Project/Project-Rocket/Assets/_Project/Art/Shaders/UIRocketCutout.shader) digunakan khusus untuk mask lubang siluet roket (`Rocker_cutout.png`) pada `LevelTransitionScreen`.
 - Level dibangun dari **tile 360 x 360 px = 1 unit** dengan Unity 2D Tilemap (Bagian 6).
 - **[ASSUMPTION]** Gaya tetap flat minimal (Bagian 1.3). Belum ada keputusan kembali ke gaya pencil/sketsa.
 
@@ -192,31 +192,33 @@ Dekorasi tanpa collision (tile atau sprite hias), background di luar frame, dan 
 
 ---
 
-## 7. Animasi: Transformasi di Engine [DECIDED]
+## 7. Animasi: Transformasi di Engine & 2-Frame Line-Boil Roket [DECIDED]
 
-**Tidak ada animasi sprite per frame.** Animasi dibuat di engine lewat **transformasi** (posisi, rotasi, skala, warna/alpha) pada satu sprite per elemen, atau lewat partikel. Mekanisme teknisnya ada di ARCHITECTURE 5.4.
+Animasi di engine menggunakan **transformasi** (posisi, rotasi, skala, warna/alpha) atau **partikel**, ditambah **animasi sprite 2-frame *line-boil* (`4 FPS`) khusus pada Roket** dan urutan sprite untuk tutorial pop-up. Mekanisme teknisnya ada di ARCHITECTURE 5.4.
 
 ### 7.1 Implikasi untuk Art
 
-- Bagian yang bergerak digambar sebagai **sprite terpisah**: `Rocket_Body.png` dan `Rocket_Flame.png` (nyala thruster); Pintu satu gambar.
-- **Pivot** diatur di titik yang relevan (contoh: `Rocket_Flame` di ujung yang menempel ke roket; Pintu di tepi/engsel) **[ASSUMPTION]**.
-- Partikel (ledakan, percikan) memakai sprite sederhana (persegi/lingkaran) dari palet.
-- **Tip tetap pink** dan terlihat jelas.
-- **Collider tidak ikut beranimasi**, jadi animasi tidak boleh mengubah ukuran atau posisi collider.
+- **Roket (2-Frame *Line-Boil*, Skala Dasar `0.35`):**
+  - Badan roket memakai 2 frame: `Rocker_body_F1.png` dan `Rocker_body_F2.png` (`Body_animation.anim`, `4 FPS`, `0.50s` loop).
+  - Thruster memakai 2 frame: `Thruster_F1.png` dan `Thruster_F2.png` (`thruster_animation.anim`, `4 FPS`, `0.50s` loop) pada `ThrusterLeft` & `ThrusterRight`.
+  - Siluet cutout transisi level memakai `Rocker_cutout.png`.
+- **Partikel Thruster Flat Cel-Shaded:** memakai tekstur lingkaran putih bertepi tajam (`FlameParticleCircle.png`, `128x128 px`, alpha hard-edge) dan material `M_RocketFlameParticle.mat` dengan `GradientMode.Fixed` (*stepped color bands* `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A`, alpha `100%` solid opaque, hilang lewat *Size over Lifetime* mengecil ke `0`).
+- **Collider tidak ikut beranimasi**, dan saat mendarat `RocketVisual` menerapkan kompensasi tumpuan bawah (`footAnchorCompensationY`) agar `BoxCollider2D` thruster tidak terangkat dari tanah.
 
 ### 7.2 Daftar Animasi (MVP) [DECIDED]
 
-| Elemen | Animasi transformasi |
+| Elemen | Animasi |
 |---|---|
-| Nyala thruster | Skala (misalnya sumbu Y) berdenyut atau alpha berkedip saat Thrust ditekan |
-| Roket hancur | Partikel + skala/fade pada badan roket |
-| Pintu | Bergeser atau berskala saat buka/tutup |
-| Box / Pad | "Pop" skala kecil saat Box menempel atau lepas |
-| Tali Box | Digambar lewat kode (`LineRenderer`), bukan sprite; saat lepas ditarik ke roket lalu hilang (±0,15 detik) |
-| Menang | "Pop" skala pada Landing Zone atau roket |
-| Roket spawn | Pop skala kecil ke besar pada child `Visual` dengan **easing in-out** (collider tidak diskala), lalu jatuh ke Start Pad |
-| Transisi antar scene (`MainMenu` ⇄ `Game`) | Sapuan (wipe) roket + tirai dari **kiri ke kanan** menutupi lalu membuka viewport (placeholder persegi; nanti memakai sprite roket khusus) |
-| Transisi antar level (di dalam `Game`) | **Cutout (lubang transparan)** yang berpusat pada posisi roket saat berada di `LandingZone` (mengecil dari besar ke kecil menutup posisi roket, area di luar cutout berwarna hitam), tanpa layar win |
+| Badan & Thruster roket (idle/terbang) | 2-frame *line-boil* (`4 FPS`, `0.50s` loop) + deformasi prosedural squish & stretch saat Thrust ditekan (`RocketVisual`) |
+| Roket mendarat (Landing Squish) | *Single-cycle damped squash & stretch* (`0.38s`) sekali per pendaratan saat bertumpu pada thruster, dengan kompensasi posisi kaki thruster (`RocketVisual`) |
+| Nyala thruster (`FlameLeft` / `FlameRight`) | `ParticleSystem` flat cel-shaded (*World Space*, *stepped color*, mengecil ke `0`) yang laju emisinya dimodulasi saat Thrust ditekan (`ThrusterEffects`) |
+| Roket hancur | Partikel ledakan + menyembunyikan seluruh `SpriteRenderer` roket (`ExplosionEffect`) |
+| Pintu | Bergeser atau berskala saat buka/tutup (`DoorVisual`) |
+| Box / Pad | "Pop" skala kecil saat Box menempel atau lepas (`BoxVisual`, `SwitchPadVisual`) |
+| Tali Box | Digambar lewat kode (`LineRenderer`), bukan sprite; saat lepas ditarik ke roket lalu hilang (±0,15 detik) (`RopeVisual`) |
+| Roket spawn | Pop skala kecil ke besar dengan **easing in-out** selama `spawnDurationSeconds`, lalu jatuh ke Start Pad (`RocketSpawnTimer`) |
+| Transisi antar scene (`MainMenu` ⇄ `Game`) | Sapuan (wipe) satu tirai solid dari **kiri ke kanan** (mendukung slot `transitionSprite` `1280 x 720` opsional) menutupi lalu membuka viewport (`SceneTransitionScreen`) |
+| Transisi antar level (di dalam `Game`) | **Cutout siluet roket (`Rocker_cutout.png` + `UIRocketCutout.shader`)** yang berpusat pada posisi roket saat berada di `LandingZone` (mengecil menutup posisi roket, area luar hitam), tanpa layar win (`LevelTransitionScreen`) |
 
 Semua nilai (durasi, kurva, kekuatan) dituning di engine.
 
@@ -256,7 +258,7 @@ Berlaku untuk **sprite dunia** (tile, roket, Box, Pad, Pintu, Landing Zone, Star
 | Mesh Type | Full Rect untuk tile |
 | Sprite Mode | Single (satu aset); Multiple hanya jika memakai spritesheet |
 | Read/Write | Mati |
-| Shader | **Tidak ada shader custom.** Pakai material sprite bawaan URP 2D |
+| Shader | **Tidak ada shader custom untuk sprite dunia** (pakai material bawaan URP 2D). Pengecualian UI: `UIRocketCutout.shader` untuk mask transisi level |
 
 Nilai bertanda [ASSUMPTION] dikonfirmasi lewat uji di PC dan HP nyata pada **M10**.
 
@@ -266,25 +268,31 @@ Nilai bertanda [ASSUMPTION] dikonfirmasi lewat uji di PC dan HP nyata pada **M10
 
 Aset memakai pola **`Kategori_Nama_Keadaan_Frame`** (PascalCase dipisah underscore).
 
-| Contoh | Arti |
+| Contoh / Aset Aktual | Arti |
 |---|---|
 | `Tile_Platform_Fill.png`, `Tile_Boundary.png` | Tile 360 x 360 (nama tile final menyusul, 6.2) |
-| `Rocket_Body.png` | Badan roket (termasuk Tip) |
-| `Rocket_Flame.png` | Nyala thruster (satu gambar, dianimasikan lewat transformasi) |
+| `Rocker_body_F1.png`, `Rocker_body_F2.png` | Badan roket (termasuk Tip), 2 frame animasi *line-boil* (`4 FPS`) |
+| `Thruster_F1.png`, `Thruster_F2.png` | Pendorong kiri & kanan roket, 2 frame animasi *line-boil* (`4 FPS`) |
+| `Rocker_cutout.png` | Siluet roket untuk mask lubang transparan pada `LevelTransitionScreen` |
+| `FlameParticleCircle.png` | Tekstur lingkaran putih tajam (`128x128 px`) untuk partikel api thruster flat cel-shaded |
 | `Box_<Warna>.png` | Box per warna, dengan simbol pembeda |
 | `Pad_Switch_<Warna>.png`, `Pad_Home_<Warna>.png` | Pad per warna, dengan simbol pembeda |
 | `Icon_Thrust.png`, `Icon_TurnLeft.png`, `Icon_TurnRight.png` | Ikon tombol untuk tutorial varian Touch |
 | `Door.png` | Pintu (satu gambar) |
 
-Lokasi:
+Lokasi di repo:
 
 ```
 Assets/_Project/Art/
- ├─ Characters/Rocket/    (Rocket_Body, Rocket_Flame)
- ├─ LevelElements/        (Box_*, Pad_Home_*, Pad_Switch_*, Door, LandingZone, StartPad)
- ├─ Tiles/                (Tile_*.png, asset Tile, Tile Palette)
- ├─ Backgrounds/          (background di luar frame; warna mengikuti area)
- └─ UI/
+ ├─ Animation/Rocket/     (body_anim_controller.controller, Body_animation.anim,
+ │                         thruster_anim_controller.controller, thruster_animation.anim)
+ ├─ Materials/            (M_RocketFlameParticle.mat, M_UIRocketCutout.mat)
+ ├─ Rocket/               (Rocker_body_F1/F2.png, Thruster_F1/F2.png, Rocker_cutout.png, FlameParticleCircle.png)
+ ├─ Shaders/              (UIRocketCutout.shader)
+ ├─ Tiles/                (Tile_*.png, asset Tile, LevelPalette.prefab)
+ ├─ LevelElements/        (direncanakan untuk art final Box_*, Pad_Home_*, Pad_Switch_*, Door, LandingZone, StartPad)
+ ├─ Backgrounds/          (direncanakan untuk background di luar frame)
+ └─ UI/                   (direncanakan untuk ikon UI & tutorial)
 
 ArtSource/                (opsional, di root repo, di luar Assets: cadangan ekspor .fig)
 ```
@@ -334,11 +342,11 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 |---|---|
 | Aplikasi **Figma**, vektor, ekspor PNG 1x | **[DECIDED]** (menggantikan Krita) |
 | **Tile 360 x 360 px = 1 unit, PPU 360**, Grid Tilemap 1 x 1 | **[DECIDED]** |
-| Tanpa pixel art dan tanpa shader smoothing; eksperimen tile pixel dibatalkan | **[DECIDED]** |
+| Tanpa pixel art dan tanpa shader smoothing; eksperimen tile pixel dibatalkan (pengecualian shader UI: `UIRocketCutout.shader` untuk mask transisi level) | **[DECIDED]** |
 | Arah flat minimal ala Conservation of Bass | [DECIDED] sebelumnya; tetap berlaku (lihat 1.2) |
 | Level = Tilemap + CompositeCollider2D (Platform dan Boundary) | **[DECIDED]** (PRD 7.4) |
 | Objek memakai satu gambar yang sama dan dipakai terus; sprite per warna tanpa tint | [DECIDED] |
-| Animasi lewat transformasi di engine (bukan per frame) | [DECIDED] |
+| Animasi lewat transformasi di engine + 2-frame *line-boil* (`4 FPS`) pada Roket + partikel thruster flat cel-shaded | **[DECIDED]** |
 | Palet dan ukuran awal elemen (Bagian 3 dan 5) | Nilai awal; **dituning saat playtest** |
 | Import: Trilinear + mipmap aktif, kompresi | [ASSUMPTION], uji di M10 |
 | Satu PNG per tile; margin objek 8 px; `colliderType` Grid untuk tile kotak | [ASSUMPTION] |
@@ -354,10 +362,11 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 2026-10-03 | Draft awal: arah art (referensi Conservation of Bass), palet, brush MediBang, ukuran pasti 1280 x 720, alur art level hibrida, panduan animasi, ekspor dan import Unity, penamaan |
-| 0.2 | 2026-10-03 | **Level:** satu gambar penuh per level + collision manual (boundary dan platform saja), SpriteShape tidak dipakai. Objek satu gambar yang dipakai ulang (tint untuk warna). **Animasi:** transformasi di engine, bukan per frame. Arah flat minimal dikonfirmasi. |
+| 0.2 | 2026-10-03 | **Level:** satu gambar penuh per level + collision manual (boundary dan platform), SpriteShape tidak dipakai. Objek satu gambar yang dipakai ulang (tint untuk warna). **Animasi:** transformasi di engine, bukan per frame. Arah flat minimal dikonfirmasi. |
 | 0.3 | 2026-10-03 | Tool art diganti dari MediBang ke **Krita**: brush dan pengaturan (Bagian 4), grid 40 px dan snap, cara membuat dokumen level 1280 x 720 dan boundary 40 px. |
 | 0.4 | 2026-10-08 | **Sinkron PRD v0.17:** sprite per warna (tanpa tint, tanpa `Symbol_*` terpisah); Tip harus kontras, tidak harus pink; animasi spawn dan transisi level; Bagian 7.3 animasi tutorial (urutan sprite, ikon tombol Touch). |
 | 0.5 | 2026-10-09 | Bagian 7.4 Tali Box (visual lewat `LineRenderer`, tanpa sprite) dan satu baris di daftar animasi. |
 | 0.6 | 2026-10-09 | Tali Box dikonfirmasi: warna diatur developer lewat `RopeConfig`. |
 | 0.7 | 2026-10-09 | Animasi spawn roket memakai easing in-out. |
 | 0.8 | 2026-10-14 | **Pipeline art diganti:** vektor di Figma (menggantikan Krita), ekspor PNG 1x. **Tile 360 x 360 px = 1 unit, PPU 360.** Bagian 4 (Krita) diganti pengaturan Figma; Bagian 5 ukuran dikonversi (px = unit x 360); Bagian 6 diganti art level Tilemap; Bagian 8 import (Trilinear + mipmap, tanpa shader custom); pixel art, smoothing shader, gambar level penuh, `LevelArt_NN.png`, dan PPU 40 dihapus. Eksperimen tile pixel dibatalkan. |
+| 0.9 | 2026-10-17 | **Sinkronisasi Aset Roket, Partikel Flat Cel-Shaded, Animasi 2-Frame & Struktur Folder (1.2, 7.1, 7.2, 8, 9, 13):** Dokumentasi aset roket aktual di `Assets/_Project/Art/Rocket/` (`Rocker_body_F1/F2.png`, `Thruster_F1/F2.png`, `Rocker_cutout.png`, `FlameParticleCircle.png`), animasi 2-frame *line-boil* (`4 FPS`) di `Assets/_Project/Art/Animation/Rocket/`, partikel thruster flat cel-shaded (`M_RocketFlameParticle.mat`), *single-cycle landing squish* pada `RocketVisual`, serta pengecualian shader UI `UIRocketCutout.shader` untuk mask transisi level. |

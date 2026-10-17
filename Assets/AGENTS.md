@@ -1,6 +1,6 @@
 # AGENTS.md — Project Rocket
 
-Panduan untuk AI agent yang bekerja di repo ini. Letakkan file ini di **root proyek**.
+Panduan untuk AI agent yang bekerja di repo ini. File ini terletak di **`Assets/AGENTS.md`**.
 Baca seluruhnya sebelum mengerjakan tugas apa pun.
 
 ---
@@ -21,6 +21,7 @@ Baca seluruhnya sebelum mengerjakan tugas apa pun.
 | 1 | `Assets/Documentation/PROJECT_ROCKET_PRD.md` | **Apa** yang dibuat: gameplay, aturan win/lose, puzzle, level |
 | 2 | `Assets/Documentation/ARCHITECTURE.md` | **Bagaimana** menyusun kode: layer, event, level prefab, **Code Guidelines (Bagian 13)** |
 | 3 | `Assets/Documentation/ART_GUIDELINES.md` | **Art:** arah visual, palet, **ukuran aset (vektor Figma, tile 360 x 360 px = 1 unit, PPU 360)**, penamaan file, pengaturan import. Baca saat menyentuh sprite, animasi, atau import aset |
+| 4 | `Assets/Documentation/AUDIO_ECHOFORGE.md` | **Audio:** arsitektur port EchoForge (`AudioEventPlayer`, `AudioLibrary`, `OnAudioPlayRequested`, `MusicCrossfader`) |
 
 **Sudah tidak berlaku (abaikan dan jangan dikerjakan):** `PIXEL_TILE_EXPERIMENT.md`, `SmoothPixelSprite.shader`, folder `Experiments/TileExperiment/`, tile 16/32/64 px, pixel art, Krita, gambar level 1280 x 720, `LevelArt_NN.png`, PPU 40. Jika file-file itu masih ada di repo, usulkan penghapusan ke developer; jangan menghapus sendiri.
 
@@ -56,14 +57,14 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 
 - 5 layer = 5 Assembly Definition: **Data → Core → Gameplay → App**, plus **Presentation**. Dependensi hanya ke layer lebih rendah.
 - **Presentation tidak boleh memanggil Gameplay.** Gameplay tidak tahu Presentation ada. Keduanya berkomunikasi lewat **event**.
-- **Data / Sistem / Visual dipisah:** setiap prefab entitas = root berisi logika + child `Visual`. Visual saat ini **placeholder shape sederhana** (PRD 10.4), hanya di child `Visual`.
+- **Data / Sistem / Visual dipisah:** setiap prefab entitas puzzle = root berisi logika + child `Visual` (untuk objek level saat ini memakai **placeholder shape sederhana** PRD 10.4, sedangkan `Rocket.prefab` sudah memakai art vektor final 2-frame dan partikel flat cel-shaded).
 - ScriptableObject **read-only saat runtime**; state runtime di field kelas biasa.
 - Event lintas sistem = **ScriptableObject event channel**. Di dalam satu prefab = referensi langsung.
 - **Level = prefab**, dimuat ke scene `Gameplay` oleh `LevelLoader`. Restart = `SetActive(false)` level lama → `Destroy` → `Instantiate` ulang.
-- **UI:** uGUI + Canvas Scaler 1280 x 720 (Expand). **Satu kelas per layar** di Presentation, `ScreenRouter` untuk navigasi. UI **hanya mengirim/mendengarkan event**, tanpa logika game (PRD 9.2 sampai 9.5, ARCHITECTURE 9.6). Level Select berupa **grid 5 x 3**. Jangan menambah layar di luar daftar PRD tanpa izin.
+- **UI:** uGUI + Canvas Scaler 1280 x 720 (Expand). **Satu kelas per layar** di Presentation, `ScreenRouter` untuk navigasi. UI **hanya mengirim/mendengarkan event**, tanpa logika game (PRD 9.2 sampai 9.5, ARCHITECTURE 9.6). Game langsung dimulai di `MainMenuScreen` (tanpa Start Screen). Level Select berupa **grid 5 x 3**. Jangan menambah layar di luar daftar PRD tanpa izin.
 - **Deteksi platform:** `ControlSchemeDetector` menentukan `ControlScheme` (Keyboard/Touch) dari **gabungan sinyal**, bukan hanya `Application.isMobilePlatform`; skema pindah ke Keyboard **hanya** oleh penekanan tombol keyboard. Tombol virtual, peringatan rotasi, dan tutorial bergantung pada `ControlScheme`; sistem lain **tidak** memeriksa platform sendiri (PRD 9.6, ARCHITECTURE 9.7). **Tutorial pop-up** (PRD 9.7) boleh dibuat strukturnya; **isi teks/animasi per mekanik belum ditulis: jangan mengarang**.
-- **Art & Geometri level = Unity 2D Tilemap** di dalam prefab level (Grid 1 x 1 unit) dengan **CompositeCollider2D** (Geometry Type Polygons/Outlines, Rigidbody2D Static) untuk layer `Platform` dan `Boundary`. **Art = vektor di Figma, diekspor PNG; tile 360 x 360 px = 1 unit, PPU 360** (`ART_GUIDELINES.md`). **Tidak memakai** gambar level penuh, SpriteShape, pixel art, shader smoothing custom, SVG/Vector Graphics, atau Rule Tile/Tilemap Extras tanpa izin. Box, Home Pad, dan Switch Pad punya **sprite sendiri per warna** (bukan tint); `BoxColorDefinition` hanya berisi **ID warna**, pemetaan ke sprite lewat `BoxColorVisualSet` (Presentation).
-- **Animasi lewat transformasi di engine** (Animation clip atau ParticleSystem pada child `Visual`), bukan animasi sprite per frame. **Pengecualian:** animasi tutorial pop-up boleh urutan sprite (PRD 9.7). Jangan menambah library tween tanpa izin.
+- **Art & Geometri level = Unity 2D Tilemap** di dalam prefab level (Grid 1 x 1 unit) dengan **CompositeCollider2D** (Geometry Type Polygons/Outlines, Rigidbody2D Static) untuk layer `Platform` dan `Boundary`. **Art = vektor di Figma, diekspor PNG; tile 360 x 360 px = 1 unit, PPU 360** (`ART_GUIDELINES.md`). **Tidak memakai** gambar level penuh, SpriteShape, pixel art, shader smoothing custom, SVG/Vector Graphics, atau Rule Tile/Tilemap Extras tanpa izin (pengecualian shader UI: `UIRocketCutout.shader` untuk mask transisi level). Box, Home Pad, dan Switch Pad punya **sprite sendiri per warna** (bukan tint); `BoxColorDefinition` hanya berisi **ID warna**, pemetaan ke sprite lewat `BoxColorVisualSet` (Presentation).
+- **Animasi lewat transformasi di engine** (kode prosedural `RocketVisual`, Animation clip, atau `ParticleSystem`), ditambah **animasi 2-frame *line-boil* (`4 FPS`) pada Body & Thruster Roket** serta urutan sprite untuk tutorial pop-up (PRD 9.7). Jangan menambah library tween tanpa izin.
 - **Dilarang** tanpa persetujuan: singleton global, DI container, Addressables, ECS/DOTS, framework baru.
 
 ---
@@ -123,10 +124,10 @@ Centang item saat selesai. Satu milestone per sesi.
 - [x] **M5 Roket sandbox:** `RocketThrustMotor`, `RocketTurnMotor`, `RocketBodyActivator`, `TipDetector` di scene uji (tuning kontrol agar mudah dikuasai)
 - [x] **M6 Level dasar end-to-end:** `LevelRoot`, `StartPad`, `LandingZone`, `LevelData`, `LevelCatalog`, `LevelLoader`, `GameStateManager`, `LevelCameraFitter`, `RocketWinSettler`; Level 1–4 bisa dimainkan, win/lose/restart jalan
 - [x] **M7 Puzzle Box:** `BoxColorDefinition`, `Box`, `Grabber`, `BoxAttachment`, `BoxPad`, `HomePad`, `SwitchPad`, `Door`
-- [x] **M8 Presentation:** visual **placeholder shape sederhana** (PRD 10.4), efek thruster/ledakan, audio, **UI lengkap** (Start, Main Menu, Level Select grid, Settings, HUD, Pause, peringatan rotasi; PRD 9.2 sampai 9.4), tombol touch + Control Safe Zone
+- [x] **M8 Presentation:** visual **placeholder shape sederhana** (PRD 10.4), efek thruster/ledakan, audio, **UI lengkap** (Main Menu tanpa Start Screen, Level Select grid, Settings, HUD, Pause, peringatan rotasi; PRD 9.2 sampai 9.4), tombol touch + Control Safe Zone
 - [x] **M8b Refaktor v0.17** (kode M1–M8 disesuaikan dengan keputusan terbaru; pecah per sub-butir, satu sub-butir per sesi):
   - [x] a. `GameState`: hapus `Ready`, tambah `Spawning` dan `ShowingTutorial`; update `GameStateMachine`, `OutcomeResolver`, dan EditMode tests
-  - [x] b. `RocketBodyActivator`: jangan bekukan physics; tambah `RocketSpawnTimer` + `OnRocketSpawnFinished` + `RocketSpawnVisual`; `RocketConfig` tambah `spawnDurationSeconds`, `regrabCooldownSeconds`, `winTransitionDelaySeconds`
+  - [x] b. `RocketBodyActivator`: jangan bekukan physics; tambah `RocketSpawnTimer` (termasuk animasi pop spawn) + `OnRocketSpawnFinished`; `RocketConfig` tambah `spawnDurationSeconds`, `regrabCooldownSeconds`, `winTransitionDelaySeconds`
   - [x] c. Hapus `WinScreen`, `EndScreen`, `winScreenDelaySeconds`; tambah `LevelTransitionScreen`, event transisi, `OnLevelSelectRequested`; `LevelLoader` dan `SceneLoader` menyesuaikan
   - [x] d. Layer `StartPad`; `TipDetector` mengabaikan `LandingZone` dan `StartPad`; update matriks Physics 2D
   - [x] e. Box: `SpringJoint2D` (jarak + pantul), `regrabCooldownSeconds` menggantikan aturan keluar-kontak; pastikan tidak ada tabrakan Box dibawa × roket
@@ -139,7 +140,7 @@ Centang item saat selesai. Satu milestone per sesi.
   - [x] l. Tali Box: `RopeAnchors`, `RopeAnchorsEventChannel`, `RopeConfig`, event `OnBoxGrabbed`/`OnBoxReleased` dari `BoxAttachment`, `RopeVisual` (Verlet + `LineRenderer`, tanpa alokasi per frame), animasi tarik saat lepas
   - [x] m. Pause: sesuaikan `GameStateManager` (Paused dari Spawning/Playing, `timeScale`, `AudioListener.pause`), hapus `OnMainMenuRequested` dan tombol Main Menu, `Esc` menutup lapisan teratas, `TabVisibilityWatcher` + sinyal `visibilitychange` di `PlatformSignals.jslib`
   - [x] n. Save system: `SaveData`, `IProgressReader`, `SaveService` (JSON di `PlayerPrefs`, simpan saat level selesai/tutorial ditutup/volume diubah), label Play/Continue di `MainMenuScreen`; EditMode tests untuk aturan Continue di `LevelProgression`
-- [x] **M8c Audio EchoForge:** `AudioEventPlayer` + `MusicCrossfader` + `PersistAcrossScenes` di objek `AudioSystem` (scene MainMenu); asset `OnAudioPlayRequested`, `AudioLibrary` dan 5 event di `Data/Audio`; `AudioPlayer` kini hanya menerjemahkan event game menjadi `AudioPlayRequest`; volume Settings diterapkan per bus; `AudioButtonClick` di semua `Button` UI mengirim `ui_click`. **Sudah diuji developer, tetapi klip audio masih kosong** (isi klip di tiap `AudioEventDefinition`)
+- [x] **M8c Audio EchoForge:** `AudioEventPlayer` + `MusicCrossfader` + `PersistAcrossScenes` di objek `AudioSystem` (scene MainMenu); asset `OnAudioPlayRequested`, `AudioLibrary` di `Data/Audio/` dan 5 event di `Data/Audio/Events/`; `AudioPlayer` kini hanya menerjemahkan event game menjadi `AudioPlayRequest`; volume Settings diterapkan per bus; `AudioButtonClick` di semua `Button` UI mengirim `ui_click`. **Sudah diuji developer, tetapi klip audio masih kosong** (isi klip di tiap `AudioEventDefinition`)
 - [x] **M9b Sinkron tool editor dengan Tilemap (PRD v0.24):** `LevelValidator` memeriksa `Grid` + `PlatformTilemap` + `BoundaryTilemap` (bukan `LevelArt` 1280 x 720 PPU 40), `LevelTemplateCreator` menghasilkan struktur itu. Guard null safety untuk package SpriteShape telah diperbaiki.
 - [x] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio). Template `PROJECT:Responsive` (fluid + cap DPI 1.5x), Brotli + Decompression Fallback, `RotateDevicePrompt`, dan fix presisi `VirtualTouchButton` sudah diuji di PC, smartphone, dan tablet via itch.io.
 

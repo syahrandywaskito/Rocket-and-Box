@@ -76,7 +76,53 @@ namespace ProjectRocket.Presentation
         [SerializeField] private float releaseSpeed = 18f;
 
         /// <summary>Skala cadangan jika transform tertangkap saat bernilai 0 di awal spawn.</summary>
-        [SerializeField] private Vector3 defaultBaseScale = new Vector3(0.4f, 0.4f, 0.4f);
+        [SerializeField] private Vector3 defaultBaseScale = new Vector3(0.35f, 0.35f, 0.35f);
+
+        [Header("Landing Squish & Jiggle Tuning")]
+
+        /// <summary>Penyusutan vertikal maksimum badan roket saat mendarat bertumpu pada thruster (halus, ~10%).</summary>
+        [Range(0f, 0.3f)]
+        [SerializeField] private float landingBodyVerticalSquash = 0.10f;
+
+        /// <summary>Pelebaran horizontal badan roket saat mendarat untuk menjaga volume (~7.5%).</summary>
+        [Range(0f, 0.3f)]
+        [SerializeField] private float landingBodyHorizontalExpand = 0.075f;
+
+        /// <summary>Penyusutan vertikal maksimum thruster saat menahan beban pendaratan (~8%).</summary>
+        [Range(0f, 0.3f)]
+        [SerializeField] private float landingThrusterVerticalSquash = 0.08f;
+
+        /// <summary>Pelebaran horizontal maksimum thruster saat menahan beban pendaratan (~6%).</summary>
+        [Range(0f, 0.3f)]
+        [SerializeField] private float landingThrusterHorizontalExpand = 0.06f;
+
+        /// <summary>Jarak gerak turun badan roket di antara kedua kaki thruster saat mendarat (efek suspensi halus).</summary>
+        [SerializeField] private float landingBodyDipOffset = 0.03f;
+
+        /// <summary>Jarak bukaan kaki thruster ke arah luar (splay X) saat menahan hentakan mendarat.</summary>
+        [SerializeField] private float landingThrusterSplayOffset = 0.025f;
+
+        /// <summary>Frekuensi pegas saat mendarat (rad/detik) - satu kali squish + kembali halus.</summary>
+        [SerializeField] private float landingJiggleFrequency = 14f;
+
+        /// <summary>Koefisien redaman pegas tinggi agar hanya terjadi satu siklus squish tanpa bergetar terus.</summary>
+        [SerializeField] private float landingJiggleDamping = 9.0f;
+
+        /// <summary>Durasi maksimum efek squish pendaratan (detik).</summary>
+        [SerializeField] private float landingJiggleDuration = 0.38f;
+
+        /// <summary>Kecepatan benturan minimum untuk memicu efek squish pendaratan.</summary>
+        [SerializeField] private float minLandingImpactSpeed = 0.5f;
+
+        /// <summary>Kecepatan benturan yang menghasilkan efek squish pendaratan penuh (100%).</summary>
+        [SerializeField] private float maxLandingImpactSpeed = 4.5f;
+
+        /// <summary>Skala intensitas minimum saat mendarat pelan.</summary>
+        [Range(0.2f, 1f)]
+        [SerializeField] private float minLandingSquishRatio = 0.45f;
+
+        /// <summary>Waktu minimum roket harus mengudara (lepas dari tanah) sebelum pendaratan berikutnya bisa memicu squish lagi.</summary>
+        [SerializeField] private float minAirborneTimeForLanding = 0.18f;
 
         /// <summary>Status apakah masukan tombol dorong roket saat ini sedang aktif.</summary>
         private bool isThrusting;
@@ -84,13 +130,23 @@ namespace ProjectRocket.Presentation
         /// <summary>Status apakah kendali pemain sedang diizinkan berdasarkan status permainan aktif.</summary>
         private bool isControlEnabled;
 
-        /// <summary>Intensitas deformasi squish saat ini (0.0 sampai 1.0).</summary>
+        /// <summary>Status apakah roket sedang berada dalam fase boleh menampilkan jiggle pendaratan (Playing atau Won).</summary>
+        private bool canTriggerLandingJiggle;
+
+        /// <summary>Intensitas deformasi squish dorongan saat ini (0.0 sampai 1.0).</summary>
         private float currentSquishIntensity;
 
-        /// <summary>Menandai apakah visual saat ini sedang dalam keadaan terdeformasi (squish).</summary>
+        /// <summary>Menandai apakah visual saat ini sedang dalam keadaan terdeformasi (squish/jiggle).</summary>
         private bool isDeformed;
 
-        // Data cache transform dan base pose
+        // State animasi pegas jiggle pendaratan (hanya sekali per pendaratan dari udara)
+        private bool isLandingJiggling;
+        private float landingJiggleElapsed;
+        private float landingJiggleAmplitude;
+        private bool isGroundedOnThruster = true;
+        private float lastThrusterGroundedTime;
+
+        // Data cache transform, collider, dan base pose
         private Transform bodyTransform;
         private Vector3 bodyBasePosition;
         private Vector3 bodyBaseScale;
@@ -98,10 +154,12 @@ namespace ProjectRocket.Presentation
         private Transform leftThrusterTransform;
         private Vector3 leftThrusterBasePosition;
         private Vector3 leftThrusterBaseScale;
+        private Collider2D leftThrusterCollider;
 
         private Transform rightThrusterTransform;
         private Vector3 rightThrusterBasePosition;
         private Vector3 rightThrusterBaseScale;
+        private Collider2D rightThrusterCollider;
 
         private bool isInitialized;
 
@@ -173,6 +231,7 @@ namespace ProjectRocket.Presentation
             {
                 leftThrusterTransform = leftThrusterRenderer.transform;
                 leftThrusterBasePosition = leftThrusterTransform.localPosition;
+                leftThrusterCollider = leftThrusterTransform.GetComponent<Collider2D>();
                 if (leftThrusterTransform.localScale.x >= 0.1f)
                 {
                     leftThrusterBaseScale = leftThrusterTransform.localScale;
@@ -187,6 +246,7 @@ namespace ProjectRocket.Presentation
             {
                 rightThrusterTransform = rightThrusterRenderer.transform;
                 rightThrusterBasePosition = rightThrusterTransform.localPosition;
+                rightThrusterCollider = rightThrusterTransform.GetComponent<Collider2D>();
                 if (rightThrusterTransform.localScale.x >= 0.1f)
                 {
                     rightThrusterBaseScale = rightThrusterTransform.localScale;
@@ -246,6 +306,7 @@ namespace ProjectRocket.Presentation
         private void HandleRocketDestroyed()
         {
             isThrusting = false;
+            canTriggerLandingJiggle = false;
             ResetVisualState();
         }
 
@@ -263,9 +324,14 @@ namespace ProjectRocket.Presentation
         private void HandleGameStateChanged(GameState newState)
         {
             isControlEnabled = newState == GameState.Playing;
+            canTriggerLandingJiggle = (newState == GameState.Playing || newState == GameState.Won);
+
             if (isControlEnabled)
             {
-                // Saat masuk Playing, animasi spawn sudah selesai penuh, pastikan base scale akurat
+                // Saat awal masuk Playing di StartPad, roket sudah menapak sehingga tidak dianggap baru jatuh dari udara
+                isGroundedOnThruster = true;
+                lastThrusterGroundedTime = Time.time;
+
                 if (bodyTransform != null && bodyTransform.localScale.x >= 0.1f && !isDeformed)
                 {
                     bodyBaseScale = bodyTransform.localScale;
@@ -278,12 +344,117 @@ namespace ProjectRocket.Presentation
         }
 
         /// <summary>
+        /// Memeriksa apakah kontak tabrakan melibatkan collider kaki thruster dengan tumpuan dari bawah.
+        /// </summary>
+        private bool HasThrusterSupportContact(Collision2D collision, out float bestUpwardDot)
+        {
+            bestUpwardDot = -1f;
+            if (collision == null || collision.contactCount == 0)
+            {
+                return false;
+            }
+
+            bool isThrusterCollider = (collision.otherCollider != null) &&
+                                      (collision.otherCollider == leftThrusterCollider ||
+                                       collision.otherCollider == rightThrusterCollider);
+
+            int contactCount = collision.contactCount;
+            for (int i = 0; i < contactCount; i++)
+            {
+                ContactPoint2D contact = collision.GetContact(i);
+                float upwardAlignment = Vector2.Dot(contact.normal, transform.up);
+                if (upwardAlignment > bestUpwardDot)
+                {
+                    bestUpwardDot = upwardAlignment;
+                }
+
+                if (contact.otherCollider != null &&
+                    (contact.otherCollider == leftThrusterCollider || contact.otherCollider == rightThrusterCollider))
+                {
+                    isThrusterCollider = true;
+                }
+            }
+
+            return isThrusterCollider && bestUpwardDot >= 0.25f;
+        }
+
+        /// <summary>
+        /// Mendeteksi benturan fisik pertama saat roket mendarat dari udara bertumpu pada thruster.
+        /// Hanya terpicu sekali per pendaratan (harus lepas landas ke udara dulu sebelum bisa terpicu lagi).
+        /// </summary>
+        /// <param name="collision">Informasi tabrakan fisika 2D.</param>
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            if (!canTriggerLandingJiggle)
+            {
+                return;
+            }
+
+            if (!HasThrusterSupportContact(collision, out _))
+            {
+                return;
+            }
+
+            // Cegah jiggle berulang: hanya izinkan jika roket benar-benar baru turun dari udara
+            bool wasAirborneLongEnough = !isGroundedOnThruster &&
+                                         ((Time.time - lastThrusterGroundedTime) >= minAirborneTimeForLanding);
+
+            isGroundedOnThruster = true;
+            lastThrusterGroundedTime = Time.time;
+
+            if (!wasAirborneLongEnough || isLandingJiggling)
+            {
+                return;
+            }
+
+            float impactSpeed = collision.relativeVelocity.magnitude;
+            if (impactSpeed < minLandingImpactSpeed)
+            {
+                return;
+            }
+
+            float normalizedImpact = Mathf.InverseLerp(minLandingImpactSpeed, maxLandingImpactSpeed, impactSpeed);
+            float targetAmplitude = Mathf.Lerp(minLandingSquishRatio, 1f, normalizedImpact);
+
+            TriggerLandingJiggle(targetAmplitude);
+        }
+
+        /// <summary>
+        /// Memperbarui waktu terakhir thruster menapak tanah selama masih bersentuhan dengan permukaan.
+        /// </summary>
+        /// <param name="collision">Informasi kontak fisika 2D yang sedang berlangsung.</param>
+        private void OnCollisionStay2D(Collision2D collision)
+        {
+            if (HasThrusterSupportContact(collision, out _))
+            {
+                isGroundedOnThruster = true;
+                lastThrusterGroundedTime = Time.time;
+            }
+        }
+
+        /// <summary>
+        /// Memulai satu siklus animasi squish pendaratan.
+        /// </summary>
+        /// <param name="amplitude">Amplitudo kekuatan squish (0.0 sampai 1.0).</param>
+        public void TriggerLandingJiggle(float amplitude)
+        {
+            isLandingJiggling = true;
+            landingJiggleElapsed = 0f;
+            landingJiggleAmplitude = Mathf.Clamp01(amplitude);
+        }
+
+        /// <summary>
         /// Mengembalikan seluruh visual ke kondisi awal tanpa deformasi.
         /// </summary>
         public void ResetVisualState()
         {
             currentSquishIntensity = 0f;
             isThrusting = false;
+            isLandingJiggling = false;
+            landingJiggleElapsed = 0f;
+            landingJiggleAmplitude = 0f;
+            isGroundedOnThruster = true;
+            lastThrusterGroundedTime = Time.time;
 
             if (isDeformed)
             {
@@ -294,6 +465,12 @@ namespace ProjectRocket.Presentation
 
         private void Update()
         {
+            // Jika tidak ada kontak thruster selama beberapa frame fisika (misal sedang terbang), tandai sudah mengudara
+            if (isGroundedOnThruster && (Time.time - lastThrusterGroundedTime) > 0.08f)
+            {
+                isGroundedOnThruster = false;
+            }
+
             // Validasi skala dasar jika sempat tertangkap 0 sebelum fase spawn selesai
             ValidateBaseScales();
 
@@ -302,7 +479,26 @@ namespace ProjectRocket.Presentation
 
             currentSquishIntensity = Mathf.MoveTowards(currentSquishIntensity, targetIntensity, speed * Time.deltaTime);
 
-            ApplySquish(currentSquishIntensity);
+            // Hitung gelombang squish pendaratan sekali jalan
+            float landingWave = 0f;
+            if (isLandingJiggling)
+            {
+                landingJiggleElapsed += Time.deltaTime;
+                if (landingJiggleElapsed >= landingJiggleDuration)
+                {
+                    isLandingJiggling = false;
+                    landingJiggleElapsed = 0f;
+                    landingJiggleAmplitude = 0f;
+                }
+                else
+                {
+                    float decay = Mathf.Exp(-landingJiggleDamping * landingJiggleElapsed);
+                    const float peakBoost = 1.45f;
+                    landingWave = Mathf.Sin(landingJiggleElapsed * landingJiggleFrequency) * decay * landingJiggleAmplitude * peakBoost;
+                }
+            }
+
+            ApplyDeformation(currentSquishIntensity, landingWave);
         }
 
         /// <summary>
@@ -340,18 +536,23 @@ namespace ProjectRocket.Presentation
         }
 
         /// <summary>
-        /// Menerapkan deformasi skala (squash & stretch) dan offset dorongan ke atas pada Body dan kedua Thruster.
+        /// Menerapkan kombinasi deformasi skala dorongan (thrust stretch) dan pendaratan (landing squash)
+        /// pada Body serta kedua Thruster.
         /// </summary>
-        /// <param name="intensity">Nilai intensitas dorongan (0.0 sampai 1.0).</param>
-        private void ApplySquish(float intensity)
+        /// <param name="thrustIntensity">Nilai intensitas dorongan aktif (0.0 sampai 1.0).</param>
+        /// <param name="landingWave">Nilai simpangan pegas pendaratan (+ = squash turun, - = rebound naik).</param>
+        private void ApplyDeformation(float thrustIntensity, float landingWave)
         {
             if (!isInitialized)
             {
                 InitializeVisualTargets();
             }
 
-            // Jika tidak ada intensitas dorongan (idle), pastikan posisi kembali normal dan jangan timpa transform setiap frame
-            if (intensity <= 0.0001f)
+            bool hasThrust = thrustIntensity > 0.0001f;
+            bool hasLanding = Mathf.Abs(landingWave) > 0.0005f;
+
+            // Jika sedang idle penuh (tidak thrust dan tidak jiggle mendarat), pulihkan pose dasar
+            if (!hasThrust && !hasLanding)
             {
                 if (isDeformed)
                 {
@@ -363,19 +564,36 @@ namespace ProjectRocket.Presentation
 
             isDeformed = true;
 
-            // Hitung getaran denyut mikro mesin terpisah untuk Body dan Thruster
-            float bodyPulse = Mathf.Sin(Time.time * bodyPulseFrequency) * bodyPulseAmplitude * intensity;
-            float thrusterPulse = Mathf.Sin(Time.time * thrusterPulseFrequency) * thrusterPulseAmplitude * intensity;
+            // 1. Komponen getaran dorongan mesin (aktif saat thrusting)
+            float bodyPulse = hasThrust ? Mathf.Sin(Time.time * bodyPulseFrequency) * bodyPulseAmplitude * thrustIntensity : 0f;
+            float thrusterPulse = hasThrust ? Mathf.Sin(Time.time * thrusterPulseFrequency) * thrusterPulseAmplitude * thrustIntensity : 0f;
 
-            // Multiplier untuk Body (lebih pendek, tidak terlalu panjang)
-            float bodyScaleMultiplierY = 1f + (bodyVerticalStretch * intensity) + bodyPulse;
-            float bodyScaleMultiplierX = 1f - (bodyHorizontalSquash * intensity) - (bodyPulse * 0.5f);
+            // 2. Kombinasi pengali skala untuk Body (Thrust = memanjang vertikal, Landing = memendek vertikal & melebar horizontal)
+            float bodyScaleMultiplierY = 1f
+                + (bodyVerticalStretch * thrustIntensity) + bodyPulse
+                - (landingBodyVerticalSquash * landingWave);
 
-            // Multiplier untuk Thruster (sebagai pendorong: frekuensi tinggi, denyut lebih cepat & bertenaga)
-            float thrusterScaleMultiplierY = 1f + (thrusterVerticalStretch * intensity) + thrusterPulse;
-            float thrusterScaleMultiplierX = 1f - (thrusterHorizontalSquash * intensity) - (thrusterPulse * 0.5f);
+            float bodyScaleMultiplierX = 1f
+                - (bodyHorizontalSquash * thrustIntensity) - (bodyPulse * 0.5f)
+                + (landingBodyHorizontalExpand * landingWave);
 
-            float pushOffsetY = (thrusterPushOffset * intensity) + (thrusterPulse * 0.35f);
+            // 3. Kombinasi pengali skala untuk Thruster
+            float thrusterScaleMultiplierY = 1f
+                + (thrusterVerticalStretch * thrustIntensity) + thrusterPulse
+                - (landingThrusterVerticalSquash * landingWave);
+
+            float thrusterScaleMultiplierX = 1f
+                - (thrusterHorizontalSquash * thrustIntensity) - (thrusterPulse * 0.5f)
+                + (landingThrusterHorizontalExpand * landingWave);
+
+            bodyScaleMultiplierX = Mathf.Max(bodyScaleMultiplierX, 0.2f);
+            bodyScaleMultiplierY = Mathf.Max(bodyScaleMultiplierY, 0.2f);
+
+            // Offset dorongan mesin & kompensasi tumpuan bawah kaki thruster agar tidak terangkat dari tanah saat squash
+            float pushOffsetY = (thrusterPushOffset * thrustIntensity) + (thrusterPulse * 0.35f);
+            const float thrusterHalfHeight = 1.0f;
+            float footAnchorCompensationY = -thrusterHalfHeight * (1f - thrusterScaleMultiplierY) - (landingBodyDipOffset * landingWave);
+            float splayOffsetX = landingThrusterSplayOffset * landingWave;
 
             Vector3 validBaseScale = (bodyBaseScale.x >= 0.1f) ? bodyBaseScale : defaultBaseScale;
 
@@ -390,10 +608,10 @@ namespace ProjectRocket.Presentation
                     validBaseScale.z
                 );
 
-                // Karena thruster adalah child dari root, sesuaikan skala lokal thruster
-                // agar world-space scale thruster mencerminkan frekuensi dan deformasi thruster sendiri
-                float thrusterRelScaleX = thrusterScaleMultiplierX / Mathf.Max(bodyScaleMultiplierX, 0.01f);
-                float thrusterRelScaleY = thrusterScaleMultiplierY / Mathf.Max(bodyScaleMultiplierY, 0.01f);
+                // Karena thruster adalah child dari root, kompensasi skala & posisi lokal thruster
+                // agar alas bawah collider thruster tetap menempel di tanah dan tidak memicu OnCollisionEnter2D berulang
+                float thrusterRelScaleX = thrusterScaleMultiplierX / bodyScaleMultiplierX;
+                float thrusterRelScaleY = thrusterScaleMultiplierY / bodyScaleMultiplierY;
 
                 if (leftThrusterTransform != null)
                 {
@@ -403,7 +621,10 @@ namespace ProjectRocket.Presentation
                         validLeftScale.y * thrusterRelScaleY,
                         validLeftScale.z
                     );
-                    leftThrusterTransform.localPosition = leftThrusterBasePosition + new Vector3(0f, pushOffsetY, 0f);
+
+                    float compensatedX = (leftThrusterBasePosition.x - splayOffsetX) / bodyScaleMultiplierX;
+                    float compensatedY = (leftThrusterBasePosition.y + pushOffsetY + footAnchorCompensationY) / bodyScaleMultiplierY;
+                    leftThrusterTransform.localPosition = new Vector3(compensatedX, compensatedY, leftThrusterBasePosition.z);
                 }
 
                 if (rightThrusterTransform != null)
@@ -414,12 +635,14 @@ namespace ProjectRocket.Presentation
                         validRightScale.y * thrusterRelScaleY,
                         validRightScale.z
                     );
-                    rightThrusterTransform.localPosition = rightThrusterBasePosition + new Vector3(0f, pushOffsetY, 0f);
+
+                    float compensatedX = (rightThrusterBasePosition.x + splayOffsetX) / bodyScaleMultiplierX;
+                    float compensatedY = (rightThrusterBasePosition.y + pushOffsetY + footAnchorCompensationY) / bodyScaleMultiplierY;
+                    rightThrusterTransform.localPosition = new Vector3(compensatedX, compensatedY, rightThrusterBasePosition.z);
                 }
             }
             else
             {
-                // Jika bodyRenderer berada di child terpisah:
                 if (bodyTransform != null)
                 {
                     bodyTransform.localScale = new Vector3(
@@ -427,7 +650,7 @@ namespace ProjectRocket.Presentation
                         validBaseScale.y * bodyScaleMultiplierY,
                         validBaseScale.z
                     );
-                    bodyTransform.localPosition = bodyBasePosition + new Vector3(0f, pushOffsetY * 0.5f, 0f);
+                    bodyTransform.localPosition = bodyBasePosition + new Vector3(0f, (pushOffsetY * 0.5f) - (landingBodyDipOffset * landingWave), 0f);
                 }
 
                 if (leftThrusterTransform != null)
@@ -438,7 +661,7 @@ namespace ProjectRocket.Presentation
                         validLeftScale.y * thrusterScaleMultiplierY,
                         validLeftScale.z
                     );
-                    leftThrusterTransform.localPosition = leftThrusterBasePosition + new Vector3(0f, pushOffsetY, 0f);
+                    leftThrusterTransform.localPosition = leftThrusterBasePosition + new Vector3(-splayOffsetX, pushOffsetY + footAnchorCompensationY, 0f);
                 }
 
                 if (rightThrusterTransform != null)
@@ -449,7 +672,7 @@ namespace ProjectRocket.Presentation
                         validRightScale.y * thrusterScaleMultiplierY,
                         validRightScale.z
                     );
-                    rightThrusterTransform.localPosition = rightThrusterBasePosition + new Vector3(0f, pushOffsetY, 0f);
+                    rightThrusterTransform.localPosition = rightThrusterBasePosition + new Vector3(splayOffsetX, pushOffsetY + footAnchorCompensationY, 0f);
                 }
             }
         }

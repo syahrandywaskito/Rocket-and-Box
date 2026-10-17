@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.26)
+# Project Rocket — Architecture & Code Guidelines (v0.27)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -35,7 +35,7 @@ Prinsip pendukung: sederhana, mudah dibaca, **tidak over-engineering** (game kec
 | Bahasa | C# |
 | Target | WebGL (PC dan mobile browser) |
 | Level art | **Unity 2D Tilemap** (Grid 1 x 1 unit) dengan `TilemapCollider2D` + `CompositeCollider2D` untuk platform dan boundary. **Tanpa SpriteShape dan tanpa gambar level penuh** |
-| Art | Vektor di Figma, ekspor PNG 1x. Tile 360 x 360 px = 1 unit, **PPU 360**. Tanpa pixel art dan tanpa shader custom (`ART_GUIDELINES.md`) **[DECIDED]** |
+| Art | Vektor di Figma, ekspor PNG 1x. Tile 360 x 360 px = 1 unit, **PPU 360**. Tanpa pixel art dan tanpa shader smoothing custom (`ART_GUIDELINES.md`; pengecualian tunggal: `UIRocketCutout.shader` untuk mask transisi level) **[DECIDED]** |
 | Input | Unity **Input System** package, dibungkus abstraksi `IRocketInputSource` **[DECIDED]**. Tiga aksi (`Thrust`, `TurnLeft`, `TurnRight`) didefinisikan di satu `InputActionAsset`, tiap aksi punya beberapa binding aktif bersamaan (Thrust: `W`/Panah Atas/Spasi; TurnLeft: `A`/Panah Kiri; TurnRight: `D`/Panah Kanan). Struktur ini harus mendukung **rebinding** (UI Settings Post-MVP); override disimpan lewat `SaveService` |
 | Fisika | Physics 2D (`Rigidbody2D`), logika fisika di `FixedUpdate` |
 | Resolusi referensi | **1280 x 720 px**. Level Frame 32 x 18 unit (di 720p, 1 unit tampil sekitar 40 piksel layar; ini acuan layar, bukan ukuran aset). Canvas Scaler UI: *Scale With Screen Size*, reference 1280 x 720, mode *Expand* agar UI tidak terpotong **[DECIDED]** |
@@ -75,24 +75,32 @@ Data  ←  Core  ←  Gameplay  ←  App
 
 ```
 Assets/
+├── AGENTS.md                    (panduan utama AI agent)
 ├── _Project/
-│   ├── Art/                     (tile, sprite objek, tile palette; lihat ART_GUIDELINES.md Bagian 9)
+│   ├── Art/                     (tile, sprite roket, material, shader UI cutout; lihat ART_GUIDELINES.md Bagian 9)
+│   │   ├── Animation/Rocket/    (body_anim_controller, Body_animation, thruster_anim_controller, thruster_animation)
+│   │   ├── Materials/           (M_RocketFlameParticle.mat, M_UIRocketCutout.mat)
+│   │   ├── Rocket/              (Rocker_body_F1/F2, Thruster_F1/F2, Rocker_cutout, FlameParticleCircle)
+│   │   ├── Shaders/             (UIRocketCutout.shader)
+│   │   └── Tiles/               (Tile_*.png, asset Tile, LevelPalette.prefab)
 │   ├── Audio/                   (file klip audio .wav/.ogg)
 │   ├── Data/                    (asset ScriptableObject)
-│   │   ├── Audio/               (AudioLibrary.asset, AudioEventDefinition assets)
-│   │   ├── BoxColors/           (BoxColor_Red.asset = hanya ID; BoxColorVisual_Red.asset = sprite per warna)
-│   │   ├── Config/              (RocketConfig.asset, LevelFrameConfig.asset, RopeConfig.asset)
+│   │   ├── Audio/               (AudioLibrary.asset + subfolder Events/: sfx_*, ui_click, music_level)
+│   │   ├── BoxColors/           (BoxColor_Red.asset, BoxColor_Blue.asset, BoxColor_Yellow.asset = hanya ID)
+│   │   ├── BoxColorVisualSet/   (BoxColorVisualSet_Red/Blue/Yellow.asset = pemetaan sprite per warna)
+│   │   ├── Config/              (RocketConfig.asset, LevelFrameConfig.asset, RopeConfig.asset, RocketControls.inputactions)
 │   │   ├── EventChannels/       (OnRocketDestroyed.asset, OnAudioPlayRequested.asset, ...)
 │   │   ├── Levels/              (LevelData_01.asset, ..., LevelCatalog.asset)
 │   │   ├── Session/             (GameSession.asset)
-│   │   └── Tutorials/           (TutorialData_*.asset)
+│   │   └── TutorialDataEventChannel/ (OnTutorialRequested.asset, OnTutorialClosed.asset)
 │   ├── Prefabs/
-│   │   ├── Rocket/
+│   │   ├── Rocket/              (Rocket.prefab)
 │   │   ├── LevelElements/       (Box, Pads, Door, LandingZone, StartPad)
 │   │   └── Levels/              (Level_Template, Level_01, ...)
 │   ├── Scenes/
-│   │   ├── MainMenu.unity       (menu utama + AudioSystem persisten antar scene)
-│   │   └── Game.unity           (scene gameplay permanen)
+│   │   ├── MainMenu.unity       (menu utama + AudioSystem & SceneTransitionScreen persisten antar scene)
+│   │   ├── Game.unity           (scene gameplay permanen)
+│   │   └── Sandbox.unity        (scene uji coba kontrol & fisika roket)
 │   ├── Scripts/
 │   │   ├── Data/                (ProjectRocket.Data.asmdef)
 │   │   ├── Core/                (ProjectRocket.Core.asmdef)
@@ -129,7 +137,7 @@ Assets/
 
 ### 5.1 Pola Prefab Entitas: Root Logika + Child `Visual`
 
-Setiap entitas (roket, Box, Pintu, pad) memakai pola yang sama:
+Setiap entitas puzzle (Box, Pintu, pad) memakai pola yang sama:
 
 ```
 Box (prefab)
@@ -144,37 +152,39 @@ Box (prefab)
 ### 5.2 Struktur Prefab Roket
 
 ```
-Rocket (prefab)
- ├─ [root]          Rigidbody2D, CapsuleCollider2D, SpriteRenderer (Body), Animator, RocketBodyActivator,
- │                  RocketThrustMotor, RocketTurnMotor, RocketWinSettler, ThrusterEffects, ExplosionEffect,
- │                  TipDetector, RocketSpawnTimer, RocketVisual
- ├─ ThrusterLeft    BoxCollider2D, Animator, SpriteRenderer
+Rocket (prefab) — Base Scale (0.35, 0.35, 0.35)
+ ├─ [root]          Rigidbody2D, CapsuleCollider2D, SpriteRenderer (Body), Animator (body_anim_controller),
+ │                  RocketBodyActivator, RocketThrustMotor, RocketTurnMotor, RocketWinSettler,
+ │                  ThrusterEffects, ExplosionEffect, TipDetector, RocketSpawnTimer, RocketVisual
+ ├─ ThrusterLeft    BoxCollider2D, Animator (thruster_anim_controller), SpriteRenderer
  │   └─ FlameLeft   ParticleSystem (semburan api thruster kiri)
- ├─ ThrusterRight   BoxCollider2D, Animator, SpriteRenderer
+ ├─ ThrusterRight   BoxCollider2D, Animator (thruster_anim_controller), SpriteRenderer
  │   └─ FlameRight  ParticleSystem (semburan api thruster kanan)
  ├─ Tip             PolygonCollider2D (layer Tip)
  ├─ GrabPoint       CircleCollider2D, BoxAttachment, Grabber
  └─ RopeVisual      LineRenderer, RopeVisual
 ```
 
-### 5.3 Placeholder Art [DECIDED]
+### 5.3 Placeholder Art & Art Final Roket [DECIDED]
 
-Fase saat ini memakai **placeholder shape sederhana** (daftar lengkap di PRD 10.4): roket dari persegi panjang + segitiga, tile placeholder abu gelap pada Tilemap, pad/Box/Pintu dari persegi berwarna.
+Objek level (Pad, Box, Pintu, Tile) saat ini masih memakai **placeholder shape sederhana** (daftar lengkap di PRD 10.4), sedangkan **Roket** sudah memakai art vektor final (`Rocker_body_F1/F2.png` dan `Thruster_F1/F2.png` di `Assets/_Project/Art/Rocket/`).
 
-- Semua placeholder dipasang di **child `Visual`** setiap prefab. **Dilarang** menaruh sprite placeholder di root logika. **Pengecualian:** tile placeholder berada di `PlatformTilemap`/`BoundaryTilemap` pada prefab level.
-- Pakai sprite bawaan Unity (2D > Sprites) dan warna datar. Tidak ada aset final dulu.
-- **Tip** diberi warna menonjol agar mudah dibedakan.
-- Mengganti ke art vektor final (Figma) nanti hanya mengubah isi `Visual`, tanpa menyentuh kelas Gameplay atau Core.
+- Semua placeholder objek puzzle dipasang di **child `Visual`** setiap prefab. **Dilarang** menaruh sprite placeholder di root logika objek puzzle. **Pengecualian:** tile placeholder berada di `PlatformTilemap`/`BoundaryTilemap` pada prefab level, dan `Rocket.prefab` menempatkan `SpriteRenderer` Body di root serta `SpriteRenderer` Thruster di `ThrusterLeft`/`ThrusterRight`.
+- Mengganti placeholder objek puzzle ke art vektor final (Figma) nanti hanya mengubah isi `Visual`, tanpa menyentuh kelas Gameplay atau Core.
 
-### 5.4 Animasi: Transformasi di Engine [DECIDED]
+### 5.4 Animasi: Transformasi di Engine & 2-Frame Line-Boil Roket [DECIDED]
 
-- **Tidak ada animasi sprite per frame.** Animasi dibuat lewat **transformasi** (posisi, rotasi, skala, warna/alpha) pada satu sprite per elemen, atau lewat **ParticleSystem**.
-- Mekanisme: Unity **Animation clip/Animator** (kurva Transform dan warna `SpriteRenderer`) atau ParticleSystem dengan sprite sederhana. **Jangan menambah library tween pihak ketiga** tanpa persetujuan developer.
-- Semua animasi berada di child **`Visual`** dan dipicu oleh event/state. Animasi **tidak boleh** mengubah collider atau logika (collider berada di root, bukan di `Visual`).
-- **Squish & Stretch Roket saat Terbang [DECIDED v0.20]:** Diatur oleh `RocketVisual`. Saat tombol dorong (Thrust) aktif, deformasi prosedural dipisahkan:
-  - **Body Roket:** peregangan halus sumbu Y (+5%), penyusutan sumbu X (-3.5%), getaran 18 Hz (proporsional, tidak terlalu panjang).
-  - **Thruster (Pendorong):** pendorong berfrekuensi tinggi & berdenyut cepat (+10% Y, -6% X, getaran rapat 34 Hz, dorongan lokal ke atas +0.06 unit) dengan respon hentakan punchy (`squishSpeed = 28f`).
-  - **Flame Thruster Dinamis (`ParticleSystem` Flat Cel-Shaded) [DECIDED v0.26]:** `FlameLeft` dan `FlameRight` menggunakan `ParticleSystem` (*World Space*, `GradientMode.Fixed` stepped color bands `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A` selaras palet `Rocker_body_F1.png`, alpha `100%` solid opaque dengan *Size over Lifetime* mengecil ke `0`) yang dikendalikan `ThrusterEffects` lewat modulasi `rateOverTimeMultiplier` (`maxParticleEmissionRate = 75`).
+- **Animasi berbasis transformasi** (posisi, rotasi, skala, warna/alpha) atau **ParticleSystem**, ditambah **animasi 2-frame *line-boil* (`4 FPS`) khusus pada Roket** (`Body_animation.anim` dan `thruster_animation.anim` berdurasi `0.50s` loop) serta urutan sprite untuk tutorial pop-up.
+- Mekanisme: Unity **Animation clip/Animator** atau kode prosedural di Presentation + `ParticleSystem`. **Jangan menambah library tween pihak ketiga** tanpa persetujuan developer.
+- **Squish & Stretch Roket saat Terbang & Mendarat (`RocketVisual`) [DECIDED v0.20, diperbarui v0.27]:**
+  - **Saat Terbang (Thrust Aktif):**
+    - **Body Roket:** peregangan halus sumbu Y (+5%), penyusutan sumbu X (-3.5%), getaran 18 Hz.
+    - **Thruster (Pendorong):** berdenyut cepat (+10% Y, -6% X, getaran rapat 34 Hz, dorongan lokal ke atas +0.06 unit) dengan respon `squishSpeed = 28f`.
+  - **Saat Mendarat Bertumpu pada Thruster (Single-Cycle Landing Squish) [DECIDED v0.27]:**
+    - Dipicu **hanya satu kali** setiap kali roket mendarat setelah mengudara minimal `minAirborneTimeForLanding = 0.18s` (tidak memicu ulang selama masih menapak tanah).
+    - Menggunakan gelombang teredam satu siklus (`sin(t * 14) * exp(-t * 9)`, durasi `0.38s`) dengan deformasi proporsional halus (`landingBodyVerticalSquash = 0.10`, `landingBodyHorizontalExpand = 0.075`, `landingThrusterVerticalSquash = 0.08`, `landingThrusterHorizontalExpand = 0.06`, `landingBodyDipOffset = 0.03`, `landingThrusterSplayOffset = 0.025`).
+    - Dilengkapi **kompensasi tumpuan bawah thruster (`footAnchorCompensationY`)** agar titik bawah `BoxCollider2D` pada `ThrusterLeft`/`ThrusterRight` tetap menapak tanah saat memipih dan tidak memicu pantulan berulang.
+  - **Flame Thruster Dinamis (`ParticleSystem` Flat Cel-Shaded) [DECIDED v0.26]:** `FlameLeft` dan `FlameRight` menggunakan `ParticleSystem` (*World Space*, material `M_RocketFlameParticle.mat` + tekstur bulat tajam `FlameParticleCircle.png`, `GradientMode.Fixed` stepped color bands `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A` selaras palet `Rocker_body_F1.png`, alpha `100%` solid opaque dengan *Size over Lifetime* mengecil ke `0`) yang dikendalikan `ThrusterEffects` lewat modulasi `rateOverTimeMultiplier` (`maxParticleEmissionRate = 75`).
   - **Penyembunyian Visual saat Kehancuran:** Seluruh `SpriteRenderer` roket (Body, ThrusterLeft, ThrusterRight) disembunyikan via `ExplosionEffect` dan partikel thruster dihentikan seketika (`StopEmittingAndClear`) via `ThrusterEffects`.
 
 ---
@@ -196,17 +206,19 @@ Penamaan dan aturan event: lihat 13.4.
 
 | Event | Payload | Dikirim oleh | Didengar oleh |
 |---|---|---|---|
-| `OnControlInputChanged` | `RocketControlInput` (thrust, belok kiri, belok kanan) | `InputReader` | `RocketThrustMotor`, `RocketTurnMotor`, `GameStateManager`, `ThrusterEffects` |
+| `OnControlInputChanged` | `RocketControlInput` (thrust, belok kiri, belok kanan) | `InputReader` | `RocketThrustMotor`, `RocketTurnMotor`, `GameStateManager`, `ThrusterEffects`, `RocketVisual` |
 | `OnTipCrashed` | tidak ada | `TipDetector` | `GameStateManager` |
-| `OnLandingZoneReached` | tidak ada | `LandingZone` | `GameStateManager` |
-| `OnRocketDestroyed` | tidak ada | `GameStateManager` | `ExplosionEffect`, audio, UI |
-| `OnLevelCompleted` | tidak ada | `GameStateManager` | `SaveService`, audio |
-| `OnGameStateChanged` | `GameState` | `GameStateManager` | `RocketBodyActivator`, `RocketThrustMotor`, `RocketTurnMotor`, UI |
-| `OnLevelLoaded` | `LevelData` | `LevelLoader` | `GameStateManager`, HUD |
-| `OnRestartRequested` | tidak ada | `GameStateManager` (setelah jeda lose), tombol Restart (HUD/Pause) | `LevelLoader` |
+| `OnLandingZoneReached` | tidak ada | `LandingArea` | `GameStateManager` |
+| `OnRocketDestroyed` | tidak ada | `GameStateManager` | `ExplosionEffect`, `ThrusterEffects`, `AudioPlayer`, UI |
+| `OnLevelCompleted` | tidak ada | `GameStateManager` | `SaveService`, `AudioPlayer` |
+| `OnGameStateChanged` | `GameState` | `GameStateManager` | `RocketBodyActivator`, `RocketThrustMotor`, `RocketTurnMotor`, `RocketWinSettler`, `ThrusterEffects`, `RocketVisual`, UI |
+| `OnLevelLoaded` | `LevelData` | `LevelLoader` | `GameStateManager`, `RocketSpawnTimer`, `LevelTransitionScreen`, `LevelCameraFitter`, `TutorialTrigger`, `HudScreen` |
+| `OnRestartRequested` | tidak ada | `GameStateManager` (setelah jeda lose), tombol Restart (`HudScreen`/`PauseMenuScreen`) | `LevelLoader` |
 | `OnRocketSpawnFinished` | tidak ada | `RocketSpawnTimer` | `GameStateManager` |
 | `OnLevelTransitionStarted` | tidak ada | `GameStateManager` (setelah `winTransitionDelaySeconds`) | `LevelTransitionScreen` |
-| `OnLevelTransitionCovered` | tidak ada | `LevelTransitionScreen` (layar sudah menutup penuh) | `LevelLoader` |
+| `OnLevelTransitionCovered` | tidak ada | `LevelTransitionScreen` (cutout sudah menutup penuh) | `LevelLoader` |
+| `OnSceneTransitionStarted` | tidak ada | `SceneLoader` (saat berpindah scene `MainMenu` ⇄ `Game`) | `SceneTransitionScreen` |
+| `OnSceneTransitionCovered` | tidak ada | `SceneTransitionScreen` (tirai wipe sudah menutup penuh) | `SceneLoader` |
 | `OnLevelSelectRequested` | tidak ada | `LevelLoader` (tidak ada level berikutnya), `PauseMenuScreen` | `SceneLoader` |
 | `OnTutorialRequested` | `TutorialData` | `TutorialTrigger` | `TutorialPopupScreen`, `GameStateManager` |
 | `OnTutorialClosed` | `TutorialData` | `TutorialPopupScreen` | `GameStateManager`, `SaveService` |
@@ -214,9 +226,9 @@ Penamaan dan aturan event: lihat 13.4.
 | `OnBoxReleased` | tidak ada | `BoxAttachment` | `RopeVisual` |
 | `OnPauseRequested` | tidak ada | `HudScreen` (tombol, `P`, `Esc`), `TabVisibilityWatcher` (tab tersembunyi) | `GameStateManager` |
 | `OnResumeRequested` | tidak ada | `PauseMenuScreen` | `GameStateManager` |
-| `OnLevelSelected` | `LevelData` | `LevelSelectScreen` | `GameSession`, `SceneLoader` |
+| `OnLevelSelected` | `LevelData` | `MainMenuScreen`, `LevelSelectScreen` | `SceneLoader` |
 | `OnSettingsChanged` | tidak ada | `SettingsScreen` | `AudioPlayer`, `SaveService` |
-| `OnAudioPlayRequested` | `AudioPlayRequest` (ID event, posisi, tambahan jeda, `AudioHandle` opsional) | `AudioTrigger`, `AudioTrigger2D`, kelas Presentation lain | `AudioEventPlayer` |
+| `OnAudioPlayRequested` | `AudioPlayRequest` (ID event, posisi, tambahan jeda, `AudioHandle` opsional) | `AudioTrigger`, `AudioTrigger2D`, `AudioPlayer`, `AudioButtonClick` | `AudioEventPlayer` |
 | `OnControlSchemeChanged` | `ControlScheme` | `ControlSchemeDetector` | `TouchButtonsUI`, `RotateDevicePrompt`, `SettingsScreen`, `TutorialPopupScreen` |
 
 Catatan:
@@ -401,7 +413,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `RocketThrustMotor` | Menerapkan gaya dorong ke arah hadap roket saat Thrust ditekan |
 | `RocketTurnMotor` | Memutar roket ke kiri/kanan menuju kecepatan sudut target saat Belok ditekan |
 | `RocketBodyActivator` | Mengaktifkan/menonaktifkan penerimaan input motor sesuai state (aktif hanya saat `Playing`). **Tidak pernah membekukan physics** (spawn, playing, won) |
-| `RocketSpawnTimer` | Menghitung `spawnDurationSeconds` setelah `OnLevelLoaded` dan me-raise `OnRocketSpawnFinished` |
+| `RocketSpawnTimer` | Menghitung `spawnDurationSeconds` setelah `OnLevelLoaded`, memainkan efek pop skala roket saat spawn, dan me-raise `OnRocketSpawnFinished` |
 | `RocketWinSettler` | Setelah `Won`, menaikkan drag linear dan angular roket secara bertahap (durasi dan nilai dari `RocketConfig`) agar roket berhenti lembut tanpa dibekukan |
 | `TipDetector` | Mendeteksi Tip menyentuh benda solid (kecuali layer `LandingZone` dan `StartPad`) dan melaporkannya |
 | `Grabber` | Memutuskan kapan Box diambil/dilepas (kontak dengan Box dan pad) dan menerapkan `regrabCooldownSeconds` |
@@ -418,24 +430,23 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 
 | Kelas | Tugas tunggal |
 |---|---|
-| `RocketVisual` | Mengatur sprite/animasi roket serta efek prosedural squish & stretch dan dorongan vertikal pada SpriteRenderer Body dan kedua Thruster saat tombol Thrust aktif |
-| `ThrusterEffects` | Mengendalikan semburan partikel thruster (`ParticleSystem` pada `FlameLeft` dan `FlameRight`) dengan memodulasi laju emisi (`rateOverTimeMultiplier`) secara dinamis saat Thrust ditekan, **memudarkannya** saat state bukan `Playing`, serta menghentikannya seketika (`StopEmittingAndClear`) saat `OnRocketDestroyed` |
-| `ExplosionEffect` | Memainkan efek hancur (partikel + animasi transformasi) saat `OnRocketDestroyed` |
+| `RocketVisual` | Mengatur animasi prosedural squish & stretch saat Thrust aktif serta efek *single-cycle landing squish* (dengan kompensasi tumpuan bawah `footAnchorCompensationY`) saat mendarat bertumpu pada `ThrusterLeft`/`ThrusterRight` |
+| `ThrusterEffects` | Mengendalikan semburan partikel thruster flat cel-shaded (`ParticleSystem` pada `FlameLeft` dan `FlameRight`) dengan memodulasi laju emisi (`rateOverTimeMultiplier`) secara dinamis saat Thrust ditekan, **memudarkannya** saat state bukan `Playing`, serta menghentikannya seketika (`StopEmittingAndClear`) saat `OnRocketDestroyed` |
+| `ExplosionEffect` | Memainkan efek hancur (partikel + menyembunyikan seluruh `SpriteRenderer` Body dan Thruster) saat `OnRocketDestroyed` |
 | `LevelCameraFitter` | Mengatur posisi dan ukuran kamera agar seluruh Level Frame selalu terlihat penuh di rasio layar apa pun |
 | `BoxVisual`, `DoorVisual`, `SwitchPadVisual` | Tampilan dan animasi transformasi lokal. Visual Box/Pad memilih **sprite per warna** dari `BoxColorVisualSet` berdasarkan ID warna |
 | `BoxColorVisualSet` | Asset per warna: memetakan satu `BoxColorDefinition` ke sprite Box, Home Pad, dan Switch Pad (simbol sudah ada di sprite). **[ASSUMPTION A-35]** |
-| `RocketSpawnVisual` | Memainkan pop skala kecil ke besar pada child `Visual` roket saat spawn, dengan easing in-out (kurva animasi) |
 | `RopeVisual` | Menyimulasikan tali (Verlet) dan menggambarnya lewat `LineRenderer`. Mendengarkan `OnBoxGrabbed`/`OnBoxReleased`. Tanpa Rigidbody/collider, array titik dialokasikan sekali. **[DECIDED]** Panjang tali mengikuti jarak aktual roket-Box (jarak diam segmen dihitung tiap frame dari jarak ujung, tanpa alokasi). Ringan untuk WebGL. |
-| `LevelTransitionScreen` | **Transisi Antar Level (Cutout).** Menutup layar dengan efek lubang transparan (cutout / iris wipe) yang mengikuti posisi roket di layar saat `OnLevelTransitionStarted` (area luar hitam), me-raise `OnLevelTransitionCovered` saat tertutup penuh, lalu membuka kembali cutout saat `OnLevelLoaded` **[DECIDED v0.25; detail A-64 s/d A-67]** |
-| `SceneTransitionScreen` | **Transisi Antar Scene (Wipe Kiri → Kanan).** Menyapu viewport dari kiri ke kanan (placeholder persegi + kepala roket dengan prinsip animasi juice) khusus saat perpindahan scene `MainMenu` ⇄ `Game`. Bertahan lintas scene (`PersistAcrossScenes`) **[DECIDED v0.25; detail A-60 s/d A-62]** |
+| `LevelTransitionScreen` | **Transisi Antar Level (Cutout Siluet Roket).** Menutup layar dengan efek lubang transparan berbentuk siluet roket (`Rocker_cutout.png` + `UIRocketCutout.shader`) yang mengikuti posisi roket di layar saat `OnLevelTransitionStarted` (area luar hitam), me-raise `OnLevelTransitionCovered` saat tertutup penuh, lalu membuka kembali cutout saat `OnLevelLoaded` **[DECIDED v0.25; detail A-64 s/d A-67]** |
+| `SceneTransitionScreen` | **Transisi Antar Scene (Wipe Kiri → Kanan).** Menyapu viewport dari kiri ke kanan menggunakan satu tirai solid (dengan slot `transitionSprite` `1280 x 720` opsional dan easing juice) khusus saat perpindahan scene `MainMenu` ⇄ `Game`. Bertahan lintas scene (`PersistAcrossScenes`) **[DECIDED v0.25; direvisi PRD v0.29]** |
 | `TutorialPopupScreen` | Menampilkan tutorial (animasi di tengah, penjelasan di bawah) sesuai `ControlScheme`; navigasi keyboard (`Enter`/`Esc`) atau tombol X/OK di touch; me-raise `OnTutorialClosed` |
-| `AudioPlayer` | Memutar SFX/musik berdasarkan event |
-| `AudioEventPlayer` | **Pemutar audio pusat (port EchoForge).** Mendengarkan `OnAudioPlayRequested`, memilih klip, menerapkan cooldown/`maxInstances`/prioritas, memutar lewat pool atau `MusicCrossfader`, dan menerapkan volume bus (`SetBusVolume`). Bukan singleton. Menggantikan tugas memutar milik `AudioPlayer`; `AudioPlayer` cukup menerjemahkan event game menjadi `OnAudioPlayRequested` **[ASSUMPTION A-59]** |
+| `AudioPlayer` | Menerjemahkan event game menjadi `OnAudioPlayRequested` dan menerapkan volume bus dari `SaveService` |
+| `AudioEventPlayer` | **Pemutar audio pusat (port EchoForge).** Mendengarkan `OnAudioPlayRequested`, memilih klip, menerapkan cooldown/`maxInstances`/prioritas, memutar lewat pool atau `MusicCrossfader`, dan menerapkan volume bus (`SetBusVolume`). Bukan singleton **[ASSUMPTION A-59]** |
 | `AudioVoice`, `AudioVoicePool` | Satu pemutar `AudioSource` yang dipakai ulang (jeda awal, fade in/out) dan kolam yang membuatnya di awal (tanpa alokasi saat game berjalan) |
 | `MusicCrossfader` | Dua `AudioSource` musik untuk crossfade antar lagu |
 | `AudioTrigger`, `AudioTrigger2D` | Komponen pemicu suara tanpa skrip: saat Start atau saat collider layer tertentu masuk trigger. Mengirim `OnAudioPlayRequested`, tidak memanggil pemutar langsung |
 | `AudioButtonClick` | Komponen pemicu suara klik (`ui_click`) pada `UnityEngine.UI.Button` melalui `OnAudioPlayRequested` |
-| `PersistAcrossScenes` | Menjaga GameObject sistem (seperti `AudioSystem`) bertahan antar perpindahan scene (`DontDestroyOnLoad`) dan mencegah duplikasi saat kembali ke scene asal, tanpa singleton |
+| `PersistAcrossScenes` | Menjaga GameObject sistem (seperti `AudioSystem` dan `SceneTransitionScreen`) bertahan antar perpindahan scene (`DontDestroyOnLoad`) dan mencegah duplikasi saat kembali ke scene asal, tanpa singleton |
 | `TouchButtonsUI` | Menampilkan tiga tombol touch (Thrust di kiri-bawah; Belok Kiri dan Belok Kanan di kanan-bawah) dan mengirim input ke `InputReader`. **Tampil hanya saat `ControlScheme` = Touch** |
 | `VirtualTouchButton` | Komponen tombol sentuh multi-touch yang melacak `activePointerId` pada `OnPointerDown`/`OnPointerUp` (tanpa pembatalan `OnPointerExit` saat jari bergeser sedikit) |
 | `ScreenRouter` | Menampilkan/menyembunyikan layar berdasarkan permintaan navigasi (satu tugas: navigasi panel) |
@@ -448,16 +459,17 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 
 ### 9.5 App
 
+> **Catatan Composition Root:** Penyambungan sistem dilakukan langsung lewat referensi Inspector di scene `MainMenu.unity` dan `Game.unity` ditambah event channel (tanpa class `GameBootstrap` terpisah).
+
 | Kelas | Tugas tunggal |
 |---|---|
-| `GameBootstrap` | Composition root: membuat dan menyambungkan sistem saat start |
 | `GameStateManager` | Menghosting `GameStateMachine` dan `OutcomeResolver`, mendengarkan event |
 | `LevelLoader` | Memuat, menghapus, dan memuat ulang prefab level, serta men-spawn roket. Setelah `OnLevelTransitionCovered` memuat level berikutnya; jika tidak ada, me-raise `OnLevelSelectRequested` |
 | `TutorialTrigger` | Setelah `OnLevelLoaded`, memeriksa `LevelData` dan `SaveService`; jika ada tutorial belum dilihat me-raise `OnTutorialRequested` |
 | `TabVisibilityWatcher` | Menerima sinyal tab tersembunyi dari plugin JS dan me-raise `OnPauseRequested` bila state `Spawning`/`Playing`. Tidak melakukan resume otomatis. **[ASSUMPTION A-49]** |
 | `InputReader` | Menggabungkan sumber input dan me-raise `OnControlInputChanged` |
 | `KeyboardInputSource` / `TouchInputSource` | Membaca input dari satu jenis perangkat (implementasi `IRocketInputSource`). Keyboard memakai binding default: Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan; semua binding aktif bersamaan |
-| `ControlRebindingService` | **[Post-MVP]** Menjalankan rebinding tombol dan menyimpan override lewat `SaveService` |
+| `ControlRebindingService` | **[Post-MVP — belum diimplementasi]** Menjalankan rebinding tombol dan menyimpan override lewat `SaveService` |
 | `SaveService` | Menyimpan dan membaca `SaveData` sebagai satu JSON di `PlayerPrefs`; mengimplementasi `IProgressReader`. Menyimpan segera saat `OnLevelCompleted`, `OnTutorialClosed`, dan `OnSettingsChanged`; memanggil `PlayerPrefs.Save()` tiap penulisan (WebGL); fallback ke data awal jika data rusak. **[ASSUMPTION A-51 s/d A-55]** |
 | `GameSession` | Menyimpan level terpilih, posisi dunia roket terakhir untuk cutout transisi level (`A-64`), dan data sesi aktif (`ScriptableObject` di Data/Session) |
 | `SceneLoader` | Memuat scene (`MainMenu`, `Game`) atas event `OnLevelSelected` dan `OnLevelSelectRequested` berkoordinasi dengan `SceneTransitionScreen` |
@@ -539,11 +551,11 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 
 ## 12. Yang Sengaja Tidak Dipakai (Hindari Over-engineering)
 
-- **Singleton global / service locator.** Sistem disambungkan di `GameBootstrap` dan lewat event channel.
-- **DI container** (VContainer, Zenject, Reflex). Composition root manual cukup untuk game ini.
+- **Singleton global / service locator.** Sistem disambungkan langsung di scene (`MainMenu.unity` / `Game.unity`) dan lewat event channel.
+- **DI container** (VContainer, Zenject, Reflex). Composition root manual di Inspector cukup untuk game ini.
 - **Addressables.** Build kecil; ScriptableObject yang dimuat lewat Addressables juga bisa berperilaku berbeda antara editor dan build.
 - **ECS/DOTS.** Hanya ada beberapa objek fisika.
-- **SpriteShape**, **pixel art dengan shader smoothing custom**, dan **animasi sprite per frame.** Level dibangun dari Tilemap + `CompositeCollider2D`, art berupa PNG vektor dari Figma (PPU 360), dan animasi lewat transformasi (5.4).
+- **SpriteShape**, **pixel art dengan shader smoothing custom**, dan **animasi sprite kompleks multi-frame.** Level dibangun dari Tilemap + `CompositeCollider2D`, art berupa PNG vektor dari Figma (PPU 360), dan animasi memakai transformasi + 2-frame *line-boil* (`4 FPS`) pada Roket (5.4).
 - **Tilemap Extras / Rule Tile** dan paket **Vector Graphics (SVG)**: tidak dipakai tanpa persetujuan developer (mengubah `Packages/manifest.json`).
 - **Event channel untuk semuanya.** Hanya untuk hal lintas sistem (lihat 6).
 
@@ -828,3 +840,5 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.23 | 2026-10-16 | **Integrasi M8c & Optimasi WebGL Mobile (M10):** `PersistAcrossScenes` dan `AudioButtonClick` (Presentation); `AudioPlayer` diubah menjadi penerjemah event game ke `AudioPlayRequest`. Custom WebGL Template `Assets/WebGLTemplates/Responsive/` (fluid 100% viewport + batas `devicePixelRatio` 1.5 di mobile). Wiring `ControlSchemeDetector` dan `RotateDevicePrompt` di scene `MainMenu` & `Game`. Perbaikan `VirtualTouchButton` dengan pelacakan `activePointerId` tanpa pembatalan `OnPointerExit`. |
 | 0.24 | 2026-10-16 | **Audit & Sinkronisasi Dokumentasi:** Struktur folder Bagian 4 dan daftar scene Bagian 9.6 disinkronkan dengan repo (`MainMenu.unity`, `Game.unity`, `Plugins/WebGL/`, `WebGLTemplates/Responsive/`, `AUDIO_ECHOFORGE.md`). Katalog kelas Bagian 9.4 dilengkapi (`VirtualTouchButton`, `AudioButtonClick`, `PersistAcrossScenes`). Status joint Box di Bagian 15 diperbarui menjadi `[DECIDED]` (`SpringJoint2D`). |
 | 0.25 | 2026-10-16 | **Desain Transisi Antar Scene & Cutout Transisi Level (9.4, 9.5, 9.6):** Penambahan `SceneTransitionScreen` (wipe kiri ke kanan dengan prinsip animasi juice untuk perpindahan `MainMenu` ⇄ `Game`, bertahan lintas scene) dan pembaruan `LevelTransitionScreen` menjadi efek cutout/iris wipe yang mengikuti posisi roket di layar (A-60 s/d A-67, OQ-35 s/d OQ-39). |
+| 0.26 | 2026-10-17 | **Partikel Thruster Flat Cel-Shaded (5.2, 5.4, 9.4):** Pembaruan struktur `Rocket.prefab` (`FlameLeft` dan `FlameRight`) dan `ThrusterEffects` dengan `ParticleSystem` bergaya flat cel-shaded (`GradientMode.Fixed` stepped color bands `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A`, alpha solid `100%`, *Size over Lifetime* mengecil ke `0`). |
+| 0.27 | 2026-10-17 | **Animasi 2-Frame Line-Boil Roket, Single-Cycle Landing Squish & Audit Dokumentasi (4, 5.2, 5.4, 6.1, 9.3–9.5, 12):** Dokumentasi `Animator` 2-frame (`4 FPS`) pada Body dan Thruster roket (`Rocket.prefab` skala dasar `0.35`), efek *single-cycle landing squish* dengan kompensasi tumpuan bawah `footAnchorCompensationY` di `RocketVisual`, serta sinkronisasi penuh struktur folder (`Data/Audio/Events/`, `BoxColorVisualSet/`, `TutorialDataEventChannel/`, `Art/Animation/Rocket/`, `Art/Shaders/`), tabel event (`OnSceneTransitionStarted`/`Covered`), dan katalog kelas dengan repo aktual. |

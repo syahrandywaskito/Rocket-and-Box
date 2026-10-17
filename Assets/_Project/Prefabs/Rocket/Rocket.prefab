@@ -5669,4 +5669,17 @@ MonoBehaviour:
   thrusterPushOffset: 0.06
   squishSpeed: 28
   releaseSpeed: 18
-  defaultBaseScale: {x: 0.4, y: 0.4, z: 0.4}
+  defaultBaseScale: {x: 0.35, y: 0.35, z: 0.35}
+  landingBodyVerticalSquash: 0.1
+  landingBodyHorizontalExpand: 0.075
+  landingThrusterVerticalSquash: 0.08
+  landingThrusterHorizontalExpand: 0.06
+  landingBodyDipOffset: 0.03
+  landingThrusterSplayOffset: 0.025
+  landingJiggleFrequency: 14
+  landingJiggleDamping: 9
+  landingJiggleDuration: 0.38
+  minLandingImpactSpeed: 0.5
+  maxLandingImpactSpeed: 4.5
+  minLandingSquishRatio: 0.45
+  minAirborneTimeForLanding: 0.18
