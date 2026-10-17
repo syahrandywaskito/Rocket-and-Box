@@ -97,7 +97,7 @@ namespace ProjectRocket.Presentation.Audio
         }
 
         /// <summary>
-        /// Meminta musik latar diputar satu kali (aman dipanggil berulang). Dipanggil juga dari interaksi pertama (StartScreen).
+        /// Meminta musik latar diputar satu kali (aman dipanggil berulang).
         /// </summary>
         public void UnlockAudio()
         {

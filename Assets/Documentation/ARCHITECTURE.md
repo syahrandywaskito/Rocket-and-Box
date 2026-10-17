@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.25)
+# Project Rocket — Architecture & Code Guidelines (v0.26)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -145,11 +145,16 @@ Box (prefab)
 
 ```
 Rocket (prefab)
- ├─ [root]        Rigidbody2D, body Collider2D, RocketThrustMotor, RocketTurnMotor, RocketBodyActivator
- ├─ Thruster      (Transform: posisi nyala api; hanya untuk visual/VFX)
- ├─ Tip           Collider2D (layer Tip), TipDetector
- ├─ GrabPoint     Grabber, BoxAttachment
- └─ Visual        RocketVisual, ThrusterEffects, audio thruster
+ ├─ [root]          Rigidbody2D, CapsuleCollider2D, SpriteRenderer (Body), Animator, RocketBodyActivator,
+ │                  RocketThrustMotor, RocketTurnMotor, RocketWinSettler, ThrusterEffects, ExplosionEffect,
+ │                  TipDetector, RocketSpawnTimer, RocketVisual
+ ├─ ThrusterLeft    BoxCollider2D, Animator, SpriteRenderer
+ │   └─ FlameLeft   ParticleSystem (semburan api thruster kiri)
+ ├─ ThrusterRight   BoxCollider2D, Animator, SpriteRenderer
+ │   └─ FlameRight  ParticleSystem (semburan api thruster kanan)
+ ├─ Tip             PolygonCollider2D (layer Tip)
+ ├─ GrabPoint       CircleCollider2D, BoxAttachment, Grabber
+ └─ RopeVisual      LineRenderer, RopeVisual
 ```
 
 ### 5.3 Placeholder Art [DECIDED]
@@ -169,7 +174,8 @@ Fase saat ini memakai **placeholder shape sederhana** (daftar lengkap di PRD 10.
 - **Squish & Stretch Roket saat Terbang [DECIDED v0.20]:** Diatur oleh `RocketVisual`. Saat tombol dorong (Thrust) aktif, deformasi prosedural dipisahkan:
   - **Body Roket:** peregangan halus sumbu Y (+5%), penyusutan sumbu X (-3.5%), getaran 18 Hz (proporsional, tidak terlalu panjang).
   - **Thruster (Pendorong):** pendorong berfrekuensi tinggi & berdenyut cepat (+10% Y, -6% X, getaran rapat 34 Hz, dorongan lokal ke atas +0.06 unit) dengan respon hentakan punchy (`squishSpeed = 28f`).
-  - **Penyembunyian Visual saat Kehancuran:** Seluruh `SpriteRenderer` roket (Body, ThrusterLeft, ThrusterRight, dan Flame) disembunyikan seketika saat crash/meledak via `ExplosionEffect`.
+  - **Flame Thruster Dinamis (`ParticleSystem` Flat Cel-Shaded) [DECIDED v0.26]:** `FlameLeft` dan `FlameRight` menggunakan `ParticleSystem` (*World Space*, `GradientMode.Fixed` stepped color bands `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A` selaras palet `Rocker_body_F1.png`, alpha `100%` solid opaque dengan *Size over Lifetime* mengecil ke `0`) yang dikendalikan `ThrusterEffects` lewat modulasi `rateOverTimeMultiplier` (`maxParticleEmissionRate = 75`).
+  - **Penyembunyian Visual saat Kehancuran:** Seluruh `SpriteRenderer` roket (Body, ThrusterLeft, ThrusterRight) disembunyikan via `ExplosionEffect` dan partikel thruster dihentikan seketika (`StopEmittingAndClear`) via `ThrusterEffects`.
 
 ---
 
@@ -413,7 +419,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | Kelas | Tugas tunggal |
 |---|---|
 | `RocketVisual` | Mengatur sprite/animasi roket serta efek prosedural squish & stretch dan dorongan vertikal pada SpriteRenderer Body dan kedua Thruster saat tombol Thrust aktif |
-| `ThrusterEffects` | Menganimasikan nyala thruster (skala/alpha pada sprite flame atau partikel) saat Thrust ditekan, dan **memudarkannya** saat state bukan `Playing` (tanpa terputus mendadak) |
+| `ThrusterEffects` | Mengendalikan semburan partikel thruster (`ParticleSystem` pada `FlameLeft` dan `FlameRight`) dengan memodulasi laju emisi (`rateOverTimeMultiplier`) secara dinamis saat Thrust ditekan, **memudarkannya** saat state bukan `Playing`, serta menghentikannya seketika (`StopEmittingAndClear`) saat `OnRocketDestroyed` |
 | `ExplosionEffect` | Memainkan efek hancur (partikel + animasi transformasi) saat `OnRocketDestroyed` |
 | `LevelCameraFitter` | Mengatur posisi dan ukuran kamera agar seluruh Level Frame selalu terlihat penuh di rasio layar apa pun |
 | `BoxVisual`, `DoorVisual`, `SwitchPadVisual` | Tampilan dan animasi transformasi lokal. Visual Box/Pad memilih **sprite per warna** dari `BoxColorVisualSet` berdasarkan ID warna |
@@ -433,7 +439,6 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `TouchButtonsUI` | Menampilkan tiga tombol touch (Thrust di kiri-bawah; Belok Kiri dan Belok Kanan di kanan-bawah) dan mengirim input ke `InputReader`. **Tampil hanya saat `ControlScheme` = Touch** |
 | `VirtualTouchButton` | Komponen tombol sentuh multi-touch yang melacak `activePointerId` pada `OnPointerDown`/`OnPointerUp` (tanpa pembatalan `OnPointerExit` saat jari bergeser sedikit) |
 | `ScreenRouter` | Menampilkan/menyembunyikan layar berdasarkan permintaan navigasi (satu tugas: navigasi panel) |
-| `StartScreen` | Layar klik/tap pertama (membuka audio browser) |
 | `MainMenuScreen` | Judul, tombol utama **Play** atau **Continue** (label dari `IProgressReader`: Play jika belum ada level selesai, Continue jika ada), Level Select, Settings |
 | `LevelSelectScreen`, `LevelTileView`, `LevelSelectPager` | Grid level 5 x 3, satu ubin per `LevelTileView` (status terkunci/terbuka/selesai), pindah halaman |
 | `SettingsScreen` | Dua slider sederhana: volume Musik dan volume SFX (tanpa pengaturan grafis). Mengirim perubahan lewat event/`SaveService`. Bagian rebinding (Post-MVP) hanya tampil saat `ControlScheme` = Keyboard |
@@ -465,7 +470,7 @@ Detail layar dan alur ada di PRD 9.2 sampai 9.5. Ringkasan struktur:
 
 - **Teknologi:** uGUI (Canvas Screen Space Overlay) + Canvas Scaler (Scale With Screen Size, reference 1280 x 720, mode Expand) **[DECIDED]**.
 - **Scene:**
-  - `MainMenu` (`MainMenu.unity`): `StartScreen`, `MainMenuScreen`, `LevelSelectScreen`, `SettingsScreen`, `RotateDevicePrompt`, `ControlSchemeDetector`, `SceneLoader`, serta objek persisten antar scene (`AudioSystem` dan `SceneTransitionScreen` dengan `PersistAcrossScenes`) **[DECIDED: DontDestroyOnLoad]**.
+  - `MainMenu` (`MainMenu.unity`): `MainMenuScreen`, `LevelSelectScreen`, `SettingsScreen`, `RotateDevicePrompt`, `ControlSchemeDetector`, `SceneLoader`, serta objek persisten antar scene (`AudioSystem` dan `SceneTransitionScreen` dengan `PersistAcrossScenes`) **[DECIDED: DontDestroyOnLoad]**.
   - `Game` (`Game.unity`): `HudScreen`, `PauseMenuScreen`, `SettingsScreen`, `TutorialPopupScreen`, `LevelTransitionScreen` (cutout posisi roket), `TouchButtonsUI`, `RotateDevicePrompt`.
 - **Satu kelas per layar** (SRP). `ScreenRouter` hanya mengatur layar mana yang tampil.
 - **UI tidak berisi logika game.** UI mengirim event (`OnPauseRequested`, `OnLevelSelected`, ...) dan mendengarkan event/state (`OnGameStateChanged`, `OnLevelCompleted`). Ini mengikuti aturan layer: Presentation tidak memanggil Gameplay.

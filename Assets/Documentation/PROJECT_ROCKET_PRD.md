@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.28)
+# Project Rocket — PRD / GDD / System Design (v0.29)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -422,25 +422,24 @@ Aturan:
 
 ### 9.2 UI di Luar Game (Menu)
 
-Alur: `Bootstrap / MainMenu → Start (klik/tap untuk mulai) → Main Menu → Level Select → Gameplay (Scene Game)`.
+Alur: `Bootstrap / MainMenu → Main Menu → Level Select → Gameplay (Scene Game)`. (Layar `Start` dihapus agar pemain langsung masuk ke `Main Menu` tanpa aksi klik berlapis di awal).
 
 - **Pemisahan Scene [DECIDED]:** UI menu utama berada di scene `MainMenu`, sedangkan gameplay berada di scene `Game` (atau `Gameplay`).
 - **Transisi Scene (`MainMenu` ⇄ `Game`) [DECIDED v0.28]:**
   - Menekan **Play/Continue** di `MainMenuScreen` atau memilih salah satu ubin di `LevelSelectScreen` menaikkan event `OnLevelSelected`.
   - Dari layar jeda (`PauseMenuScreen`), tombol **Level Select** (atau tamatnya level terakhir) menaikkan event `OnLevelSelectRequested`.
   - Perpindahan antar scene (`MainMenu` → `Game` maupun `Game` → `MainMenu`) menggunakan **Transisi Antar Scene khusus** yang terpisah dari transisi antar level:
-    - **Arah sapuan:** **Kiri ke Kanan** (tirai/roket masuk dari tepi kiri menutup seluruh viewport → `SceneLoader` memuat scene tujuan saat layar tertutup penuh → tirai/roket melanjutkan gerak keluar ke tepi kanan membuka scene baru) **[DECIDED]**.
-    - **Visual:** Nanti memakai asset khusus roket melintas; untuk saat ini memakai **placeholder sprite persegi** yang cukup menutupi seluruh viewport **[DECIDED]**.
-    - **Juice (12 Prinsip Animasi) [DECIDED OQ-35]:** Menggabungkan 4 prinsip: (1) *Slow In & Slow Out* (easing non-linear), (2) *Overlapping Action & Follow Through* (lapisan jejak tirai bertingkat), (3) *Anticipation* singkat di tepi kiri, dan (4) *Squash & Stretch* horizontal saat melesat.
+    - **Arah sapuan:** **Kiri ke Kanan** (tirai masuk dari tepi kiri menutup seluruh viewport → `SceneLoader` memuat scene tujuan saat layar tertutup penuh → tirai melanjutkan gerak keluar ke tepi kanan membuka scene baru) **[DECIDED]**.
+    - **Visual:** Menggunakan satu panel tirai solid dengan slot `Transition Sprite` (`1280x720`) agar siap diganti asset khusus kapan saja **[DECIDED]**.
+    - **Juice (12 Prinsip Animasi) [DECIDED OQ-35]:** Menggabungkan *Slow In & Slow Out* (*Ease-In-Out Cubic* saat menutup, *Ease-Out Cubic* saat membuka) dan *Anticipation* singkat di tepi kiri.
 
 | Layar | Isi | MVP? |
 |---|---|---|
-| **Start** | Layar klik/tap pertama. Membuka audio browser (audio baru bisa bunyi setelah interaksi) | Ya |
 | **Main Menu** | Judul game, tombol utama **Play** (belum ada level selesai) atau **Continue** (sudah ada, lanjut ke level terbuka berikutnya; lihat 8.1), Level Select, Settings | Ya |
 | **Level Select** | Grid level (lihat 9.4) | Ya |
 | **Settings** | **Slider Musik** dan **slider SFX** (volume), tampilan sederhana tanpa pengaturan visual. Post-MVP: rebinding tombol PC, reset progress, toggle fullscreen | Ya (minimal) |
 | **Peringatan rotasi** | Overlay "putar perangkat ke landscape" saat orientasi portrait di perangkat touch | Ya (web mobile) |
-| **Transisi Antar Scene** | Sapuan (wipe) roket + tirai dari **kiri ke kanan** khusus saat berpindah `MainMenu` ⇄ `Game` (placeholder persegi penutup viewport) | Ya |
+| **Transisi Antar Scene** | Sapuan (wipe) tirai dari **kiri ke kanan** khusus saat berpindah `MainMenu` ⇄ `Game` (mendukung slot sprite `1280x720`) | Ya |
 | **Credits** | Daftar kredit | Opsional |
 
 ### 9.3 UI Dalam Game
@@ -540,16 +539,19 @@ Arah art, palet, tools (Figma), ukuran (tile 360 x 360 px = 1 unit, PPU 360), da
 - **Efek Squish & Stretch Roket saat Terbang [DECIDED v0.25]:** Deformasi visual prosedural terpisah antara Body dan Thruster saat tombol Thrust aktif:
   - **Body Roket:** Squish proporsional yang tidak terlalu panjang (peregangan sumbu Y ~5%, penyusutan sumbu X ~3.5%, denyut mesin ~18 Hz).
   - **Thruster (Pendorong):** Squish berfrekuensi tinggi & berdenyut cepat sebagai motor pendorong utama (peregangan sumbu Y ~10%, penyusutan sumbu X ~6%, getaran rapat ~34 Hz, dorongan ke atas ~0.06 unit) dengan respon transisi punchy (`squishSpeed = 28`). Kembali halus ke posisi normal saat tombol dilepas.
-- **Penyembunyian Visual saat Roket Hancur [DECIDED v0.25]:** Seluruh SpriteRenderer pada roket (Body, ThrusterLeft, ThrusterRight, dan Flame) otomatis disembunyikan seketika saat crash/meledak via `ExplosionEffect`.
-- Nyala thruster **memudar** saat menang (tidak terputus mendadak)
+- **Penyembunyian Visual saat Roket Hancur [DECIDED v0.25]:** Seluruh SpriteRenderer pada roket (Body, ThrusterLeft, ThrusterRight) otomatis disembunyikan dan semburan partikel thruster dihentikan seketika (`StopEmittingAndClear`) saat crash/meledak via `ExplosionEffect` dan `ThrusterEffects`.
+- **Flame Thruster Dinamis (`ParticleSystem` Flat Cel-Shaded) [DECIDED v0.29]:** Efek nyala api pada `FlameLeft` dan `FlameRight` di `Rocket.prefab` menggunakan `ParticleSystem` bergaya **Flat 2D Cartoon / Cel-Shaded** yang selaras dengan palet warna [`Rocker_body_F1.png`](file:///E:/Unity%20Project/Project-Rocket/Assets/_Project/Art/Rocket/Rocker_body_F1.png):
+  - **Tanpa Gradasi Halus (`GradientMode.Fixed`):** *Color over Lifetime* memakai mode **Fixed (Stepped Color Bands)** sehingga warna berpindah tegas tanpa *blending* realistis: Kuning Emas (`#FFE066`, 0–22%) → Oranye Tangerine (`#F48C2A`, 22–52%) → Merah-Magenta Roket (`#FF2E8A`, 52–80%) → Ungu-Abu Muted Roket (`#8E729A`, 80–100%).
+  - **100% Solid Opaque (Shrink-to-Zero):** Alpha dikunci `100%` (tanpa efek transparan kabur); partikel menghilang murni karena ukurannya mengecil ke `0` lewat kurva *Size over Lifetime* (`0.85` → `1.18` → `0.0`).
+  - **Modulasi Emisi:** Laju emisi (`rateOverTimeMultiplier` hingga `maxParticleEmissionRate = 75`) dimodulasi mengikuti intensitas tombol Thrust dan memudar saat tombol dilepas atau saat menang.
 - Landing Zone memberi umpan balik visual (mis. berdenyut) saat roket sedang bertumpu **[DECIDED]**
 - Efek hancur (coretan/ledakan doodle) dan screen shake ringan saat crash
 - Efek kecil saat Box menempel, Switch aktif, Pintu terbuka
 - Efek win
 - **Efek pop roket saat spawn** (skala kecil ke besar pada child `Visual`)
 - **Tali Box** (simulasi Verlet visual) dan animasi tali ditarik ke roket saat Box dilepas
-- **Transisi Antar Scene (`MainMenu` ⇄ `Game`) [DECIDED v0.28]:** Sapuan (wipe) roket + tirai dari **kiri ke kanan** (placeholder persegi penutup viewport) dengan 4 prinsip animasi: *Slow In & Slow Out*, *Overlapping Action* berlapis, *Anticipation* singkat, dan *Squash & Stretch* horizontal. Hanya dipakai untuk pindah scene (termasuk saat level terakhir selesai).
-- **Transisi Antar Level (Cutout Siluet Roket) [DECIDED v0.28]:** Saat roket menang di `LandingZone` (dan masih ada level berikutnya), muncul lubang transparan (**cutout mengikuti siluet roket**) yang berpusat pada posisi roket di layar, mengecil membingkai roket dan berhenti sejenak (*hold framing* ~0,14 detik), lalu menutup rapat (area luar berwarna hitam), dan membuka kembali dari posisi roket baru di `StartPad`.
+- **Transisi Antar Scene (`MainMenu` ⇄ `Game`) [DECIDED v0.28]:** Sapuan (wipe) tirai solid dari **kiri ke kanan** (mendukung slot `Transition Sprite` ukuran `1280x720`) dengan *Slow In & Slow Out* serta *Anticipation* singkat. Hanya dipakai untuk pindah scene (termasuk saat level terakhir selesai).
+- **Transisi Antar Level (Cutout Siluet Roket) [DECIDED v0.28]:** Saat roket menang di `LandingZone` (dan masih ada level berikutnya), muncul lubang transparan (**cutout mengikuti siluet roket** `Rocker_cutout.png`) yang berpusat pada posisi roket di layar, mengecil membingkai roket dan berhenti sejenak (*hold framing* ~0,30 detik), lalu menutup rapat (area luar berwarna hitam), dan membuka kembali dari posisi roket baru di `StartPad`.
 
 ### 10.3 Audio
 

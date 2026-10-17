@@ -16,9 +16,6 @@ namespace ProjectRocket.Data
         /// <summary>Flag runtime untuk membuka langsung layar Level Select saat scene MainMenu dimuat.</summary>
         [System.NonSerialized] private bool openLevelSelectOnLoad;
 
-        /// <summary>Flag runtime penanda apakah layar awal (StartScreen) sudah pernah dilewati.</summary>
-        [System.NonSerialized] private bool hasPassedStartScreen;
-
         /// <summary>Referensi Transform roket yang sedang aktif di level saat ini (A-64).</summary>
         [System.NonSerialized] private Transform currentRocketTransform;
 
@@ -37,7 +34,6 @@ namespace ProjectRocket.Data
         private void OnEnable()
         {
             openLevelSelectOnLoad = false;
-            hasPassedStartScreen = false;
             currentRocketTransform = null;
             lastKnownRocketWorldPosition = Vector3.zero;
             hasRocketPosition = false;
@@ -60,15 +56,6 @@ namespace ProjectRocket.Data
         {
             get => openLevelSelectOnLoad;
             set => openLevelSelectOnLoad = value;
-        }
-
-        /// <summary>
-        /// Menandakan apakah layar awal (StartScreen) sudah pernah dilewati dalam sesi permainan saat ini.
-        /// </summary>
-        public bool HasPassedStartScreen
-        {
-            get => hasPassedStartScreen;
-            set => hasPassedStartScreen = value;
         }
 
         /// <summary>
@@ -127,7 +114,6 @@ namespace ProjectRocket.Data
         {
             currentLevelData = null;
             openLevelSelectOnLoad = false;
-            hasPassedStartScreen = false;
             currentRocketTransform = null;
             lastKnownRocketWorldPosition = Vector3.zero;
             hasRocketPosition = false;

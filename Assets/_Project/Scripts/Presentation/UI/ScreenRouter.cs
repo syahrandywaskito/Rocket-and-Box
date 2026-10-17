@@ -27,21 +27,11 @@ namespace ProjectRocket.Presentation.UI
 
         [Header("Screens")]
 
-        [SerializeField] private StartScreen startScreen;
         [SerializeField] private MainMenuScreen mainMenuScreen;
         [SerializeField] private LevelSelectScreen levelSelectScreen;
         [SerializeField] private SettingsScreen settingsScreen;
         [SerializeField] private HudScreen hudScreen;
         [SerializeField] private PauseMenuScreen pauseMenuScreen;
-
-        /// <summary>Menandakan apakah pemain sudah melewati layar awal (StartScreen) dalam sesi saat ini.</summary>
-        public static bool HasPassedStartScreen { get; set; } = false;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStaticState()
-        {
-            HasPassedStartScreen = false;
-        }
 
         /// <summary>Layar yang sebelumnya aktif sebelum membuka layar sementara (seperti Settings).</summary>
         private MonoBehaviour previousScreen;
@@ -59,7 +49,7 @@ namespace ProjectRocket.Presentation.UI
         private void InitializeScreens()
         {
             // Jika berada di scene gameplay murni tanpa menu screens, abaikan routing menu
-            if (mainMenuScreen == null && startScreen == null && levelSelectScreen == null)
+            if (mainMenuScreen == null && levelSelectScreen == null)
             {
                 return;
             }
@@ -67,20 +57,11 @@ namespace ProjectRocket.Presentation.UI
             if (gameSession != null && gameSession.OpenLevelSelectOnLoad)
             {
                 gameSession.OpenLevelSelectOnLoad = false;
-                HasPassedStartScreen = true;
-                if (gameSession != null)
-                {
-                    gameSession.HasPassedStartScreen = true;
-                }
                 ShowLevelSelect();
-            }
-            else if (HasPassedStartScreen || (gameSession != null && gameSession.HasPassedStartScreen) || startScreen == null)
-            {
-                ShowMainMenu();
             }
             else
             {
-                ShowStartScreen();
+                ShowMainMenu();
             }
         }
 
@@ -151,23 +132,10 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Menampilkan layar Start (layar klik awal browser).
-        /// </summary>
-        public void ShowStartScreen()
-        {
-            SetActiveScreen(startScreen);
-        }
-
-        /// <summary>
         /// Menampilkan Main Menu.
         /// </summary>
         public void ShowMainMenu()
         {
-            HasPassedStartScreen = true;
-            if (gameSession != null)
-            {
-                gameSession.HasPassedStartScreen = true;
-            }
             SetActiveScreen(mainMenuScreen);
             if (mainMenuScreen != null)
             {
@@ -180,11 +148,6 @@ namespace ProjectRocket.Presentation.UI
         /// </summary>
         public void ShowLevelSelect()
         {
-            HasPassedStartScreen = true;
-            if (gameSession != null)
-            {
-                gameSession.HasPassedStartScreen = true;
-            }
             SetActiveScreen(levelSelectScreen);
         }
 
@@ -239,7 +202,6 @@ namespace ProjectRocket.Presentation.UI
         /// <param name="activeScreen">Komponen layar yang akan diaktifkan.</param>
         private void SetActiveScreen(MonoBehaviour activeScreen)
         {
-            if (startScreen != null) startScreen.gameObject.SetActive(startScreen == activeScreen);
             if (mainMenuScreen != null) mainMenuScreen.gameObject.SetActive(mainMenuScreen == activeScreen);
             if (levelSelectScreen != null) levelSelectScreen.gameObject.SetActive(levelSelectScreen == activeScreen);
             if (settingsScreen != null) settingsScreen.gameObject.SetActive(settingsScreen == activeScreen);
@@ -252,7 +214,6 @@ namespace ProjectRocket.Presentation.UI
         /// </summary>
         public void HideAll()
         {
-            if (startScreen != null) startScreen.gameObject.SetActive(false);
             if (mainMenuScreen != null) mainMenuScreen.gameObject.SetActive(false);
             if (levelSelectScreen != null) levelSelectScreen.gameObject.SetActive(false);
             if (settingsScreen != null) settingsScreen.gameObject.SetActive(false);

@@ -17,26 +17,32 @@ namespace ProjectRocket.Presentation
         /// <summary>Event channel pendengar status permainan untuk mematikan dan memudarkan api saat bukan fase bermain.</summary>
         [SerializeField] private GameStateEventChannel gameStateChannel;
 
+        /// <summary>Event channel pendengar sinyal roket hancur untuk langsung menghentikan semburan partikel.</summary>
+        [SerializeField] private VoidEventChannel onRocketDestroyedChannel;
+
         [Header("Visual References")]
 
-        /// <summary>Daftar SpriteRenderer visual lidah api thruster yang diatur skala dan transparansinya.</summary>
+        /// <summary>Daftar SpriteRenderer visual lidah api thruster opsional (jika ada).</summary>
         [SerializeField] private SpriteRenderer[] flameRenderers;
 
-        /// <summary>Daftar ParticleSystem semburan api atau asap thruster opsional.</summary>
+        /// <summary>Daftar ParticleSystem semburan api thruster utama.</summary>
         [SerializeField] private ParticleSystem[] flameParticles;
 
         [Header("Animation Tuning")]
 
-        /// <summary>Kecepatan transisi membesarnya lidah api saat tombol dorong ditekan.</summary>
-        [SerializeField] private float fadeInSpeed = 16f;
+        /// <summary>Kecepatan transisi membesarnya semburan api saat tombol dorong ditekan.</summary>
+        [SerializeField] private float fadeInSpeed = 18f;
 
-        /// <summary>Kecepatan transisi memudarnya lidah api saat tombol dorong dilepas atau status menang tercapai.</summary>
-        [SerializeField] private float fadeOutSpeed = 8f;
+        /// <summary>Kecepatan transisi memudarnya semburan api saat tombol dorong dilepas atau status menang tercapai.</summary>
+        [SerializeField] private float fadeOutSpeed = 10f;
 
-        /// <summary>Skala maksimum lidah api saat dorongan penuh dalam sumbu lokal.</summary>
+        /// <summary>Laju pancaran partikel maksimum per detik saat dorongan penuh.</summary>
+        [SerializeField] private float maxParticleEmissionRate = 75f;
+
+        /// <summary>Skala maksimum lidah api sprite opsional saat dorongan penuh dalam sumbu lokal.</summary>
         [SerializeField] private Vector3 maxFlameScale = new Vector3(1f, 1.4f, 1f);
 
-        /// <summary>Warna dasar nyala lidah api thruster.</summary>
+        /// <summary>Warna dasar nyala lidah api sprite opsional.</summary>
         [SerializeField] private Color flameColor = new Color(1f, 0.65f, 0.15f, 1f);
 
         /// <summary>Status apakah masukan tombol dorong roket saat ini sedang aktif.</summary>
@@ -63,6 +69,11 @@ namespace ProjectRocket.Presentation
                 gameStateChannel.OnEventRaised += HandleGameStateChanged;
             }
 
+            if (onRocketDestroyedChannel != null)
+            {
+                onRocketDestroyedChannel.OnEventRaised += HandleRocketDestroyed;
+            }
+
             ResetVisuals();
         }
 
@@ -79,6 +90,11 @@ namespace ProjectRocket.Presentation
             if (gameStateChannel != null)
             {
                 gameStateChannel.OnEventRaised -= HandleGameStateChanged;
+            }
+
+            if (onRocketDestroyedChannel != null)
+            {
+                onRocketDestroyedChannel.OnEventRaised -= HandleRocketDestroyed;
             }
         }
 
@@ -105,12 +121,44 @@ namespace ProjectRocket.Presentation
         }
 
         /// <summary>
+        /// Menghentikan dan membersihkan seluruh partikel api seketika saat roket hancur.
+        /// </summary>
+        private void HandleRocketDestroyed()
+        {
+            isThrusting = false;
+            currentIntensity = 0f;
+            ApplyIntensityToVisuals(0f);
+
+            if (flameParticles != null)
+            {
+                for (int i = 0; i < flameParticles.Length; i++)
+                {
+                    if (flameParticles[i] != null)
+                    {
+                        flameParticles[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// Mengembalikan visual nyala api ke kondisi awal tidak aktif.
         /// </summary>
         private void ResetVisuals()
         {
             currentIntensity = 0f;
             ApplyIntensityToVisuals(0f);
+
+            if (flameParticles != null)
+            {
+                for (int i = 0; i < flameParticles.Length; i++)
+                {
+                    if (flameParticles[i] != null)
+                    {
+                        flameParticles[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -127,7 +175,7 @@ namespace ProjectRocket.Presentation
         }
 
         /// <summary>
-        /// Menerapkan nilai intensitas ke ukuran skala dan warna alpha seluruh visual nyala api.
+        /// Menerapkan nilai intensitas ke laju emisi partikel serta visual nyala api.
         /// </summary>
         /// <param name="intensity">Nilai intensitas nyala api (0.0 - 1.0).</param>
         private void ApplyIntensityToVisuals(float intensity)
@@ -148,7 +196,6 @@ namespace ProjectRocket.Presentation
                     flame.enabled = isVisible;
                     if (isVisible)
                     {
-                        // Animasikan peregangan sumbu Y dan sedikit getaran sumbu X
                         float scaleX = maxFlameScale.x * (0.8f + 0.2f * intensity);
                         float scaleY = maxFlameScale.y * intensity;
                         flame.transform.localScale = new Vector3(scaleX, scaleY, maxFlameScale.z);
@@ -171,13 +218,19 @@ namespace ProjectRocket.Presentation
                         continue;
                     }
 
-                    if (intensity > 0.1f && !particle.isPlaying)
+                    ParticleSystem.EmissionModule emission = particle.emission;
+                    emission.rateOverTimeMultiplier = maxParticleEmissionRate * intensity;
+
+                    if (intensity > 0.02f)
                     {
-                        particle.Play();
+                        if (!particle.isPlaying)
+                        {
+                            particle.Play();
+                        }
                     }
-                    else if (intensity <= 0.05f && particle.isPlaying)
+                    else if (particle.isPlaying)
                     {
-                        particle.Stop();
+                        particle.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                     }
                 }
             }
