@@ -29,6 +29,9 @@ namespace ProjectRocket.Presentation.UI
         [Tooltip("Asset sprite kustom (ukuran 1280x720). Jika diisi, akan otomatis dipasang ke Image tirai.")]
         [SerializeField] private Sprite transitionSprite;
 
+        /// <summary>Data sesi aktif untuk menandakan status transisi scene sedang berjalan.</summary>
+        [SerializeField] private GameSession gameSession;
+
         [Header("Event Channels")]
 
         /// <summary>Event channel penerima sinyal dimulainya transisi perpindahan scene.</summary>
@@ -136,6 +139,17 @@ namespace ProjectRocket.Presentation.UI
             {
                 onSceneTransitionStartedChannel.OnEventRaised -= HandleSceneTransitionStarted;
             }
+
+            // Hanya reset flag jika instance ini yang sedang menjalankan coroutine transisi aktif
+            // (mencegah salinan duplikat yang dihancurkan PersistAcrossScenes mereset flag milik instance utama)
+            if (activeTransitionCoroutine != null)
+            {
+                activeTransitionCoroutine = null;
+                if (gameSession != null)
+                {
+                    gameSession.IsSceneTransitionActive = false;
+                }
+            }
         }
 
         /// <summary>
@@ -148,6 +162,11 @@ namespace ProjectRocket.Presentation.UI
                 StopCoroutine(activeTransitionCoroutine);
             }
 
+            if (gameSession != null)
+            {
+                gameSession.IsSceneTransitionActive = true;
+            }
+
             activeTransitionCoroutine = StartCoroutine(RunLeftToRightWipeRoutine());
         }
 
@@ -157,6 +176,11 @@ namespace ProjectRocket.Presentation.UI
         /// <returns>Enumerator coroutine.</returns>
         private IEnumerator RunLeftToRightWipeRoutine()
         {
+            if (gameSession != null)
+            {
+                gameSession.IsSceneTransitionActive = true;
+            }
+
             PrepareTransitionVisible();
 
             yield return RunAnticipationPhase();
@@ -173,6 +197,12 @@ namespace ProjectRocket.Presentation.UI
             yield return RunRevealPhase();
 
             HideOffscreenLeft();
+
+            if (gameSession != null)
+            {
+                gameSession.IsSceneTransitionActive = false;
+            }
+
             activeTransitionCoroutine = null;
         }
 

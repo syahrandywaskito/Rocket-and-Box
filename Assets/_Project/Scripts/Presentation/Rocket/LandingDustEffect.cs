@@ -264,6 +264,23 @@ namespace ProjectRocket.Presentation
                 return;
             }
 
+            // Hindari panggilan interop GetParticles melintasi batas C# <-> C++ WASM jika tidak ada partikel debu aktif,
+            // dan hentikan simulator agar beban CPU = 0 saat roket sedang terbang/idle
+            if (sourceSystem.particleCount == 0)
+            {
+                if (sourceSystem.isPlaying)
+                {
+                    sourceSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+
+                if (outlineSystem.isPlaying || outlineSystem.particleCount > 0)
+                {
+                    outlineSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+
+                return;
+            }
+
             int activeCount = sourceSystem.GetParticles(particleBuffer);
             if (activeCount > 0)
             {
@@ -280,7 +297,7 @@ namespace ProjectRocket.Presentation
 
                 outlineSystem.SetParticles(particleBuffer, activeCount);
             }
-            else if (outlineSystem.particleCount > 0 || outlineSystem.isPlaying)
+            else if (outlineSystem.isPlaying || outlineSystem.particleCount > 0)
             {
                 outlineSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }

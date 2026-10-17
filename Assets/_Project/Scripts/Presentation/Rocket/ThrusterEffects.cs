@@ -68,6 +68,9 @@ namespace ProjectRocket.Presentation
         /// <summary>Tingkat intensitas nyala api saat ini dalam rentang 0.0 hingga 1.0.</summary>
         private float currentIntensity;
 
+        /// <summary>Nilai intensitas terakhir yang diterapkan ke sistem partikel untuk mencegah penulisan modul berulang saat idle.</summary>
+        private float lastAppliedIntensity = -1f;
+
         /// <summary>
         /// Mendaftarkan pendengar event channel saat komponen aktif.
         /// </summary>
@@ -141,6 +144,7 @@ namespace ProjectRocket.Presentation
         {
             isThrusting = false;
             currentIntensity = 0f;
+            lastAppliedIntensity = 0f;
             ApplyIntensityToVisuals(0f);
             ClearAllParticles();
         }
@@ -151,6 +155,7 @@ namespace ProjectRocket.Presentation
         private void ResetVisuals()
         {
             currentIntensity = 0f;
+            lastAppliedIntensity = 0f;
             ApplyIntensityToVisuals(0f);
             ClearAllParticles();
         }
@@ -189,11 +194,40 @@ namespace ProjectRocket.Presentation
         private void Update()
         {
             float targetIntensity = (isThrusting && isControlEnabled) ? 1f : 0f;
-            float stepSpeed = (targetIntensity > currentIntensity) ? fadeInSpeed : fadeOutSpeed;
+            if (Mathf.Approximately(currentIntensity, targetIntensity) && Mathf.Approximately(currentIntensity, lastAppliedIntensity))
+            {
+                if (targetIntensity > 0.02f)
+                {
+                    EnsureFlameParticlesEmitting();
+                }
+                return;
+            }
 
+            float stepSpeed = (targetIntensity > currentIntensity) ? fadeInSpeed : fadeOutSpeed;
             currentIntensity = Mathf.MoveTowards(currentIntensity, targetIntensity, stepSpeed * Time.deltaTime);
+            lastAppliedIntensity = currentIntensity;
 
             ApplyIntensityToVisuals(currentIntensity);
+        }
+
+        /// <summary>
+        /// Memastikan seluruh ParticleSystem api utama tetap dalam status emitting saat tombol dorong ditahan.
+        /// </summary>
+        private void EnsureFlameParticlesEmitting()
+        {
+            if (flameParticles == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < flameParticles.Length; i++)
+            {
+                ParticleSystem particle = flameParticles[i];
+                if (particle != null && (!particle.isPlaying || !particle.isEmitting))
+                {
+                    particle.Play();
+                }
+            }
         }
 
         /// <summary>
@@ -224,6 +258,16 @@ namespace ProjectRocket.Presentation
                     continue;
                 }
 
+                // Hindari panggilan interop GetParticles melintasi batas C# <-> C++ WASM jika sedang tidak ada partikel aktif
+                if (sourceSystem.particleCount == 0)
+                {
+                    if (outlineSystem.isPlaying || outlineSystem.particleCount > 0)
+                    {
+                        outlineSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    }
+                    continue;
+                }
+
                 int activeCount = sourceSystem.GetParticles(particleBuffer);
                 if (activeCount > 0)
                 {
@@ -240,7 +284,7 @@ namespace ProjectRocket.Presentation
 
                     outlineSystem.SetParticles(particleBuffer, activeCount);
                 }
-                else if (outlineSystem.particleCount > 0 || outlineSystem.isPlaying)
+                else if (outlineSystem.isPlaying || outlineSystem.particleCount > 0)
                 {
                     outlineSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 }
@@ -296,12 +340,12 @@ namespace ProjectRocket.Presentation
 
                     if (intensity > 0.02f)
                     {
-                        if (!particle.isPlaying)
+                        if (!particle.isPlaying || !particle.isEmitting)
                         {
                             particle.Play();
                         }
                     }
-                    else if (particle.isPlaying)
+                    else if (particle.isEmitting)
                     {
                         particle.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                     }

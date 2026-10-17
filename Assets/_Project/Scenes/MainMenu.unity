@@ -843,6 +843,7 @@ MonoBehaviour:
   mainCurtainRect: {fileID: 1638651885}
   curtainImage: {fileID: 1638651886}
   transitionSprite: {fileID: 0}
+  gameSession: {fileID: 11400000, guid: 53696453022046269cea7b754d86b677, type: 2}
   onSceneTransitionStartedChannel: {fileID: 11400000, guid: dc461b207e8fad1439ea838bcfa06ee7, type: 2}
   onSceneTransitionCoveredChannel: {fileID: 11400000, guid: 3954129e702ff00428fd9c8ac8e6b719, type: 2}
   anticipationDuration: 0.09
@@ -1804,7 +1805,6 @@ MonoBehaviour:
   onMainMenuRequestedChannel: {fileID: 11400000, guid: 6db868be339c20c459c9361dc9efcc75, type: 2}
   onLevelSelectRequestedChannel: {fileID: 11400000, guid: cd94fd5e14d141e884a6da54227e9969, type: 2}
   gameSession: {fileID: 11400000, guid: 53696453022046269cea7b754d86b677, type: 2}
-  startScreen: {fileID: 0}
   mainMenuScreen: {fileID: 1800000004}
   levelSelectScreen: {fileID: 1900000004}
   settingsScreen: {fileID: 2000000004}

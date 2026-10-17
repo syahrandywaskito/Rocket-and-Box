@@ -28,6 +28,12 @@ namespace ProjectRocket.Data
         /// <summary>Flag runtime penanda apakah masih ada level berikutnya di katalog setelah level aktif saat ini (OQ-39).</summary>
         [System.NonSerialized] private bool hasNextLevelInCatalog = true;
 
+        /// <summary>Flag runtime penanda apakah transisi antar scene (SceneTransitionScreen) sedang aktif menutup/membuka layar.</summary>
+        [System.NonSerialized] private bool isSceneTransitionActive;
+
+        /// <summary>Flag runtime penanda apakah transisi antar level (LevelTransitionScreen) sedang aktif menutup/membuka layar.</summary>
+        [System.NonSerialized] private bool isLevelTransitionActive;
+
         /// <summary>
         /// Mereset state non-serialized saat ScriptableObject diaktifkan.
         /// </summary>
@@ -38,6 +44,8 @@ namespace ProjectRocket.Data
             lastKnownRocketWorldPosition = Vector3.zero;
             hasRocketPosition = false;
             hasNextLevelInCatalog = true;
+            isSceneTransitionActive = false;
+            isLevelTransitionActive = false;
         }
 
         /// <summary>
@@ -66,6 +74,29 @@ namespace ProjectRocket.Data
             get => hasNextLevelInCatalog;
             set => hasNextLevelInCatalog = value;
         }
+
+        /// <summary>
+        /// Menandakan apakah animasi SceneTransitionScreen sedang berlangsung.
+        /// </summary>
+        public bool IsSceneTransitionActive
+        {
+            get => isSceneTransitionActive;
+            set => isSceneTransitionActive = value;
+        }
+
+        /// <summary>
+        /// Menandakan apakah animasi LevelTransitionScreen sedang berlangsung.
+        /// </summary>
+        public bool IsLevelTransitionActive
+        {
+            get => isLevelTransitionActive;
+            set => isLevelTransitionActive = value;
+        }
+
+        /// <summary>
+        /// Bernilai true jika salah satu transisi layar (scene atau level) masih berjalan.
+        /// </summary>
+        public bool IsAnyTransitionActive => isSceneTransitionActive || isLevelTransitionActive;
 
         /// <summary>
         /// Menetapkan level yang dipilih.

@@ -751,6 +751,7 @@ MonoBehaviour:
   mainCurtainRect: {fileID: 1643484201}
   curtainImage: {fileID: 1643484202}
   transitionSprite: {fileID: 0}
+  gameSession: {fileID: 11400000, guid: 53696453022046269cea7b754d86b677, type: 2}
   onSceneTransitionStartedChannel: {fileID: 11400000, guid: dc461b207e8fad1439ea838bcfa06ee7, type: 2}
   onSceneTransitionCoveredChannel: {fileID: 11400000, guid: 3954129e702ff00428fd9c8ac8e6b719, type: 2}
   anticipationDuration: 0.09

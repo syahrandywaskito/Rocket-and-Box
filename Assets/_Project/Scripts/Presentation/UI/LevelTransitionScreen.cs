@@ -135,6 +135,11 @@ namespace ProjectRocket.Presentation.UI
                 StopCoroutine(activeTransitionCoroutine);
                 activeTransitionCoroutine = null;
             }
+
+            if (gameSession != null)
+            {
+                gameSession.IsLevelTransitionActive = false;
+            }
         }
 
         /// <summary>
@@ -159,6 +164,11 @@ namespace ProjectRocket.Presentation.UI
                 StopCoroutine(activeTransitionCoroutine);
             }
 
+            if (gameSession != null)
+            {
+                gameSession.IsLevelTransitionActive = true;
+            }
+
             activeTransitionCoroutine = StartCoroutine(CutoutCoverRoutine());
         }
 
@@ -170,6 +180,11 @@ namespace ProjectRocket.Presentation.UI
         {
             if (!isCoveredByTransition)
             {
+                if (gameSession != null)
+                {
+                    gameSession.IsLevelTransitionActive = false;
+                }
+
                 SetOverlayOpenImmediate();
                 return;
             }
@@ -189,6 +204,11 @@ namespace ProjectRocket.Presentation.UI
         private IEnumerator CutoutCoverRoutine()
         {
             isCoveredByTransition = true;
+            if (gameSession != null)
+            {
+                gameSession.IsLevelTransitionActive = true;
+            }
+
             EnableOverlayBlocking();
 
             if (runtimeCutoutMaterial != null)
@@ -245,6 +265,11 @@ namespace ProjectRocket.Presentation.UI
             }
 
             isCoveredByTransition = false;
+            if (gameSession != null)
+            {
+                gameSession.IsLevelTransitionActive = false;
+            }
+
             SetOverlayOpenImmediate();
             activeTransitionCoroutine = null;
         }

@@ -21,6 +21,9 @@ namespace ProjectRocket.Presentation
         /// <summary>Event channel pendengar sinyal roket hancur untuk mereset visual roket seketika.</summary>
         [SerializeField] private VoidEventChannel onRocketDestroyedChannel;
 
+        /// <summary>Data sesi aktif untuk membaca apakah layar transisi masih berjalan sebelum memicu debu spawn.</summary>
+        [SerializeField] private GameSession gameSession;
+
         [Header("Visual Targets")]
 
         /// <summary>SpriteRenderer badan roket utama.</summary>
@@ -34,6 +37,21 @@ namespace ProjectRocket.Presentation
 
         /// <summary>Efek kepulan debu pendaratan pada kaki thruster.</summary>
         [SerializeField] private LandingDustEffect landingDustEffect;
+
+        /// <summary>ParticleSystem semburan spark radial saat roket pop-out di awal level.</summary>
+        [SerializeField] private ParticleSystem spawnSparkParticle;
+
+        /// <summary>ParticleSystem siluet outline di belakang semburan spark pop-out.</summary>
+        [SerializeField] private ParticleSystem spawnSparkOutlineParticle;
+
+        /// <summary>Warna garis tepi siluet luar partikel spark (selaras dengan outline #140A34).</summary>
+        [SerializeField] private Color32 spawnSparkOutlineColor = new Color32(20, 10, 52, 255);
+
+        /// <summary>Tambahan diameter ukuran partikel outline spark.</summary>
+        [SerializeField] private float spawnSparkOutlineThickness = 0.065f;
+
+        /// <summary>Buffer partikel pra-alokasi untuk menyinkronkan outline spark tanpa alokasi GC.</summary>
+        private readonly ParticleSystem.Particle[] sparkParticleBuffer = new ParticleSystem.Particle[32];
 
         [Header("Body Squish Tuning")]
 
@@ -295,6 +313,147 @@ namespace ProjectRocket.Presentation
             }
 
             ResetVisualState();
+        }
+
+        private void Start()
+        {
+            if (landingDustEffect != null || spawnSparkParticle != null)
+            {
+                StartCoroutine(SpawnLandingDustRoutine());
+            }
+        }
+
+        /// <summary>
+        /// Memicu semburan spark radial saat pop-out dimulai (Wave 1) serta kepulan debu + spark aksen
+        /// di StartPad tepat saat fase squash pop-out roket menapak landasan (Wave 2) setelah layar transisi terbuka penuh.
+        /// </summary>
+        private System.Collections.IEnumerator SpawnLandingDustRoutine()
+        {
+            bool hadActiveTransition = (gameSession != null && gameSession.IsAnyTransitionActive);
+
+            while (gameSession != null && gameSession.IsAnyTransitionActive)
+            {
+                yield return null;
+            }
+
+            if (hadActiveTransition)
+            {
+                yield return new WaitForSeconds(0.14f);
+            }
+
+            // Semburkan 1 kali spark melingkar luas mengelilingi samping badan roket saat pop-out dimulai
+            EmitSpawnSparkBurst();
+
+            yield return new WaitForSeconds(0.18f);
+
+            // Kepulan debu StartPad saat kaki roket menapak (squash)
+            if (landingDustEffect != null && !isControlEnabled)
+            {
+                landingDustEffect.PlayLandingDust(true, true, 2.2f, 2.0f, transform.up);
+            }
+        }
+
+        /// <summary>
+        /// Menyemburkan satu kali partikel spark kecil lancip melingkar luas di samping keliling badan roket saat pop-out.
+        /// </summary>
+        private void EmitSpawnSparkBurst()
+        {
+            if (spawnSparkParticle == null)
+            {
+                return;
+            }
+
+            if (!spawnSparkParticle.isPlaying)
+            {
+                spawnSparkParticle.Play();
+            }
+
+            Vector3 center = transform.position;
+            ParticleSystem.EmitParams emitParams = new ParticleSystem.EmitParams
+            {
+                applyShapeToPosition = false,
+                startColor = Color.white
+            };
+
+            const int radialCount = 14;
+            float angleStep = 360f / radialCount;
+            float baseAngleOffset = Random.Range(0f, angleStep);
+
+            for (int i = 0; i < radialCount; i++)
+            {
+                bool isPrimaryRay = (i % 2 == 0);
+                float angleDeg = baseAngleOffset + (i * angleStep) + Random.Range(-6f, 6f);
+                float angleRad = angleDeg * Mathf.Deg2Rad;
+                Vector2 dir = new Vector2(Mathf.Cos(angleRad), Mathf.Sin(angleRad));
+
+                // Mulai dari cincin luar di samping body roket dan meluncur halus melingkar
+                float radiusX = isPrimaryRay ? Random.Range(0.46f, 0.60f) : Random.Range(0.36f, 0.48f);
+                float radiusY = isPrimaryRay ? Random.Range(0.42f, 0.54f) : Random.Range(0.32f, 0.44f);
+                float speed = isPrimaryRay ? Random.Range(4.0f, 5.2f) : Random.Range(2.8f, 3.8f);
+                float size = isPrimaryRay ? Random.Range(0.14f, 0.18f) : Random.Range(0.09f, 0.13f);
+                float lifetime = isPrimaryRay ? Random.Range(0.32f, 0.40f) : Random.Range(0.25f, 0.32f);
+
+                emitParams.position = new Vector3(
+                    center.x + (dir.x * radiusX),
+                    center.y + (dir.y * radiusY) + 0.14f,
+                    center.z);
+                emitParams.velocity = new Vector3(dir.x * speed, dir.y * speed, 0f);
+                emitParams.startSize = size;
+                emitParams.startLifetime = lifetime;
+
+                spawnSparkParticle.Emit(emitParams, 1);
+            }
+
+            SyncSpawnSparkOutline();
+        }
+
+        private void LateUpdate()
+        {
+            SyncSpawnSparkOutline();
+        }
+
+        /// <summary>
+        /// Menyinkronkan partikel siluet outline terhadap partikel spark pop-out tanpa alokasi memori.
+        /// Otomatis berhenti saat partikel habis sehingga beban CPU = 0 selama bermain.
+        /// </summary>
+        public void SyncSpawnSparkOutline()
+        {
+            if (spawnSparkParticle == null || spawnSparkOutlineParticle == null)
+            {
+                return;
+            }
+
+            if (spawnSparkParticle.particleCount == 0)
+            {
+                if (spawnSparkParticle.isPlaying)
+                {
+                    spawnSparkParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+
+                if (spawnSparkOutlineParticle.isPlaying || spawnSparkOutlineParticle.particleCount > 0)
+                {
+                    spawnSparkOutlineParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+
+                return;
+            }
+
+            int activeCount = spawnSparkParticle.GetParticles(sparkParticleBuffer);
+            if (activeCount > 0)
+            {
+                for (int i = 0; i < activeCount; i++)
+                {
+                    sparkParticleBuffer[i].startColor = spawnSparkOutlineColor;
+                    sparkParticleBuffer[i].startSize += spawnSparkOutlineThickness;
+                }
+
+                if (!spawnSparkOutlineParticle.isPlaying)
+                {
+                    spawnSparkOutlineParticle.Play();
+                }
+
+                spawnSparkOutlineParticle.SetParticles(sparkParticleBuffer, activeCount);
+            }
         }
 
         private void OnDisable()
