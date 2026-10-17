@@ -23,11 +23,43 @@ namespace ProjectRocket.Presentation
         /// <summary>Event channel penerima sinyal bahwa level baru telah dimuat untuk memperbarui ukuran kamera.</summary>
         [SerializeField] private LevelDataEventChannel onLevelLoadedChannel;
 
+        /// <summary>Event channel penerima sinyal saat roket hancur untuk memicu efek guncangan kamera (screen shake).</summary>
+        [SerializeField] private VoidEventChannel onRocketDestroyedChannel;
+
+        [Header("Screen Shake Tuning")]
+
+        /// <summary>Simpangan posisi maksimum guncangan kamera saat roket meledak (dalam satuan world unit).</summary>
+        [SerializeField] private float shakeAmplitude = 0.42f;
+
+        /// <summary>Sudut kemiringan mikro maksimum kamera saat hentakan awal ledakan (derajat).</summary>
+        [SerializeField] private float shakeRollDegrees = 1.15f;
+
+        /// <summary>Durasi total guncangan kamera sebelum mereda penuh (detik).</summary>
+        [SerializeField] private float shakeDuration = 0.30f;
+
+        /// <summary>Frekuensi osilasi guncangan kamera (Hz).</summary>
+        [SerializeField] private float shakeFrequency = 42f;
+
         /// <summary>Lebar piksel layar pada frame sebelumnya untuk mendeteksi perubahan ukuran layar tanpa alokasi GC.</summary>
         private int lastScreenWidth;
 
         /// <summary>Tinggi piksel layar pada frame sebelumnya untuk mendeteksi perubahan ukuran layar tanpa alokasi GC.</summary>
         private int lastScreenHeight;
+
+        /// <summary>Posisi dasar kamera di pusat Level Frame.</summary>
+        private readonly Vector3 baseCameraPosition = new Vector3(0f, 0f, -10f);
+
+        /// <summary>Waktu tersisa guncangan kamera saat ini.</summary>
+        private float shakeTimeRemaining;
+
+        /// <summary>Durasi aktif guncangan saat ini.</summary>
+        private float activeShakeDuration;
+
+        /// <summary>Amplitudo aktif guncangan saat ini.</summary>
+        private float activeShakeAmplitude;
+
+        /// <summary>Biji acak (seed) guncangan agar arah hentakan bervariasi setiap kali meledak.</summary>
+        private float shakeSeed;
 
         /// <summary>
         /// Menginisialisasi komponen dan mencari referensi kamera otomatis jika belum terpasang.
@@ -49,6 +81,11 @@ namespace ProjectRocket.Presentation
             {
                 onLevelLoadedChannel.OnEventRaised += HandleLevelLoaded;
             }
+
+            if (onRocketDestroyedChannel != null)
+            {
+                onRocketDestroyedChannel.OnEventRaised += HandleRocketDestroyed;
+            }
         }
 
         /// <summary>
@@ -60,6 +97,13 @@ namespace ProjectRocket.Presentation
             {
                 onLevelLoadedChannel.OnEventRaised -= HandleLevelLoaded;
             }
+
+            if (onRocketDestroyedChannel != null)
+            {
+                onRocketDestroyedChannel.OnEventRaised -= HandleRocketDestroyed;
+            }
+
+            ResetCameraTransform();
         }
 
         /// <summary>
@@ -71,7 +115,7 @@ namespace ProjectRocket.Presentation
         }
 
         /// <summary>
-        /// Memeriksa perubahan resolusi layar pada setiap frame dan menyesuaikan kamera jika ukuran berubah.
+        /// Memeriksa perubahan resolusi layar serta memperbarui offset trauma guncangan kamera pada setiap frame.
         /// </summary>
         private void Update()
         {
@@ -82,6 +126,8 @@ namespace ProjectRocket.Presentation
             {
                 FitCameraToFrame();
             }
+
+            UpdateScreenShake();
         }
 
         /// <summary>
@@ -90,7 +136,69 @@ namespace ProjectRocket.Presentation
         /// <param name="levelData">Data level yang berhasil dimuat.</param>
         private void HandleLevelLoaded(LevelData levelData)
         {
+            ResetCameraTransform();
             FitCameraToFrame();
+        }
+
+        /// <summary>
+        /// Menangani event saat roket hancur untuk memicu trauma screen shake.
+        /// </summary>
+        private void HandleRocketDestroyed()
+        {
+            TriggerScreenShake(shakeAmplitude, shakeDuration);
+        }
+
+        /// <summary>
+        /// Memicu efek guncangan kamera dengan peluruhan eksponensial/kuadratik (trauma decay).
+        /// </summary>
+        /// <param name="amplitude">Simpangan maksimum dalam satuan world unit.</param>
+        /// <param name="duration">Durasi guncangan dalam detik.</param>
+        public void TriggerScreenShake(float amplitude, float duration)
+        {
+            activeShakeAmplitude = Mathf.Max(amplitude, 0.05f);
+            activeShakeDuration = Mathf.Max(duration, 0.05f);
+            shakeTimeRemaining = activeShakeDuration;
+            shakeSeed = Random.Range(10f, 100f);
+        }
+
+        /// <summary>
+        /// Menghitung offset posisi dan rotasi mikro kamera selama guncangan berlangsung menggunakan waktu unscaled.
+        /// </summary>
+        private void UpdateScreenShake()
+        {
+            if (shakeTimeRemaining <= 0f)
+            {
+                return;
+            }
+
+            shakeTimeRemaining -= Time.unscaledDeltaTime;
+            if (shakeTimeRemaining <= 0f)
+            {
+                ResetCameraTransform();
+                return;
+            }
+
+            float normalizedRemaining = Mathf.Clamp01(shakeTimeRemaining / activeShakeDuration);
+            // Peluruhan kuadratik (trauma^2) menghasilkan hentakan tajam di Frame 1 lalu cepat mereda halus
+            float trauma = normalizedRemaining * normalizedRemaining;
+            float elapsed = (activeShakeDuration - shakeTimeRemaining) * shakeFrequency;
+
+            float offsetX = (Mathf.PerlinNoise(shakeSeed, elapsed) * 2f - 1f) * activeShakeAmplitude * trauma;
+            float offsetY = (Mathf.PerlinNoise(shakeSeed + 37.5f, elapsed) * 2f - 1f) * activeShakeAmplitude * trauma;
+            float rollZ = Mathf.Sin(elapsed * 1.35f) * shakeRollDegrees * trauma;
+
+            transform.position = baseCameraPosition + new Vector3(offsetX, offsetY, 0f);
+            transform.rotation = Quaternion.Euler(0f, 0f, rollZ);
+        }
+
+        /// <summary>
+        /// Mengembalikan posisi dan rotasi kamera ke pusat Level Frame.
+        /// </summary>
+        private void ResetCameraTransform()
+        {
+            shakeTimeRemaining = 0f;
+            transform.position = baseCameraPosition;
+            transform.rotation = Quaternion.identity;
         }
 
         /// <summary>
@@ -111,8 +219,12 @@ namespace ProjectRocket.Presentation
                 return;
             }
 
-            // Kunci posisi kamera tepat di pusat (0, 0, -10)
-            transform.position = new Vector3(0f, 0f, -10f);
+            // Kunci posisi dasar kamera tepat di pusat (0, 0, -10) bila sedang tidak berguncang
+            if (shakeTimeRemaining <= 0f)
+            {
+                transform.position = baseCameraPosition;
+                transform.rotation = Quaternion.identity;
+            }
 
             float frameWidth = frameConfig != null ? frameConfig.FrameWidth : 32f;
             float frameHeight = frameConfig != null ? frameConfig.FrameHeight : 18f;

@@ -1019,5 +1019,20 @@ namespace ProjectRocket.Presentation
                 rightThrusterTransform.localPosition = rightThrusterBasePosition;
             }
         }
+
+        /// <summary>
+        /// Memaksa seluruh visual roket kembali ke pose istirahat dasar seketika.
+        /// Dipanggil oleh ExplosionEffect sebelum serpihan ledakan menyalin skala,
+        /// agar serpihan tidak membekukan nilai squash/stretch yang sedang aktif saat roket hancur.
+        /// </summary>
+        public void ForceRestPose()
+        {
+            currentSquishIntensity = 0f;
+            isLandingJiggling = false;
+            landingJiggleElapsed = 0f;
+            landingJiggleAmplitude = 0f;
+            isDeformed = false;
+            RestoreBasePose();
+        }
     }
 }

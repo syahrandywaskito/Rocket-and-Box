@@ -37,5 +37,36 @@ mergeInto(LibraryManager.library, {
                 }
             });
         }
+    },
+
+    WebGL_TriggerExplosionHaptic: function() {
+        try {
+            if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                navigator.vibrate([45, 30, 80]);
+                return;
+            }
+            if (typeof document !== 'undefined' && typeof navigator !== 'undefined') {
+                var ua = navigator.userAgent || '';
+                var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+                if (isIOS) {
+                    var sw = document.getElementById('pr-ios-haptic-switch');
+                    if (!sw) {
+                        sw = document.createElement('input');
+                        sw.type = 'checkbox';
+                        sw.setAttribute('switch', '');
+                        sw.id = 'pr-ios-haptic-switch';
+                        sw.style.position = 'fixed';
+                        sw.style.opacity = '0';
+                        sw.style.pointerEvents = 'none';
+                        sw.style.left = '-9999px';
+                        document.body.appendChild(sw);
+                    }
+                    sw.click();
+                    setTimeout(function() {
+                        try { sw.click(); } catch (e) {}
+                    }, 65);
+                }
+            }
+        } catch (e) {}
     }
 });
