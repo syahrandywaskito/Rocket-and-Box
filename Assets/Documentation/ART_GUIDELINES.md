@@ -202,7 +202,9 @@ Animasi di engine menggunakan **transformasi** (posisi, rotasi, skala, warna/alp
   - Badan roket memakai 2 frame: `Rocker_body_F1.png` dan `Rocker_body_F2.png` (`Body_animation.anim`, `4 FPS`, `0.50s` loop).
   - Thruster memakai 2 frame: `Thruster_F1.png` dan `Thruster_F2.png` (`thruster_animation.anim`, `4 FPS`, `0.50s` loop) pada `ThrusterLeft` & `ThrusterRight`.
   - Siluet cutout transisi level memakai `Rocker_cutout.png`.
-- **Partikel Thruster Flat Cel-Shaded:** memakai tekstur lingkaran putih bertepi tajam (`FlameParticleCircle.png`, `128x128 px`, alpha hard-edge) dan material `M_RocketFlameParticle.mat` dengan `GradientMode.Fixed` (*stepped color bands* `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A`, alpha `100%` solid opaque, hilang lewat *Size over Lifetime* mengecil ke `0`).
+- **Partikel Thruster & Debu Pendaratan Flat Cel-Shaded + Cohesive Silhouette Outline:**
+  - **Partikel Api Thruster (`FlameLeft` / `FlameRight`):** memakai tekstur lingkaran putih bertepi tajam (`FlameParticleCircle.png`, `128x128 px`, alpha hard-edge) dan material `M_RocketFlameParticle.mat` dengan `GradientMode.Fixed` (*stepped color bands* `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A`, alpha `100%` solid opaque, hilang lewat *Size over Lifetime* mengecil ke `0`). Di belakangnya (`sortingOrder = -2`), `FlameLeftOutline` dan `FlameRightOutline` merender siluet partikel berwarna `#140A34` (`particleOutlineThickness = 0.30`) sehingga membentuk garis tepi luar yang menyatu tanpa garis tumpang-tindih di bagian dalam api.
+  - **Partikel Debu Pendaratan (`DustLeft` / `DustRight`):** memakai tekstur dan material yang sama (`FlameParticleCircle.png` + `M_RocketFlameParticle.mat`) dengan `GradientMode.Fixed` abu-abu debu bertingkat (`#D8D6DF` abu-abu terang → `#9E9AA8` abu-abu sedang → `#686473` abu-abu gelap, alpha `100%`, mengecil ke `0`) serta siluet outline `#140A34` pada `DustLeftOutline` / `DustRightOutline` (`sortingOrder = -2`, `dustOutlineThickness = 0.11`). Kecepatan semburan menyamping, jumlah butiran, dan ukurannya diskalakan secara dinamis dari ketinggian jatuh roket (`LandingDustEffect`).
 - **Collider tidak ikut beranimasi**, dan saat mendarat `RocketVisual` menerapkan kompensasi tumpuan bawah (`footAnchorCompensationY`) agar `BoxCollider2D` thruster tidak terangkat dari tanah.
 
 ### 7.2 Daftar Animasi (MVP) [DECIDED]
@@ -210,8 +212,8 @@ Animasi di engine menggunakan **transformasi** (posisi, rotasi, skala, warna/alp
 | Elemen | Animasi |
 |---|---|
 | Badan & Thruster roket (idle/terbang) | 2-frame *line-boil* (`4 FPS`, `0.50s` loop) + deformasi prosedural squish & stretch saat Thrust ditekan (`RocketVisual`) |
-| Roket mendarat (Landing Squish) | *Single-cycle damped squash & stretch* (`0.38s`) sekali per pendaratan saat bertumpu pada thruster, dengan kompensasi posisi kaki thruster (`RocketVisual`) |
-| Nyala thruster (`FlameLeft` / `FlameRight`) | `ParticleSystem` flat cel-shaded (*World Space*, *stepped color*, mengecil ke `0`) yang laju emisinya dimodulasi saat Thrust ditekan (`ThrusterEffects`) |
+| Roket mendarat (Landing Squish & Dust) | *Single-cycle damped squash & stretch* (`0.38s`) + kepulan debu pendaratan menyamping ber-outline dengan kecepatan dinamis sesuai ketinggian jatuh saat bertumpu pada thruster (`RocketVisual`, `LandingDustEffect`) |
+| Nyala thruster (`FlameLeft` / `FlameRight` + `*Outline`) | `ParticleSystem` flat cel-shaded (*World Space*, *stepped color*, mengecil ke `0`) di `sortingOrder = -1` + siluet outline `#140A34` menyatu di `sortingOrder = -2` (`ThrusterEffects`) |
 | Roket hancur | Partikel ledakan + menyembunyikan seluruh `SpriteRenderer` roket (`ExplosionEffect`) |
 | Pintu | Bergeser atau berskala saat buka/tutup (`DoorVisual`) |
 | Box / Pad | "Pop" skala kecil saat Box menempel atau lepas (`BoxVisual`, `SwitchPadVisual`) |

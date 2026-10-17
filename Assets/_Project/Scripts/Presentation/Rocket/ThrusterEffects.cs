@@ -28,6 +28,9 @@ namespace ProjectRocket.Presentation
         /// <summary>Daftar ParticleSystem semburan api thruster utama.</summary>
         [SerializeField] private ParticleSystem[] flameParticles;
 
+        /// <summary>Daftar ParticleSystem siluet outline di belakang semburan api utama (sortingOrder lebih rendah).</summary>
+        [SerializeField] private ParticleSystem[] flameOutlineParticles;
+
         [Header("Animation Tuning")]
 
         /// <summary>Kecepatan transisi membesarnya semburan api saat tombol dorong ditekan.</summary>
@@ -44,6 +47,17 @@ namespace ProjectRocket.Presentation
 
         /// <summary>Warna dasar nyala lidah api sprite opsional.</summary>
         [SerializeField] private Color flameColor = new Color(1f, 0.65f, 0.15f, 1f);
+
+        [Header("Particle Outline Tuning")]
+
+        /// <summary>Warna garis tepi siluet luar partikel api (selaras dengan outline Rocker_body_F1.png #140A34).</summary>
+        [SerializeField] private Color32 particleOutlineColor = new Color32(20, 10, 52, 255);
+
+        /// <summary>Tambahan diameter ukuran awal partikel outline dalam satuan lokal partikel agar membentuk siluet tepi di sekeliling gumpalan api.</summary>
+        [SerializeField] private float particleOutlineThickness = 0.30f;
+
+        /// <summary>Buffer partikel pra-alokasi untuk menyalin state partikel utama ke partikel outline tanpa alokasi memori per frame (WebGL safe).</summary>
+        private readonly ParticleSystem.Particle[] particleBuffer = new ParticleSystem.Particle[64];
 
         /// <summary>Status apakah masukan tombol dorong roket saat ini sedang aktif.</summary>
         private bool isThrusting;
@@ -128,7 +142,24 @@ namespace ProjectRocket.Presentation
             isThrusting = false;
             currentIntensity = 0f;
             ApplyIntensityToVisuals(0f);
+            ClearAllParticles();
+        }
 
+        /// <summary>
+        /// Mengembalikan visual nyala api ke kondisi awal tidak aktif.
+        /// </summary>
+        private void ResetVisuals()
+        {
+            currentIntensity = 0f;
+            ApplyIntensityToVisuals(0f);
+            ClearAllParticles();
+        }
+
+        /// <summary>
+        /// Menghentikan emisi dan menghapus seluruh partikel aktif pada sistem utama maupun sistem outline.
+        /// </summary>
+        private void ClearAllParticles()
+        {
             if (flameParticles != null)
             {
                 for (int i = 0; i < flameParticles.Length; i++)
@@ -139,23 +170,14 @@ namespace ProjectRocket.Presentation
                     }
                 }
             }
-        }
 
-        /// <summary>
-        /// Mengembalikan visual nyala api ke kondisi awal tidak aktif.
-        /// </summary>
-        private void ResetVisuals()
-        {
-            currentIntensity = 0f;
-            ApplyIntensityToVisuals(0f);
-
-            if (flameParticles != null)
+            if (flameOutlineParticles != null)
             {
-                for (int i = 0; i < flameParticles.Length; i++)
+                for (int i = 0; i < flameOutlineParticles.Length; i++)
                 {
-                    if (flameParticles[i] != null)
+                    if (flameOutlineParticles[i] != null)
                     {
-                        flameParticles[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                        flameOutlineParticles[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                     }
                 }
             }
@@ -172,6 +194,57 @@ namespace ProjectRocket.Presentation
             currentIntensity = Mathf.MoveTowards(currentIntensity, targetIntensity, stepSpeed * Time.deltaTime);
 
             ApplyIntensityToVisuals(currentIntensity);
+        }
+
+        /// <summary>
+        /// Menyinkronkan posisi, umur, dan ukuran partikel siluet outline terhadap partikel api utama setelah simulasi partikel selesai.
+        /// </summary>
+        private void LateUpdate()
+        {
+            SyncOutlineParticles();
+        }
+
+        /// <summary>
+        /// Menyalin partikel aktif dari sistem api utama ke sistem siluet outline dengan tambahan ketebalan dan warna outline tanpa alokasi memori.
+        /// </summary>
+        public void SyncOutlineParticles()
+        {
+            if (flameParticles == null || flameOutlineParticles == null)
+            {
+                return;
+            }
+
+            int pairCount = Mathf.Min(flameParticles.Length, flameOutlineParticles.Length);
+            for (int i = 0; i < pairCount; i++)
+            {
+                ParticleSystem sourceSystem = flameParticles[i];
+                ParticleSystem outlineSystem = flameOutlineParticles[i];
+                if (sourceSystem == null || outlineSystem == null)
+                {
+                    continue;
+                }
+
+                int activeCount = sourceSystem.GetParticles(particleBuffer);
+                if (activeCount > 0)
+                {
+                    for (int p = 0; p < activeCount; p++)
+                    {
+                        particleBuffer[p].startColor = particleOutlineColor;
+                        particleBuffer[p].startSize += particleOutlineThickness;
+                    }
+
+                    if (!outlineSystem.isPlaying)
+                    {
+                        outlineSystem.Play();
+                    }
+
+                    outlineSystem.SetParticles(particleBuffer, activeCount);
+                }
+                else if (outlineSystem.particleCount > 0 || outlineSystem.isPlaying)
+                {
+                    outlineSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+            }
         }
 
         /// <summary>

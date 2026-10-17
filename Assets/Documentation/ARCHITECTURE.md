@@ -153,16 +153,22 @@ Box (prefab)
 
 ```
 Rocket (prefab) — Base Scale (0.35, 0.35, 0.35)
- ├─ [root]          Rigidbody2D, CapsuleCollider2D, SpriteRenderer (Body), Animator (body_anim_controller),
- │                  RocketBodyActivator, RocketThrustMotor, RocketTurnMotor, RocketWinSettler,
- │                  ThrusterEffects, ExplosionEffect, TipDetector, RocketSpawnTimer, RocketVisual
- ├─ ThrusterLeft    BoxCollider2D, Animator (thruster_anim_controller), SpriteRenderer
- │   └─ FlameLeft   ParticleSystem (semburan api thruster kiri)
- ├─ ThrusterRight   BoxCollider2D, Animator (thruster_anim_controller), SpriteRenderer
- │   └─ FlameRight  ParticleSystem (semburan api thruster kanan)
- ├─ Tip             PolygonCollider2D (layer Tip)
- ├─ GrabPoint       CircleCollider2D, BoxAttachment, Grabber
- └─ RopeVisual      LineRenderer, RopeVisual
+ ├─ [root]               Rigidbody2D, CapsuleCollider2D, SpriteRenderer (Body), Animator (body_anim_controller),
+ │                       RocketBodyActivator, RocketThrustMotor, RocketTurnMotor, RocketWinSettler,
+ │                       ThrusterEffects, LandingDustEffect, ExplosionEffect, TipDetector, RocketSpawnTimer, RocketVisual
+ ├─ ThrusterLeft         BoxCollider2D, Animator (thruster_anim_controller), SpriteRenderer
+ │   ├─ FlameLeft        ParticleSystem (semburan api thruster kiri, sortingOrder = -1)
+ │   ├─ FlameLeftOutline ParticleSystem (siluet outline #140A34 di belakang FlameLeft, sortingOrder = -2)
+ │   ├─ DustLeft         ParticleSystem (kepulan debu pendaratan thruster kiri, sortingOrder = -1)
+ │   └─ DustLeftOutline  ParticleSystem (siluet outline #140A34 di belakang DustLeft, sortingOrder = -2)
+ ├─ ThrusterRight        BoxCollider2D, Animator (thruster_anim_controller), SpriteRenderer
+ │   ├─ FlameRight       ParticleSystem (semburan api thruster kanan, sortingOrder = -1)
+ │   ├─ FlameRightOutline ParticleSystem (siluet outline #140A34 di belakang FlameRight, sortingOrder = -2)
+ │   ├─ DustRight        ParticleSystem (kepulan debu pendaratan thruster kanan, sortingOrder = -1)
+ │   └─ DustRightOutline ParticleSystem (siluet outline #140A34 di belakang DustRight, sortingOrder = -2)
+ ├─ Tip                  PolygonCollider2D (layer Tip)
+ ├─ GrabPoint            CircleCollider2D, BoxAttachment, Grabber
+ └─ RopeVisual           LineRenderer, RopeVisual
 ```
 
 ### 5.3 Placeholder Art & Art Final Roket [DECIDED]
@@ -184,8 +190,9 @@ Objek level (Pad, Box, Pintu, Tile) saat ini masih memakai **placeholder shape s
     - Dipicu **hanya satu kali** setiap kali roket mendarat setelah mengudara minimal `minAirborneTimeForLanding = 0.18s` (tidak memicu ulang selama masih menapak tanah).
     - Menggunakan gelombang teredam satu siklus (`sin(t * 14) * exp(-t * 9)`, durasi `0.38s`) dengan deformasi proporsional halus (`landingBodyVerticalSquash = 0.10`, `landingBodyHorizontalExpand = 0.075`, `landingThrusterVerticalSquash = 0.08`, `landingThrusterHorizontalExpand = 0.06`, `landingBodyDipOffset = 0.03`, `landingThrusterSplayOffset = 0.025`).
     - Dilengkapi **kompensasi tumpuan bawah thruster (`footAnchorCompensationY`)** agar titik bawah `BoxCollider2D` pada `ThrusterLeft`/`ThrusterRight` tetap menapak tanah saat memipih dan tidak memicu pantulan berulang.
-  - **Flame Thruster Dinamis (`ParticleSystem` Flat Cel-Shaded) [DECIDED v0.26]:** `FlameLeft` dan `FlameRight` menggunakan `ParticleSystem` (*World Space*, material `M_RocketFlameParticle.mat` + tekstur bulat tajam `FlameParticleCircle.png`, `GradientMode.Fixed` stepped color bands `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A` selaras palet `Rocker_body_F1.png`, alpha `100%` solid opaque dengan *Size over Lifetime* mengecil ke `0`) yang dikendalikan `ThrusterEffects` lewat modulasi `rateOverTimeMultiplier` (`maxParticleEmissionRate = 75`).
-  - **Penyembunyian Visual saat Kehancuran:** Seluruh `SpriteRenderer` roket (Body, ThrusterLeft, ThrusterRight) disembunyikan via `ExplosionEffect` dan partikel thruster dihentikan seketika (`StopEmittingAndClear`) via `ThrusterEffects`.
+  - **Flame Thruster Dinamis (`ParticleSystem` Flat Cel-Shaded + Cohesive Silhouette Outline) [DECIDED v0.26, diperbarui v0.27]:** `FlameLeft` dan `FlameRight` (`sortingOrder = -1`) menggunakan `ParticleSystem` (*World Space*, material `M_RocketFlameParticle.mat` + tekstur bulat tajam `FlameParticleCircle.png`, `GradientMode.Fixed` stepped color bands `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A` selaras palet `Rocker_body_F1.png`, alpha `100%` solid opaque dengan *Size over Lifetime* mengecil ke `0`) yang dikendalikan `ThrusterEffects` lewat modulasi `rateOverTimeMultiplier` (`maxParticleEmissionRate = 75`). Di belakangnya (`sortingOrder = -2`), `FlameLeftOutline` dan `FlameRightOutline` menyalin buffer partikel aktif tanpa alokasi memori di `ThrusterEffects.LateUpdate()` dengan warna outline `#140A34` dan tambahan diameter `particleOutlineThickness = 0.30` sehingga menghasilkan garis tepi siluet menyatu mengelilingi gumpalan api tanpa mengubah partikel utama.
+  - **Kepulan Debu Pendaratan Dinamis (`LandingDustEffect`) [DECIDED v0.28]:** Saat roket mendarat bertumpu pada thruster, `RocketVisual` menghitung ketinggian jatuh (`fallHeight = peakAirborneY - landingY`) dan memicu `LandingDustEffect.PlayLandingDust(...)` pada `DustLeft`/`DustRight` (`sortingOrder = -1`). Partikel debu menyembur menyamping menyusur tanah seperti benda berat jatuh dengan kecepatan, jumlah butiran, dan ukuran dinamis berdasarkan ketinggian jatuh, memakai gaya visual yang sama dengan partikel flame (`GradientMode.Fixed` abu-abu bertingkat `#D8D6DF` → `#9E9AA8` → `#686473`, mengecil ke `0`) serta siluet outline `#140A34` pada `DustLeftOutline`/`DustRightOutline` (`sortingOrder = -2`).
+  - **Penyembunyian Visual saat Kehancuran:** Seluruh `SpriteRenderer` roket (Body, ThrusterLeft, ThrusterRight) disembunyikan via `ExplosionEffect`, serta partikel thruster dan debu pendaratan beserta outlinenya dihentikan seketika (`StopEmittingAndClear`) via `ThrusterEffects` dan `LandingDustEffect`.
 
 ---
 
@@ -209,7 +216,7 @@ Penamaan dan aturan event: lihat 13.4.
 | `OnControlInputChanged` | `RocketControlInput` (thrust, belok kiri, belok kanan) | `InputReader` | `RocketThrustMotor`, `RocketTurnMotor`, `GameStateManager`, `ThrusterEffects`, `RocketVisual` |
 | `OnTipCrashed` | tidak ada | `TipDetector` | `GameStateManager` |
 | `OnLandingZoneReached` | tidak ada | `LandingArea` | `GameStateManager` |
-| `OnRocketDestroyed` | tidak ada | `GameStateManager` | `ExplosionEffect`, `ThrusterEffects`, `AudioPlayer`, UI |
+| `OnRocketDestroyed` | tidak ada | `GameStateManager` | `ExplosionEffect`, `ThrusterEffects`, `LandingDustEffect`, `RocketVisual`, `AudioPlayer`, UI |
 | `OnLevelCompleted` | tidak ada | `GameStateManager` | `SaveService`, `AudioPlayer` |
 | `OnGameStateChanged` | `GameState` | `GameStateManager` | `RocketBodyActivator`, `RocketThrustMotor`, `RocketTurnMotor`, `RocketWinSettler`, `ThrusterEffects`, `RocketVisual`, UI |
 | `OnLevelLoaded` | `LevelData` | `LevelLoader` | `GameStateManager`, `RocketSpawnTimer`, `LevelTransitionScreen`, `LevelCameraFitter`, `TutorialTrigger`, `HudScreen` |
@@ -430,8 +437,9 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 
 | Kelas | Tugas tunggal |
 |---|---|
-| `RocketVisual` | Mengatur animasi prosedural squish & stretch saat Thrust aktif serta efek *single-cycle landing squish* (dengan kompensasi tumpuan bawah `footAnchorCompensationY`) saat mendarat bertumpu pada `ThrusterLeft`/`ThrusterRight` |
-| `ThrusterEffects` | Mengendalikan semburan partikel thruster flat cel-shaded (`ParticleSystem` pada `FlameLeft` dan `FlameRight`) dengan memodulasi laju emisi (`rateOverTimeMultiplier`) secara dinamis saat Thrust ditekan, **memudarkannya** saat state bukan `Playing`, serta menghentikannya seketika (`StopEmittingAndClear`) saat `OnRocketDestroyed` |
+| `RocketVisual` | Mengatur animasi prosedural squish & stretch saat Thrust aktif, melacak ketinggian jatuh (`peakAirborneY`), serta memicu *single-cycle landing squish* (dengan kompensasi tumpuan bawah `footAnchorCompensationY`) dan kepulan debu pendaratan (`LandingDustEffect`) saat mendarat bertumpu pada `ThrusterLeft`/`ThrusterRight` |
+| `ThrusterEffects` | Mengendalikan semburan partikel thruster flat cel-shaded (`ParticleSystem` pada `FlameLeft` dan `FlameRight`) beserta siluet outline `#140A34` (`FlameLeftOutline` dan `FlameRightOutline` via salinan buffer tanpa alokasi di `LateUpdate`), memodulasi laju emisi (`rateOverTimeMultiplier`) saat Thrust ditekan, **memudarkannya** saat state bukan `Playing`, serta menghentikannya seketika (`StopEmittingAndClear`) saat `OnRocketDestroyed` |
+| `LandingDustEffect` | Menampilkan kepulan partikel debu pendaratan bergaya flat cel-shaded (`DustLeft`/`DustRight` di `sortingOrder = -1` dengan gradasi abu-abu bertingkat `#D8D6DF` → `#9E9AA8` → `#686473` + siluet outline `#140A34` pada `DustLeftOutline`/`DustRightOutline` di `sortingOrder = -2`), dengan kecepatan semburan menyamping, jumlah butiran, dan ukuran yang diskalakan secara dinamis berdasarkan ketinggian jatuh roket |
 | `ExplosionEffect` | Memainkan efek hancur (partikel + menyembunyikan seluruh `SpriteRenderer` Body dan Thruster) saat `OnRocketDestroyed` |
 | `LevelCameraFitter` | Mengatur posisi dan ukuran kamera agar seluruh Level Frame selalu terlihat penuh di rasio layar apa pun |
 | `BoxVisual`, `DoorVisual`, `SwitchPadVisual` | Tampilan dan animasi transformasi lokal. Visual Box/Pad memilih **sprite per warna** dari `BoxColorVisualSet` berdasarkan ID warna |

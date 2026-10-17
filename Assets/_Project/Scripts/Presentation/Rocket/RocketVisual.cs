@@ -32,6 +32,9 @@ namespace ProjectRocket.Presentation
         /// <summary>SpriteRenderer thruster sisi kanan.</summary>
         [SerializeField] private SpriteRenderer rightThrusterRenderer;
 
+        /// <summary>Efek kepulan debu pendaratan pada kaki thruster.</summary>
+        [SerializeField] private LandingDustEffect landingDustEffect;
+
         [Header("Body Squish Tuning")]
 
         /// <summary>Peregangan vertikal maksimum pada badan roket (0.05 = +5%, tidak terlalu panjang).</summary>
@@ -145,6 +148,15 @@ namespace ProjectRocket.Presentation
         private float landingJiggleAmplitude;
         private bool isGroundedOnThruster = true;
         private float lastThrusterGroundedTime;
+        private float peakAirborneY;
+
+        private bool isLeftThrusterGrounded = true;
+        private float lastLeftThrusterGroundedTime;
+        private float leftPeakAirborneY;
+
+        private bool isRightThrusterGrounded = true;
+        private float lastRightThrusterGroundedTime;
+        private float rightPeakAirborneY;
 
         // Data cache transform, collider, dan base pose
         private Transform bodyTransform;
@@ -208,6 +220,11 @@ namespace ProjectRocket.Presentation
                 {
                     rightThrusterRenderer = tRight.GetComponent<SpriteRenderer>();
                 }
+            }
+
+            if (landingDustEffect == null)
+            {
+                landingDustEffect = GetComponent<LandingDustEffect>();
             }
 
             // Cache transform dan rest pose awal
@@ -329,8 +346,19 @@ namespace ProjectRocket.Presentation
             if (isControlEnabled)
             {
                 // Saat awal masuk Playing di StartPad, roket sudah menapak sehingga tidak dianggap baru jatuh dari udara
+                float now = Time.time;
+                float currentY = transform.position.y;
                 isGroundedOnThruster = true;
-                lastThrusterGroundedTime = Time.time;
+                lastThrusterGroundedTime = now;
+                peakAirborneY = currentY;
+
+                isLeftThrusterGrounded = true;
+                lastLeftThrusterGroundedTime = now;
+                leftPeakAirborneY = currentY;
+
+                isRightThrusterGrounded = true;
+                lastRightThrusterGroundedTime = now;
+                rightPeakAirborneY = currentY;
 
                 if (bodyTransform != null && bodyTransform.localScale.x >= 0.1f && !isDeformed)
                 {
@@ -344,91 +372,171 @@ namespace ProjectRocket.Presentation
         }
 
         /// <summary>
-        /// Memeriksa apakah kontak tabrakan melibatkan collider kaki thruster dengan tumpuan dari bawah.
+        /// Memeriksa apakah kontak tabrakan melibatkan collider kaki thruster dengan tumpuan dari bawah,
+        /// sekaligus mengidentifikasi secara spesifik hanya kaki thruster yang benar-benar menyentuh permukaan tanah.
         /// </summary>
-        private bool HasThrusterSupportContact(Collision2D collision, out float bestUpwardDot)
+        private bool HasThrusterSupportContact(
+            Collision2D collision,
+            out float bestUpwardDot,
+            out bool leftContact,
+            out bool rightContact,
+            out Vector2 bestNormal)
         {
             bestUpwardDot = -1f;
+            leftContact = false;
+            rightContact = false;
+            bestNormal = transform.up;
+
             if (collision == null || collision.contactCount == 0)
             {
                 return false;
             }
-
-            bool isThrusterCollider = (collision.otherCollider != null) &&
-                                      (collision.otherCollider == leftThrusterCollider ||
-                                       collision.otherCollider == rightThrusterCollider);
 
             int contactCount = collision.contactCount;
             for (int i = 0; i < contactCount; i++)
             {
                 ContactPoint2D contact = collision.GetContact(i);
                 float upwardAlignment = Vector2.Dot(contact.normal, transform.up);
+                if (upwardAlignment < 0.25f)
+                {
+                    continue;
+                }
+
                 if (upwardAlignment > bestUpwardDot)
                 {
                     bestUpwardDot = upwardAlignment;
+                    bestNormal = contact.normal;
                 }
 
-                if (contact.otherCollider != null &&
-                    (contact.otherCollider == leftThrusterCollider || contact.otherCollider == rightThrusterCollider))
+                if (contact.otherCollider != null)
                 {
-                    isThrusterCollider = true;
+                    if (contact.otherCollider == leftThrusterCollider)
+                    {
+                        leftContact = true;
+                    }
+                    else if (contact.otherCollider == rightThrusterCollider)
+                    {
+                        rightContact = true;
+                    }
+                }
+                else if (collision.otherCollider != null)
+                {
+                    if (collision.otherCollider == leftThrusterCollider)
+                    {
+                        leftContact = true;
+                    }
+                    else if (collision.otherCollider == rightThrusterCollider)
+                    {
+                        rightContact = true;
+                    }
                 }
             }
 
-            return isThrusterCollider && bestUpwardDot >= 0.25f;
+            return (leftContact || rightContact) && bestUpwardDot >= 0.25f;
         }
 
         /// <summary>
-        /// Mendeteksi benturan fisik pertama saat roket mendarat dari udara bertumpu pada thruster.
-        /// Hanya terpicu sekali per pendaratan (harus lepas landas ke udara dulu sebelum bisa terpicu lagi).
+        /// Mendeteksi benturan fisik saat roket mendarat dari udara bertumpu pada thruster.
+        /// Hanya memicu debu pada kaki thruster (kiri atau kanan) yang benar-benar menyentuh tanah.
         /// </summary>
         /// <param name="collision">Informasi tabrakan fisika 2D.</param>
         private void OnCollisionEnter2D(Collision2D collision)
         {
+            ProcessThrusterCollision(collision, true);
+        }
+
+        /// <summary>
+        /// Memperbarui waktu terakhir masing-masing thruster menapak tanah dan mendeteksi jika kaki thruster kedua
+        /// baru menyusul menyentuh permukaan tanah yang sama.
+        /// </summary>
+        /// <param name="collision">Informasi kontak fisika 2D yang sedang berlangsung.</param>
+        private void OnCollisionStay2D(Collision2D collision)
+        {
+            ProcessThrusterCollision(collision, false);
+        }
+
+        /// <summary>
+        /// Memproses kontak pendaratan per kaki thruster untuk memicu jiggle dan partikel debu secara independen.
+        /// </summary>
+        /// <param name="collision">Data kontak tabrakan 2D.</param>
+        /// <param name="isEnterEvent">True jika dipanggil dari OnCollisionEnter2D.</param>
+        private void ProcessThrusterCollision(Collision2D collision, bool isEnterEvent)
+        {
+            if (!HasThrusterSupportContact(collision, out _, out bool leftContact, out bool rightContact, out Vector2 groundNormal))
+            {
+                return;
+            }
+
+            float now = Time.time;
+            float currentY = transform.position.y;
+            float impactSpeed = collision.relativeVelocity.magnitude;
+
+            bool wasAnyAirborneLongEnough = !isGroundedOnThruster &&
+                                            ((now - lastThrusterGroundedTime) >= minAirborneTimeForLanding);
+
+            bool leftJustLanded = leftContact &&
+                                  !isLeftThrusterGrounded &&
+                                  ((now - lastLeftThrusterGroundedTime) >= minAirborneTimeForLanding);
+
+            bool rightJustLanded = rightContact &&
+                                   !isRightThrusterGrounded &&
+                                   ((now - lastRightThrusterGroundedTime) >= minAirborneTimeForLanding);
+
+            float leftFallHeight = Mathf.Max(0f, leftPeakAirborneY - currentY);
+            float rightFallHeight = Mathf.Max(0f, rightPeakAirborneY - currentY);
+
+            isGroundedOnThruster = true;
+            lastThrusterGroundedTime = now;
+            peakAirborneY = currentY;
+
+            if (leftContact)
+            {
+                isLeftThrusterGrounded = true;
+                lastLeftThrusterGroundedTime = now;
+                leftPeakAirborneY = currentY;
+            }
+
+            if (rightContact)
+            {
+                isRightThrusterGrounded = true;
+                lastRightThrusterGroundedTime = now;
+                rightPeakAirborneY = currentY;
+            }
+
             if (!canTriggerLandingJiggle)
             {
                 return;
             }
 
-            if (!HasThrusterSupportContact(collision, out _))
+            // Picu single-cycle squish jiggle sekali saat pertama kali salah satu thruster mendarat
+            if (isEnterEvent && wasAnyAirborneLongEnough && !isLandingJiggling && impactSpeed >= minLandingImpactSpeed)
             {
-                return;
+                float normalizedImpact = Mathf.InverseLerp(minLandingImpactSpeed, maxLandingImpactSpeed, impactSpeed);
+                float targetAmplitude = Mathf.Lerp(minLandingSquishRatio, 1f, normalizedImpact);
+                TriggerLandingJiggle(targetAmplitude);
             }
 
-            // Cegah jiggle berulang: hanya izinkan jika roket benar-benar baru turun dari udara
-            bool wasAirborneLongEnough = !isGroundedOnThruster &&
-                                         ((Time.time - lastThrusterGroundedTime) >= minAirborneTimeForLanding);
-
-            isGroundedOnThruster = true;
-            lastThrusterGroundedTime = Time.time;
-
-            if (!wasAirborneLongEnough || isLandingJiggling)
+            // Picu partikel debu HANYA pada thruster (kiri atau kanan) yang benar-benar baru menyentuh tanah
+            if (landingDustEffect != null && (leftJustLanded || rightJustLanded))
             {
-                return;
-            }
+                float fallHeight = 0f;
+                if (leftJustLanded && rightJustLanded)
+                {
+                    fallHeight = Mathf.Max(leftFallHeight, rightFallHeight);
+                }
+                else if (leftJustLanded)
+                {
+                    fallHeight = leftFallHeight;
+                }
+                else
+                {
+                    fallHeight = rightFallHeight;
+                }
 
-            float impactSpeed = collision.relativeVelocity.magnitude;
-            if (impactSpeed < minLandingImpactSpeed)
-            {
-                return;
-            }
-
-            float normalizedImpact = Mathf.InverseLerp(minLandingImpactSpeed, maxLandingImpactSpeed, impactSpeed);
-            float targetAmplitude = Mathf.Lerp(minLandingSquishRatio, 1f, normalizedImpact);
-
-            TriggerLandingJiggle(targetAmplitude);
-        }
-
-        /// <summary>
-        /// Memperbarui waktu terakhir thruster menapak tanah selama masih bersentuhan dengan permukaan.
-        /// </summary>
-        /// <param name="collision">Informasi kontak fisika 2D yang sedang berlangsung.</param>
-        private void OnCollisionStay2D(Collision2D collision)
-        {
-            if (HasThrusterSupportContact(collision, out _))
-            {
-                isGroundedOnThruster = true;
-                lastThrusterGroundedTime = Time.time;
+                if (impactSpeed >= minLandingImpactSpeed || fallHeight >= 0.15f)
+                {
+                    landingDustEffect.PlayLandingDust(leftJustLanded, rightJustLanded, fallHeight, impactSpeed, groundNormal);
+                }
             }
         }
 
@@ -448,13 +556,26 @@ namespace ProjectRocket.Presentation
         /// </summary>
         public void ResetVisualState()
         {
+            float now = Time.time;
+            float currentY = transform.position.y;
+
             currentSquishIntensity = 0f;
             isThrusting = false;
             isLandingJiggling = false;
             landingJiggleElapsed = 0f;
             landingJiggleAmplitude = 0f;
+
             isGroundedOnThruster = true;
-            lastThrusterGroundedTime = Time.time;
+            lastThrusterGroundedTime = now;
+            peakAirborneY = currentY;
+
+            isLeftThrusterGrounded = true;
+            lastLeftThrusterGroundedTime = now;
+            leftPeakAirborneY = currentY;
+
+            isRightThrusterGrounded = true;
+            lastRightThrusterGroundedTime = now;
+            rightPeakAirborneY = currentY;
 
             if (isDeformed)
             {
@@ -465,10 +586,42 @@ namespace ProjectRocket.Presentation
 
         private void Update()
         {
+            float now = Time.time;
+            float currentY = transform.position.y;
+
             // Jika tidak ada kontak thruster selama beberapa frame fisika (misal sedang terbang), tandai sudah mengudara
-            if (isGroundedOnThruster && (Time.time - lastThrusterGroundedTime) > 0.08f)
+            if (isGroundedOnThruster && (now - lastThrusterGroundedTime) > 0.08f)
             {
                 isGroundedOnThruster = false;
+                peakAirborneY = currentY;
+            }
+
+            if (isLeftThrusterGrounded && (now - lastLeftThrusterGroundedTime) > 0.08f)
+            {
+                isLeftThrusterGrounded = false;
+                leftPeakAirborneY = currentY;
+            }
+
+            if (isRightThrusterGrounded && (now - lastRightThrusterGroundedTime) > 0.08f)
+            {
+                isRightThrusterGrounded = false;
+                rightPeakAirborneY = currentY;
+            }
+
+            // Lacak titik tertinggi selama masing-masing thruster mengudara untuk mengukur ketinggian jatuh
+            if (!isGroundedOnThruster && currentY > peakAirborneY)
+            {
+                peakAirborneY = currentY;
+            }
+
+            if (!isLeftThrusterGrounded && currentY > leftPeakAirborneY)
+            {
+                leftPeakAirborneY = currentY;
+            }
+
+            if (!isRightThrusterGrounded && currentY > rightPeakAirborneY)
+            {
+                rightPeakAirborneY = currentY;
             }
 
             // Validasi skala dasar jika sempat tertangkap 0 sebelum fase spawn selesai
