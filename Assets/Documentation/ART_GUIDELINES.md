@@ -1,4 +1,4 @@
-# Project Rocket — Art Guidelines (v0.9)
+# Project Rocket — Art Guidelines (v0.10)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan seluruh arah art sebelumnya**: pencil vector (PRD lama), gambar level penuh di Krita, dan pixel art + smoothing shader (eksperimen tile 16/32/64 px, **dibatalkan**).
@@ -202,9 +202,10 @@ Animasi di engine menggunakan **transformasi** (posisi, rotasi, skala, warna/alp
   - Badan roket memakai 2 frame: `Rocker_body_F1.png` dan `Rocker_body_F2.png` (`Body_animation.anim`, `4 FPS`, `0.50s` loop).
   - Thruster memakai 2 frame: `Thruster_F1.png` dan `Thruster_F2.png` (`thruster_animation.anim`, `4 FPS`, `0.50s` loop) pada `ThrusterLeft` & `ThrusterRight`.
   - Siluet cutout transisi level memakai `Rocker_cutout.png`.
-- **Partikel Thruster & Debu Pendaratan Flat Cel-Shaded + Cohesive Silhouette Outline:**
+- **Partikel Thruster, Debu Pendaratan & Spark Flat Cel-Shaded + Cohesive Silhouette Outline:**
   - **Partikel Api Thruster (`FlameLeft` / `FlameRight`):** memakai tekstur lingkaran putih bertepi tajam (`FlameParticleCircle.png`, `128x128 px`, alpha hard-edge) dan material `M_RocketFlameParticle.mat` dengan `GradientMode.Fixed` (*stepped color bands* `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A`, alpha `100%` solid opaque, hilang lewat *Size over Lifetime* mengecil ke `0`). Di belakangnya (`sortingOrder = -2`), `FlameLeftOutline` dan `FlameRightOutline` merender siluet partikel berwarna `#140A34` (`particleOutlineThickness = 0.30`) sehingga membentuk garis tepi luar yang menyatu tanpa garis tumpang-tindih di bagian dalam api.
   - **Partikel Debu Pendaratan (`DustLeft` / `DustRight`):** memakai tekstur dan material yang sama (`FlameParticleCircle.png` + `M_RocketFlameParticle.mat`) dengan `GradientMode.Fixed` abu-abu debu bertingkat (`#D8D6DF` abu-abu terang → `#9E9AA8` abu-abu sedang → `#686473` abu-abu gelap, alpha `100%`, mengecil ke `0`) serta siluet outline `#140A34` pada `DustLeftOutline` / `DustRightOutline` (`sortingOrder = -2`, `dustOutlineThickness = 0.11`). Kecepatan semburan menyamping, jumlah butiran, dan ukurannya diskalakan secara dinamis dari ketinggian jatuh roket (`LandingDustEffect`).
+  - **Partikel Spark Ledakan & Spawn Pop (`SpawnSpark`, `ExplosionSparks`):** memakai tekstur spark bintang 4-sudut tajam (`SparkParticleSharp.png`, `128x128 px`) dan material `M_RocketSparkParticle.mat` dengan gradasi warna api kuning-oranye tajam serta siluet outline `#140A34` pada `*Outline` masing-masing (`sortingOrder = -2`).
 - **Collider tidak ikut beranimasi**, dan saat mendarat `RocketVisual` menerapkan kompensasi tumpuan bawah (`footAnchorCompensationY`) agar `BoxCollider2D` thruster tidak terangkat dari tanah.
 
 ### 7.2 Daftar Animasi (MVP) [DECIDED]
@@ -214,11 +215,11 @@ Animasi di engine menggunakan **transformasi** (posisi, rotasi, skala, warna/alp
 | Badan & Thruster roket (idle/terbang) | 2-frame *line-boil* (`4 FPS`, `0.50s` loop) + deformasi prosedural squish & stretch saat Thrust ditekan (`RocketVisual`) |
 | Roket mendarat (Landing Squish & Dust) | *Single-cycle damped squash & stretch* (`0.38s`) + kepulan debu pendaratan menyamping ber-outline dengan kecepatan dinamis sesuai ketinggian jatuh saat bertumpu pada thruster (`RocketVisual`, `LandingDustEffect`) |
 | Nyala thruster (`FlameLeft` / `FlameRight` + `*Outline`) | `ParticleSystem` flat cel-shaded (*World Space*, *stepped color*, mengecil ke `0`) di `sortingOrder = -1` + siluet outline `#140A34` menyatu di `sortingOrder = -2` (`ThrusterEffects`) |
-| Roket hancur | Partikel ledakan + menyembunyikan seluruh `SpriteRenderer` roket (`ExplosionEffect`) |
+| Roket hancur | Partikel asap abu-abu & spark api dengan siluet outline `#140A34` + lontaran serpihan komponen sprite thruster asli berbobot fisika (`ExplosionEffect`) + guncangan kamera (`LevelCameraFitter`) |
 | Pintu | Bergeser atau berskala saat buka/tutup (`DoorVisual`) |
 | Box / Pad | "Pop" skala kecil saat Box menempel atau lepas (`BoxVisual`, `SwitchPadVisual`) |
 | Tali Box | Digambar lewat kode (`LineRenderer`), bukan sprite; saat lepas ditarik ke roket lalu hilang (±0,15 detik) (`RopeVisual`) |
-| Roket spawn | Pop skala kecil ke besar dengan **easing in-out** selama `spawnDurationSeconds`, lalu jatuh ke Start Pad (`RocketSpawnTimer`) |
+| Roket spawn | 3-fase pop-out elastis (stretch-squash-settle) dengan micro tilt-snap rotasi dan staggered thruster flare/splay (`RocketSpawnTimer`) + semburan spark runcing ber-outline |
 | Transisi antar scene (`MainMenu` ⇄ `Game`) | Sapuan (wipe) satu tirai solid dari **kiri ke kanan** (mendukung slot `transitionSprite` `1280 x 720` opsional) menutupi lalu membuka viewport (`SceneTransitionScreen`) |
 | Transisi antar level (di dalam `Game`) | **Cutout siluet roket (`Rocker_cutout.png` + `UIRocketCutout.shader`)** yang berpusat pada posisi roket saat berada di `LandingZone` (mengecil menutup posisi roket, area luar hitam), tanpa layar win (`LevelTransitionScreen`) |
 
@@ -276,7 +277,8 @@ Aset memakai pola **`Kategori_Nama_Keadaan_Frame`** (PascalCase dipisah undersco
 | `Rocker_body_F1.png`, `Rocker_body_F2.png` | Badan roket (termasuk Tip), 2 frame animasi *line-boil* (`4 FPS`) |
 | `Thruster_F1.png`, `Thruster_F2.png` | Pendorong kiri & kanan roket, 2 frame animasi *line-boil* (`4 FPS`) |
 | `Rocker_cutout.png` | Siluet roket untuk mask lubang transparan pada `LevelTransitionScreen` |
-| `FlameParticleCircle.png` | Tekstur lingkaran putih tajam (`128x128 px`) untuk partikel api thruster flat cel-shaded |
+| `FlameParticleCircle.png` | Tekstur lingkaran putih tajam (`128x128 px`) untuk partikel api thruster dan debu flat cel-shaded |
+| `SparkParticleSharp.png` | Tekstur partikel spark bintang 4-sudut tajam (`128x128 px`) untuk semburan spark spawn dan ledakan |
 | `Box_<Warna>.png` | Box per warna, dengan simbol pembeda |
 | `Pad_Switch_<Warna>.png`, `Pad_Home_<Warna>.png` | Pad per warna, dengan simbol pembeda |
 | `Icon_Thrust.png`, `Icon_TurnLeft.png`, `Icon_TurnRight.png` | Ikon tombol untuk tutorial varian Touch |
@@ -288,8 +290,9 @@ Lokasi di repo:
 Assets/_Project/Art/
  ├─ Animation/Rocket/     (body_anim_controller.controller, Body_animation.anim,
  │                         thruster_anim_controller.controller, thruster_animation.anim)
- ├─ Materials/            (M_RocketFlameParticle.mat, M_UIRocketCutout.mat)
- ├─ Rocket/               (Rocker_body_F1/F2.png, Thruster_F1/F2.png, Rocker_cutout.png, FlameParticleCircle.png)
+ ├─ Materials/            (M_RocketFlameParticle.mat, M_RocketSparkParticle.mat, M_LevelCutout.mat)
+ ├─ Rocket/               (Rocker_body_F1/F2.png, Thruster_F1/F2.png, Rocker_cutout.png,
+ │                         FlameParticleCircle.png, SparkParticleSharp.png)
  ├─ Shaders/              (UIRocketCutout.shader)
  ├─ Tiles/                (Tile_*.png, asset Tile, LevelPalette.prefab)
  ├─ LevelElements/        (direncanakan untuk art final Box_*, Pad_Home_*, Pad_Switch_*, Door, LandingZone, StartPad)
@@ -372,3 +375,4 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 | 0.7 | 2026-10-09 | Animasi spawn roket memakai easing in-out. |
 | 0.8 | 2026-10-14 | **Pipeline art diganti:** vektor di Figma (menggantikan Krita), ekspor PNG 1x. **Tile 360 x 360 px = 1 unit, PPU 360.** Bagian 4 (Krita) diganti pengaturan Figma; Bagian 5 ukuran dikonversi (px = unit x 360); Bagian 6 diganti art level Tilemap; Bagian 8 import (Trilinear + mipmap, tanpa shader custom); pixel art, smoothing shader, gambar level penuh, `LevelArt_NN.png`, dan PPU 40 dihapus. Eksperimen tile pixel dibatalkan. |
 | 0.9 | 2026-10-17 | **Sinkronisasi Aset Roket, Partikel Flat Cel-Shaded, Animasi 2-Frame & Struktur Folder (1.2, 7.1, 7.2, 8, 9, 13):** Dokumentasi aset roket aktual di `Assets/_Project/Art/Rocket/` (`Rocker_body_F1/F2.png`, `Thruster_F1/F2.png`, `Rocker_cutout.png`, `FlameParticleCircle.png`), animasi 2-frame *line-boil* (`4 FPS`) di `Assets/_Project/Art/Animation/Rocket/`, partikel thruster flat cel-shaded (`M_RocketFlameParticle.mat`), *single-cycle landing squish* pada `RocketVisual`, serta pengecualian shader UI `UIRocketCutout.shader` untuk mask transisi level. |
+| 0.10 | 2026-10-17 | **Sinkronisasi Partikel Spark, Material Cutout & Efek Juicy (7.1, 7.2, 9):** Dokumentasi tekstur spark bintang tajam `SparkParticleSharp.png` dan material `M_RocketSparkParticle.mat` untuk semburan spark spawn pop-out dan ledakan; perbaikan nama material transisi level `M_LevelCutout.mat`; dokumentasi 3-fase spawn pop-out elastis serta ledakan komponen debris fisik. |

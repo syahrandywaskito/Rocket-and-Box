@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.27)
+# Project Rocket — Architecture & Code Guidelines (v0.30)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -168,7 +168,13 @@ Rocket (prefab) — Base Scale (0.35, 0.35, 0.35)
  │   └─ DustRightOutline ParticleSystem (siluet outline #140A34 di belakang DustRight, sortingOrder = -2)
  ├─ Tip                  PolygonCollider2D (layer Tip)
  ├─ GrabPoint            CircleCollider2D, BoxAttachment, Grabber
- └─ RopeVisual           LineRenderer, RopeVisual
+ ├─ RopeVisual           LineRenderer, RopeVisual
+ ├─ SpawnSpark           ParticleSystem (semburan partikel spark runcing saat roket pop-out spawn)
+ ├─ SpawnSparkOutline    ParticleSystem (siluet outline #140A34 di belakang SpawnSpark)
+ ├─ ExplosionSmoke       ParticleSystem (gumpalan partikel asap abu-abu saat roket meledak)
+ ├─ ExplosionSmokeOutline ParticleSystem (siluet outline #140A34 di belakang ExplosionSmoke)
+ ├─ ExplosionSparks      ParticleSystem (serpihan partikel spark api saat roket meledak)
+ └─ ExplosionSparksOutline ParticleSystem (siluet outline #140A34 di belakang ExplosionSparks)
 ```
 
 ### 5.3 Placeholder Art & Art Final Roket [DECIDED]
@@ -192,7 +198,8 @@ Objek level (Pad, Box, Pintu, Tile) saat ini masih memakai **placeholder shape s
     - Dilengkapi **kompensasi tumpuan bawah thruster (`footAnchorCompensationY`)** agar titik bawah `BoxCollider2D` pada `ThrusterLeft`/`ThrusterRight` tetap menapak tanah saat memipih dan tidak memicu pantulan berulang.
   - **Flame Thruster Dinamis (`ParticleSystem` Flat Cel-Shaded + Cohesive Silhouette Outline) [DECIDED v0.26, diperbarui v0.27]:** `FlameLeft` dan `FlameRight` (`sortingOrder = -1`) menggunakan `ParticleSystem` (*World Space*, material `M_RocketFlameParticle.mat` + tekstur bulat tajam `FlameParticleCircle.png`, `GradientMode.Fixed` stepped color bands `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A` selaras palet `Rocker_body_F1.png`, alpha `100%` solid opaque dengan *Size over Lifetime* mengecil ke `0`) yang dikendalikan `ThrusterEffects` lewat modulasi `rateOverTimeMultiplier` (`maxParticleEmissionRate = 75`). Di belakangnya (`sortingOrder = -2`), `FlameLeftOutline` dan `FlameRightOutline` menyalin buffer partikel aktif tanpa alokasi memori di `ThrusterEffects.LateUpdate()` dengan warna outline `#140A34` dan tambahan diameter `particleOutlineThickness = 0.30` sehingga menghasilkan garis tepi siluet menyatu mengelilingi gumpalan api tanpa mengubah partikel utama.
   - **Kepulan Debu Pendaratan Dinamis (`LandingDustEffect`) [DECIDED v0.28]:** Saat roket mendarat bertumpu pada thruster, `RocketVisual` menghitung ketinggian jatuh (`fallHeight = peakAirborneY - landingY`) dan memicu `LandingDustEffect.PlayLandingDust(...)` pada `DustLeft`/`DustRight` (`sortingOrder = -1`). Partikel debu menyembur menyamping menyusur tanah seperti benda berat jatuh dengan kecepatan, jumlah butiran, dan ukuran dinamis berdasarkan ketinggian jatuh, memakai gaya visual yang sama dengan partikel flame (`GradientMode.Fixed` abu-abu bertingkat `#D8D6DF` → `#9E9AA8` → `#686473`, mengecil ke `0`) serta siluet outline `#140A34` pada `DustLeftOutline`/`DustRightOutline` (`sortingOrder = -2`).
-  - **Penyembunyian Visual saat Kehancuran:** Seluruh `SpriteRenderer` roket (Body, ThrusterLeft, ThrusterRight) disembunyikan via `ExplosionEffect`, serta partikel thruster dan debu pendaratan beserta outlinenya dihentikan seketika (`StopEmittingAndClear`) via `ThrusterEffects` dan `LandingDustEffect`.
+  - **Juicy Pop Spawn & Spark Burst (`RocketSpawnTimer`) [DECIDED v0.29]:** Roket muncul dengan 3 fase pop elastis (Fase 1: Stretch vertikal *EaseOutCubic*, Fase 2: Impact Squash saat menyentuh StartPad, Fase 3: Pantulan elastis ke skala normal) disertai *micro tilt-snap* rotasi dan aksi keterlambatan kaki thruster (*stagger, flare, & splay*), bersamaan dengan letupan partikel spark runcing (`SpawnSpark` dan `SpawnSparkOutline`).
+  - **Efek Ledakan, Outlines & Physics Thruster Debris (`ExplosionEffect`) [DECIDED v0.29]:** Saat hancur, seluruh `SpriteRenderer` roket disembunyikan dan partikel aktif lainnya dihentikan. `ExplosionEffect` memanggil `RocketVisual.ForceRestPose()`, memancarkan partikel asap (`ExplosionSmoke`) dan spark runcing (`ExplosionSparks`), menyinkronkan siluet outline `#140A34` (`ExplosionSmokeOutline`, `ExplosionSparksOutline`) tanpa alokasi GC di `LateUpdate()`, serta melontarkan komponen sprite thruster roket asli sebagai debris fisik (`Rigidbody2D`) dengan impuls rotasi acak (`SpawnDebrisPieces`).
 
 ---
 
@@ -216,7 +223,7 @@ Penamaan dan aturan event: lihat 13.4.
 | `OnControlInputChanged` | `RocketControlInput` (thrust, belok kiri, belok kanan) | `InputReader` | `RocketThrustMotor`, `RocketTurnMotor`, `GameStateManager`, `ThrusterEffects`, `RocketVisual` |
 | `OnTipCrashed` | tidak ada | `TipDetector` | `GameStateManager` |
 | `OnLandingZoneReached` | tidak ada | `LandingArea` | `GameStateManager` |
-| `OnRocketDestroyed` | tidak ada | `GameStateManager` | `ExplosionEffect`, `ThrusterEffects`, `LandingDustEffect`, `RocketVisual`, `AudioPlayer`, UI |
+| `OnRocketDestroyed` | tidak ada | `GameStateManager` | `ExplosionEffect`, `ThrusterEffects`, `LandingDustEffect`, `RocketVisual`, `LevelCameraFitter`, `AudioPlayer`, UI |
 | `OnLevelCompleted` | tidak ada | `GameStateManager` | `SaveService`, `AudioPlayer` |
 | `OnGameStateChanged` | `GameState` | `GameStateManager` | `RocketBodyActivator`, `RocketThrustMotor`, `RocketTurnMotor`, `RocketWinSettler`, `ThrusterEffects`, `RocketVisual`, UI |
 | `OnLevelLoaded` | `LevelData` | `LevelLoader` | `GameStateManager`, `RocketSpawnTimer`, `LevelTransitionScreen`, `LevelCameraFitter`, `TutorialTrigger`, `HudScreen` |
@@ -326,6 +333,8 @@ Langkah wajib di `LevelLoader`:
 | `LevelFrameGizmo` | Menggambar kotak Level Frame di Scene view (termasuk di Prefab Mode) memakai `LevelFrameConfig`, sebagai acuan saat menggambar level |
 | `LandingAreaGizmo` | Menampilkan `LandingArea` di Scene view (area tidak digambar di art) |
 | `LevelTemplateCreator` | Membuat level baru dari template |
+| `TouchControlsSetupTool` | Memasang tiga tombol virtual kontrol sentuh (Thrust, Belok Kiri/Kanan) ke `UICanvas` di `Game.unity` secara idempoten |
+| `FixVisualSharpnessTool` | Menerapkan setting ketajaman visual vektor (Mipmap Kaiser, Uncompressed, Trilinear pada sprite roket; URP 2D Light Render Texture Scale 1.0; MSAA 4x) |
 
 ### 7.6 Level Frame dan Kamera [DECIDED]
 
@@ -334,6 +343,7 @@ Detail aturan dan nilai ada di PRD 7.5. Ringkasan implementasi:
 - **`LevelFrameConfig`** (Data) menyimpan ukuran frame. Kamera, gizmo, validator, dan Control Safe Zone membaca nilai yang sama.
 - **Level di-instantiate di `LevelRoot` yang berada di (0, 0, 0)**, dan semua level digambar berpusat di (0, 0). Dengan begitu koordinat di Prefab Mode sama dengan koordinat di game.
 - **`LevelCameraFitter`** (Presentation) menghitung ukuran kamera: `orthographicSize = max(tinggiFrame / 2, lebarFrame / (2 * rasioLayar))`, dan memposisikan kamera di (0, 0, -10). Dijalankan saat `OnLevelLoaded` dan saat ukuran layar berubah. Perubahan ukuran layar dideteksi dengan membandingkan nilai `Screen.width`/`Screen.height` sebelumnya di `Update` (tanpa alokasi).
+- **Screen Shake (Guncangan Kamera) saat Crash [DECIDED v0.29]:** Saat `OnRocketDestroyed` terpancar, `LevelCameraFitter` memicu trauma decay eksponensial/kuadratik (`TriggerScreenShake(shakeAmplitude, shakeDuration)`) dengan pergeseran posisi berbasis Perlin noise dan kemiringan mikro sudut Z (`shakeRollDegrees`), yang mereda halus menggunakan `Time.unscaledDeltaTime` kembali ke posisi dasar `(0, 0, -10)`.
 - **Background** dibuat cukup besar untuk menutupi area tambahan di rasio layar ekstrem.
 - **UI** memakai Canvas Scaler (*Scale With Screen Size*, reference 1280 x 720, *Expand*) dan `Screen.safeArea` untuk posisi tombol touch.
 - **WebGL:** canvas mengisi container portal; Unity secara default menyamakan resolusi render dengan ukuran canvas. Jika perlu mengatur sendiri (misalnya `devicePixelRatio` untuk performa mobile), lakukan di template `index.html` **[DECIDED]**; tidak ada pengaturan grafis untuk pemain (A-36 ditolak).
@@ -420,7 +430,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `RocketThrustMotor` | Menerapkan gaya dorong ke arah hadap roket saat Thrust ditekan |
 | `RocketTurnMotor` | Memutar roket ke kiri/kanan menuju kecepatan sudut target saat Belok ditekan |
 | `RocketBodyActivator` | Mengaktifkan/menonaktifkan penerimaan input motor sesuai state (aktif hanya saat `Playing`). **Tidak pernah membekukan physics** (spawn, playing, won) |
-| `RocketSpawnTimer` | Menghitung `spawnDurationSeconds` setelah `OnLevelLoaded`, memainkan efek pop skala roket saat spawn, dan me-raise `OnRocketSpawnFinished` |
+| `RocketSpawnTimer` | Menghitung `spawnDurationSeconds` setelah `OnLevelLoaded`, memainkan animasi 3-fase pop elastis (stretch-squash-settle) roket dengan micro tilt-snap rotasi, staggered thruster flare/splay, dan semburan spark, lalu me-raise `OnRocketSpawnFinished` |
 | `RocketWinSettler` | Setelah `Won`, menaikkan drag linear dan angular roket secara bertahap (durasi dan nilai dari `RocketConfig`) agar roket berhenti lembut tanpa dibekukan |
 | `TipDetector` | Mendeteksi Tip menyentuh benda solid (kecuali layer `LandingZone` dan `StartPad`) dan melaporkannya |
 | `Grabber` | Memutuskan kapan Box diambil/dilepas (kontak dengan Box dan pad) dan menerapkan `regrabCooldownSeconds` |
@@ -437,11 +447,11 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 
 | Kelas | Tugas tunggal |
 |---|---|
-| `RocketVisual` | Mengatur animasi prosedural squish & stretch saat Thrust aktif, melacak ketinggian jatuh (`peakAirborneY`), serta memicu *single-cycle landing squish* (dengan kompensasi tumpuan bawah `footAnchorCompensationY`) dan kepulan debu pendaratan (`LandingDustEffect`) saat mendarat bertumpu pada `ThrusterLeft`/`ThrusterRight` |
+| `RocketVisual` | Mengatur animasi prosedural squish & stretch saat Thrust aktif, melacak ketinggian jatuh (`peakAirborneY`), memicu *single-cycle landing squish* (dengan kompensasi tumpuan bawah `footAnchorCompensationY`) dan kepulan debu pendaratan (`LandingDustEffect`) saat mendarat bertumpu pada `ThrusterLeft`/`ThrusterRight`, serta mereset visual via `ForceRestPose()` saat ledakan |
 | `ThrusterEffects` | Mengendalikan semburan partikel thruster flat cel-shaded (`ParticleSystem` pada `FlameLeft` dan `FlameRight`) beserta siluet outline `#140A34` (`FlameLeftOutline` dan `FlameRightOutline` via salinan buffer tanpa alokasi di `LateUpdate`), memodulasi laju emisi (`rateOverTimeMultiplier`) saat Thrust ditekan, **memudarkannya** saat state bukan `Playing`, serta menghentikannya seketika (`StopEmittingAndClear`) saat `OnRocketDestroyed` |
 | `LandingDustEffect` | Menampilkan kepulan partikel debu pendaratan bergaya flat cel-shaded (`DustLeft`/`DustRight` di `sortingOrder = -1` dengan gradasi abu-abu bertingkat `#D8D6DF` → `#9E9AA8` → `#686473` + siluet outline `#140A34` pada `DustLeftOutline`/`DustRightOutline` di `sortingOrder = -2`), dengan kecepatan semburan menyamping, jumlah butiran, dan ukuran yang diskalakan secara dinamis berdasarkan ketinggian jatuh roket |
-| `ExplosionEffect` | Memainkan efek hancur (partikel + menyembunyikan seluruh `SpriteRenderer` Body dan Thruster) saat `OnRocketDestroyed` |
-| `LevelCameraFitter` | Mengatur posisi dan ukuran kamera agar seluruh Level Frame selalu terlihat penuh di rasio layar apa pun |
+| `ExplosionEffect` | Memainkan efek hancur roket: menyembunyikan seluruh `SpriteRenderer` Body dan Thruster, menghentikan partikel aktif lain, mereset pose roket via `ForceRestPose()`, memancarkan partikel asap (`ExplosionSmoke`) dan partikel spark api (`ExplosionSparks`) beserta sinkronisasi siluet outline `#140A34` tanpa alokasi GC di `LateUpdate()`, serta melontarkan komponen sprite thruster roket sebagai debris fisik (`SpawnDebrisPieces`) saat `OnRocketDestroyed` |
+| `LevelCameraFitter` | Mengatur posisi dan ukuran kamera agar seluruh Level Frame selalu terlihat penuh di rasio layar apa pun, serta mengeksekusi trauma screen shake prosedural (`TriggerScreenShake`) saat `OnRocketDestroyed` |
 | `BoxVisual`, `DoorVisual`, `SwitchPadVisual` | Tampilan dan animasi transformasi lokal. Visual Box/Pad memilih **sprite per warna** dari `BoxColorVisualSet` berdasarkan ID warna |
 | `BoxColorVisualSet` | Asset per warna: memetakan satu `BoxColorDefinition` ke sprite Box, Home Pad, dan Switch Pad (simbol sudah ada di sprite). **[ASSUMPTION A-35]** |
 | `RopeVisual` | Menyimulasikan tali (Verlet) dan menggambarnya lewat `LineRenderer`. Mendengarkan `OnBoxGrabbed`/`OnBoxReleased`. Tanpa Rigidbody/collider, array titik dialokasikan sekali. **[DECIDED]** Panjang tali mengikuti jarak aktual roket-Box (jarak diam segmen dihitung tiap frame dari jarak ujung, tanpa alokasi). Ringan untuk WebGL. |
@@ -479,7 +489,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `KeyboardInputSource` / `TouchInputSource` | Membaca input dari satu jenis perangkat (implementasi `IRocketInputSource`). Keyboard memakai binding default: Thrust = `W`/Panah Atas/Spasi; Belok Kiri = `A`/Panah Kiri; Belok Kanan = `D`/Panah Kanan; semua binding aktif bersamaan |
 | `ControlRebindingService` | **[Post-MVP — belum diimplementasi]** Menjalankan rebinding tombol dan menyimpan override lewat `SaveService` |
 | `SaveService` | Menyimpan dan membaca `SaveData` sebagai satu JSON di `PlayerPrefs`; mengimplementasi `IProgressReader`. Menyimpan segera saat `OnLevelCompleted`, `OnTutorialClosed`, dan `OnSettingsChanged`; memanggil `PlayerPrefs.Save()` tiap penulisan (WebGL); fallback ke data awal jika data rusak. **[ASSUMPTION A-51 s/d A-55]** |
-| `GameSession` | Menyimpan level terpilih, posisi dunia roket terakhir untuk cutout transisi level (`A-64`), dan data sesi aktif (`ScriptableObject` di Data/Session) |
+| `GameSession` | Menyimpan level terpilih, posisi dunia roket terakhir untuk cutout transisi level (`A-64`), status flag transisi level/scene aktif (`IsLevelTransitionActive`, `IsSceneTransitionActive`), dan data sesi aktif (`ScriptableObject` di Data/Session) |
 | `SceneLoader` | Memuat scene (`MainMenu`, `Game`) atas event `OnLevelSelected` dan `OnLevelSelectRequested` berkoordinasi dengan `SceneTransitionScreen` |
 | `ControlSchemeDetector` | Mengumpulkan sinyal platform dan input, memanggil `ControlSchemeResolver`, dan me-raise `OnControlSchemeChanged`. Punya field `forcedControlScheme` untuk uji di Editor |
 | `PlatformSignalReader` | Membaca sinyal platform: `Application.isMobilePlatform` dan, di build WebGL, sinyal browser lewat plugin JS `PlatformSignals.jslib` |
@@ -850,3 +860,6 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.25 | 2026-10-16 | **Desain Transisi Antar Scene & Cutout Transisi Level (9.4, 9.5, 9.6):** Penambahan `SceneTransitionScreen` (wipe kiri ke kanan dengan prinsip animasi juice untuk perpindahan `MainMenu` ⇄ `Game`, bertahan lintas scene) dan pembaruan `LevelTransitionScreen` menjadi efek cutout/iris wipe yang mengikuti posisi roket di layar (A-60 s/d A-67, OQ-35 s/d OQ-39). |
 | 0.26 | 2026-10-17 | **Partikel Thruster Flat Cel-Shaded (5.2, 5.4, 9.4):** Pembaruan struktur `Rocket.prefab` (`FlameLeft` dan `FlameRight`) dan `ThrusterEffects` dengan `ParticleSystem` bergaya flat cel-shaded (`GradientMode.Fixed` stepped color bands `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A`, alpha solid `100%`, *Size over Lifetime* mengecil ke `0`). |
 | 0.27 | 2026-10-17 | **Animasi 2-Frame Line-Boil Roket, Single-Cycle Landing Squish & Audit Dokumentasi (4, 5.2, 5.4, 6.1, 9.3–9.5, 12):** Dokumentasi `Animator` 2-frame (`4 FPS`) pada Body dan Thruster roket (`Rocket.prefab` skala dasar `0.35`), efek *single-cycle landing squish* dengan kompensasi tumpuan bawah `footAnchorCompensationY` di `RocketVisual`, serta sinkronisasi penuh struktur folder (`Data/Audio/Events/`, `BoxColorVisualSet/`, `TutorialDataEventChannel/`, `Art/Animation/Rocket/`, `Art/Shaders/`), tabel event (`OnSceneTransitionStarted`/`Covered`), dan katalog kelas dengan repo aktual. |
+| 0.28 | 2026-10-17 | **Dynamic Landing Dust (5.2, 5.4, 9.4):** Implementasi `LandingDustEffect` pada tumpuan thruster roket dengan kecepatan semburan menyamping, jumlah butiran, dan ukuran partikel dinamis berdasarkan ketinggian jatuh roket (`fallHeight`), lengkap dengan siluet outline `#140A34`. |
+| 0.29 | 2026-10-17 | **Juicy Spawn Pop, Spark Burst & Transition Sync (5.2, 5.4, 9.3, 9.5):** Implementasi 3-fase elastis pop-out, rotasi micro tilt-snap, staggered thruster flare/splay, dan partikel spark burst (`SpawnSpark`/`SpawnSparkOutline`) pada `RocketSpawnTimer`; koordinasi status transisi level/scene di `GameSession`. |
+| 0.30 | 2026-10-17 | **Camera Screen Shake, Explosion Outlines & Physics Thruster Debris (5.2, 5.4, 6.1, 7.5, 7.6, 9.4):** Procedural screen shake dengan quadratic trauma decay dan roll Z di `LevelCameraFitter` via `OnRocketDestroyed`; sinkronisasi siluet outline asap & spark ledakan tanpa alokasi GC serta lontaran serpihan sprite thruster asli roket berbobot fisika (`SpawnDebrisPieces`) pada `ExplosionEffect`. Dokumentasi `TouchControlsSetupTool` dan `FixVisualSharpnessTool`. |

@@ -1,4 +1,4 @@
-# AGENTS.md — Project Rocket
+# AGENTS.md — Project Rocket (v0.31)
 
 Panduan untuk AI agent yang bekerja di repo ini. File ini terletak di **`Assets/AGENTS.md`**.
 Baca seluruhnya sebelum mengerjakan tugas apa pun.
@@ -143,6 +143,13 @@ Centang item saat selesai. Satu milestone per sesi.
 - [x] **M8c Audio EchoForge:** `AudioEventPlayer` + `MusicCrossfader` + `PersistAcrossScenes` di objek `AudioSystem` (scene MainMenu); asset `OnAudioPlayRequested`, `AudioLibrary` di `Data/Audio/` dan 5 event di `Data/Audio/Events/`; `AudioPlayer` kini hanya menerjemahkan event game menjadi `AudioPlayRequest`; volume Settings diterapkan per bus; `AudioButtonClick` di semua `Button` UI mengirim `ui_click`. **Sudah diuji developer, tetapi klip audio masih kosong** (isi klip di tiap `AudioEventDefinition`)
 - [x] **M9b Sinkron tool editor dengan Tilemap (PRD v0.24):** `LevelValidator` memeriksa `Grid` + `PlatformTilemap` + `BoundaryTilemap` (bukan `LevelArt` 1280 x 720 PPU 40), `LevelTemplateCreator` menghasilkan struktur itu. Guard null safety untuk package SpriteShape telah diperbaiki.
 - [x] **M10 Build WebGL:** uji di PC **dan perangkat mobile nyata** (performa, multi-touch, memori, audio). Template `PROJECT:Responsive` (fluid + cap DPI 1.5x), Brotli + Decompression Fallback, `RotateDevicePrompt`, dan fix presisi `VirtualTouchButton` sudah diuji di PC, smartphone, dan tablet via itch.io.
+- [x] **M11 Polish VFX, Animasi & Juice:**
+  - [x] a. Animasi 2-frame *line-boil* (`4 FPS`) pada Body & Thruster roket (`Rocker_body_F1/F2.png`, `Thruster_F1/F2.png`)
+  - [x] b. *Single-cycle landing squish* dengan kompensasi tumpuan bawah `footAnchorCompensationY` di `RocketVisual`
+  - [x] c. Partikel thruster flat cel-shaded (`FlameLeft/Right`) & cohesive silhouette outline (`FlameLeft/RightOutline`, `#140A34`)
+  - [x] d. Dynamic landing dust menyusur tanah berbasis ketinggian jatuh roket (`LandingDustEffect`)
+  - [x] e. 3-fase *juicy spawn pop-out*, micro tilt-snap, staggered thruster flare/splay & spark burst (`RocketSpawnTimer`)
+  - [x] f. Camera trauma screen shake dengan roll Z (`LevelCameraFitter`), WebGL mobile haptic vibration (`PlatformSignals.jslib`), dan partikel ledakan asap/spark outline + serpihan fisik thruster (`ExplosionEffect`)
 
 ---
 
@@ -166,3 +173,11 @@ Format pertanyaan: jelaskan singkat masalahnya, beri 2–3 opsi, tandai rekomend
 - [ ] Setiap fungsi dan variabel terdokumentasi
 - [ ] Tidak ada nilai hardcode, tidak ada alokasi di loop panas
 - [ ] Laporan akhir menyebut langkah manual di Unity Editor dan asumsi yang diambil
+
+---
+
+## 10. Changelog
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.31 | 2026-10-18 | **Sinkronisasi Roadmap & Dokumen:** Menambahkan milestone M11 (Polish VFX, Animasi & Juice), penomoran header (v0.31), sinkronisasi aturan dokumen dengan PRD v0.31, ARCHITECTURE v0.30, dan ART_GUIDELINES v0.10. |

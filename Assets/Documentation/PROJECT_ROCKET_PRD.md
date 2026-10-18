@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.30)
+# Project Rocket — PRD / GDD / System Design (v0.31)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -549,10 +549,11 @@ Arah art, palet, tools (Figma), ukuran (tile 360 x 360 px = 1 unit, PPU 360), da
   - **100% Solid Opaque (Shrink-to-Zero):** Alpha dikunci `100%` (tanpa efek transparan kabur); partikel menghilang murni karena ukurannya mengecil ke `0` lewat kurva *Size over Lifetime* (`0.85` → `1.18` → `0.0`).
   - **Modulasi Emisi:** Laju emisi (`rateOverTimeMultiplier` hingga `maxParticleEmissionRate = 75`) dimodulasi mengikuti intensitas tombol Thrust dan memudar saat tombol dilepas atau saat menang.
 - Landing Zone memberi umpan balik visual (mis. berdenyut) saat roket sedang bertumpu **[DECIDED]**
-- Efek hancur (coretan/ledakan doodle) dan screen shake ringan saat crash
+- **Efek hancur & screen shake [DECIDED v0.31]:** saat roket hancur/crash, seluruh renderer roket disembunyikan, muncul partikel asap abu-abu dan spark runcing ber-outline (`#140A34`), serpihan fisik thruster terlontar dengan gravitasi/torsi (`ExplosionEffect`), kamera mengalami trauma screen shake ringan dengan roll Z mikro (`LevelCameraFitter`), dan getaran haptic singkat di perangkat WebGL mobile yang mendukung (`PlatformSignals.jslib`).
 - Efek kecil saat Box menempel, Switch aktif, Pintu terbuka
 - Efek win
-- **Efek pop roket saat spawn** (skala kecil ke besar lewat `RocketSpawnTimer`)
+- **Efek pop roket saat spawn [DECIDED v0.31]:** roket muncul dengan 3 fase pop-out elastis (stretch-squash-settle) disertai micro tilt-snap rotasi, staggered thruster flare/splay, dan semburan spark runcing ber-outline (`RocketSpawnTimer`).
+- **Kepulan debu pendaratan dinamis [DECIDED v0.31]:** saat roket mendarat bertumpu pada thruster, muncul semburan debu abu-abu menyusur tanah dengan siluet outline `#140A34` yang kecepatannya diskalakan dinamis berdasarkan ketinggian jatuh (`LandingDustEffect`).
 - **Tali Box** (simulasi Verlet visual) dan animasi tali ditarik ke roket saat Box dilepas
 - **Transisi Antar Scene (`MainMenu` ⇄ `Game`) [DECIDED v0.28]:** Sapuan (wipe) tirai solid dari **kiri ke kanan** (mendukung slot `Transition Sprite` ukuran `1280x720`) dengan *Slow In & Slow Out* serta *Anticipation* singkat. Hanya dipakai untuk pindah scene (termasuk saat level terakhir selesai).
 - **Transisi Antar Level (Cutout Siluet Roket) [DECIDED v0.28]:** Saat roket menang di `LandingZone` (dan masih ada level berikutnya), muncul lubang transparan (**cutout mengikuti siluet roket** `Rocker_cutout.png`) yang berpusat pada posisi roket di layar, mengecil membingkai roket dan berhenti sejenak (*hold framing* ~0,30 detik), lalu menutup rapat (area luar berwarna hitam), dan membuka kembali dari posisi roket baru di `StartPad`.
@@ -855,3 +856,4 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | 0.28 | 2026-10-16 | **Desain Transisi Antar Scene & Transisi Antar Level (9.2, 9.3, 10.2):** Pemisahan tegas antara **Transisi Antar Scene** (`MainMenu` ⇄ `Game`, sapuan tirai kiri ke kanan dengan slot `Transition Sprite` `1280x720`) dan **Transisi Antar Level** (cutout/lubang transparan mengikuti siluet roket `Rocker_cutout.png` saat menang di `LandingZone`, luar hitam). Ditambah OQ-35 s/d OQ-39 dan asumsi A-60 s/d A-67. |
 | 0.29 | 2026-10-17 | **Penghapusan `StartScreen` & Partikel Thruster Flat Cel-Shaded (9.2, 10.2):** Menghapus layar `StartScreen` yang redundan sehingga game langsung masuk ke `MainMenuScreen`. Mengganti `SpriteRenderer` statis pada `FlameLeft`/`FlameRight` di `Rocket.prefab` dengan `ParticleSystem` bergaya flat cel-shaded (`GradientMode.Fixed` selaras palet `Rocker_body_F1.png`, alpha 100% solid opaque shrink-to-zero). |
 | 0.30 | 2026-10-17 | **Animasi 2-Frame Line-Boil Roket & Landing Squish (10.2, 10.4, 16):** Menambahkan animasi 2-frame (4 FPS) pada badan roket (`Rocker_body_F1/F2.png`) dan thruster (`Thruster_F1/F2.png`), serta efek satu siklus *Landing Squish & Jiggle* saat mendarat bertumpu pada thruster di `RocketVisual`. Audit dan sinkronisasi penuh seluruh dokumentasi. |
+| 0.31 | 2026-10-17 | **Juicy Spawn Pop, Dynamic Landing Dust, Screen Shake & Explosion Outlines (10.2):** Menambahkan semburan debu dinamis ber-outline saat mendarat (`LandingDustEffect`), 3-fase spawn pop elastis dan letupan spark (`RocketSpawnTimer`), screen shake prosedural trauma decay (`LevelCameraFitter`), outline ledakan asap/spark tanpa alokasi GC & serpihan fisik thruster (`ExplosionEffect`), serta haptic feedback di WebGL mobile (`PlatformSignals.jslib`). |
