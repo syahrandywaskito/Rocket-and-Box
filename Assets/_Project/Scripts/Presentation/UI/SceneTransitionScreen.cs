@@ -1,6 +1,8 @@
 using System.Collections;
 using ProjectRocket.Data;
+using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace ProjectRocket.Presentation.UI
@@ -31,6 +33,14 @@ namespace ProjectRocket.Presentation.UI
 
         /// <summary>Data sesi aktif untuk menandakan status transisi scene sedang berjalan.</summary>
         [SerializeField] private GameSession gameSession;
+
+        [Header("Loading Session Indicator")]
+
+        /// <summary>Objek visual indikator pemuatan (opsional), ditampilkan jika proses muat async di WebGL mobile melebihi ambang batas waktu.</summary>
+        [SerializeField] private GameObject loadingIndicator;
+
+        /// <summary>Komponen teks status pemuatan (opsional) untuk menampilkan label informatif.</summary>
+        [SerializeField] private TextMeshProUGUI loadingText;
 
         [Header("Event Channels")]
 
@@ -171,7 +181,7 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Menjalankan rangkaian lengkap transisi sapuan dari kiri ke tengah (Cover), memuat scene, lalu menyapu keluar ke kanan (Reveal).
+        /// Menjalankan rangkaian lengkap transisi sapuan dari kiri ke tengah (Cover), memuat scene secara async, lalu menyapu keluar ke kanan (Reveal).
         /// </summary>
         /// <returns>Enumerator coroutine.</returns>
         private IEnumerator RunLeftToRightWipeRoutine()
@@ -181,29 +191,130 @@ namespace ProjectRocket.Presentation.UI
                 gameSession.IsSceneTransitionActive = true;
             }
 
-            PrepareTransitionVisible();
+            string initialSceneName = SceneManager.GetActiveScene().name;
 
-            yield return RunAnticipationPhase();
-            yield return RunCoverPhase();
-
-            if (onSceneTransitionCoveredChannel != null)
+            try
             {
-                onSceneTransitionCoveredChannel.RaiseEvent();
+                PrepareTransitionVisible();
+                SetLoadingIndicatorActive(false);
+
+                yield return RunAnticipationPhase();
+                yield return RunCoverPhase();
+
+                // Pasang listener agar tirai tetap menutup sampai scene baru benar-benar selesai dimuat (Async Loading Session)
+                bool sceneLoaded = false;
+                void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+                {
+                    sceneLoaded = true;
+                }
+
+                SceneManager.sceneLoaded += OnSceneLoaded;
+
+                try
+                {
+                    if (onSceneTransitionCoveredChannel != null)
+                    {
+                        onSceneTransitionCoveredChannel.RaiseEvent();
+                    }
+
+                    // Tampilkan loading indicator jika proses loading scene di mobile browser membutuhkan waktu
+                    float elapsed = 0f;
+                    const float loadingPromptDelay = 0.35f;
+                    const float maxSafetyTimeout = 4f;
+
+                    while (!sceneLoaded && elapsed < maxSafetyTimeout)
+                    {
+                        elapsed += Time.unscaledDeltaTime;
+
+                        // Dobel proteksi: jika scene aktif sudah berganti ke scene baru, lanjut
+                        if (elapsed > 0.05f && SceneManager.GetActiveScene().name != initialSceneName)
+                        {
+                            sceneLoaded = true;
+                            break;
+                        }
+
+                        if (elapsed >= loadingPromptDelay)
+                        {
+                            SetLoadingIndicatorActive(true);
+                        }
+                        yield return null;
+                    }
+                }
+                finally
+                {
+                    SceneManager.sceneLoaded -= OnSceneLoaded;
+                    SetLoadingIndicatorActive(false);
+                }
+
+                yield return WaitUnscaledSeconds(coveredHoldDuration);
+                yield return null;
+
+                yield return RunRevealPhase();
             }
-
-            yield return WaitUnscaledSeconds(coveredHoldDuration);
-            yield return null;
-
-            yield return RunRevealPhase();
-
-            HideOffscreenLeft();
-
-            if (gameSession != null)
+            finally
             {
-                gameSession.IsSceneTransitionActive = false;
-            }
+                HideOffscreenLeft();
 
-            activeTransitionCoroutine = null;
+                if (gameSession != null)
+                {
+                    gameSession.IsSceneTransitionActive = false;
+                }
+
+                activeTransitionCoroutine = null;
+            }
+        }
+
+        /// <summary>
+        /// Menampilkan atau menyembunyikan indikator pemuatan saat tirai menutup layar.
+        /// Jika belum ada GameObject indikator di Inspector, dibuat dinamis di bawah mainCurtainRect.
+        /// </summary>
+        /// <param name="active">True jika indikator aktif ditampilkan.</param>
+        private void SetLoadingIndicatorActive(bool active)
+        {
+            try
+            {
+                if (loadingIndicator == null && active && mainCurtainRect != null)
+                {
+                    Transform existing = mainCurtainRect.Find("LoadingIndicator");
+                    if (existing != null)
+                    {
+                        loadingIndicator = existing.gameObject;
+                        loadingText = loadingIndicator.GetComponent<TextMeshProUGUI>();
+                    }
+                    else
+                    {
+                        GameObject go = new GameObject("LoadingIndicator", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+                        go.transform.SetParent(mainCurtainRect, false);
+
+                        RectTransform rt = go.GetComponent<RectTransform>();
+                        rt.anchorMin = new Vector2(0.5f, 0.5f);
+                        rt.anchorMax = new Vector2(0.5f, 0.5f);
+                        rt.pivot = new Vector2(0.5f, 0.5f);
+                        rt.sizeDelta = new Vector2(400f, 60f);
+                        rt.anchoredPosition = new Vector2(0f, -40f);
+
+                        loadingText = go.GetComponent<TextMeshProUGUI>();
+                        if (loadingText != null)
+                        {
+                            loadingText.text = "Loading...";
+                            loadingText.fontSize = 24f;
+                            loadingText.alignment = TextAlignmentOptions.Center;
+                            loadingText.color = new Color(0.9f, 0.9f, 0.92f, 0.85f);
+                        }
+
+                        loadingIndicator = go;
+                    }
+                }
+
+                if (loadingIndicator != null)
+                {
+                    loadingIndicator.SetActive(active);
+                }
+            }
+            catch (System.Exception)
+            {
+                // Fallback aman: jika ada kegagalan UI di mobile browser, transisi tetap berjalan normal
+            }
         }
 
         /// <summary>

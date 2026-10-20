@@ -1,4 +1,4 @@
-# AGENTS.md — Project Rocket (v0.31)
+# AGENTS.md — Project Rocket (v0.32)
 
 Panduan untuk AI agent yang bekerja di repo ini. File ini terletak di **`Assets/AGENTS.md`**.
 Baca seluruhnya sebelum mengerjakan tugas apa pun.
@@ -86,14 +86,19 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 
 ## 6. Cara Kerja Agent
 
+**Prinsip Eksekusi Otonom (Autonomous Execution):**
+- **Langsung eksekusi, kurangi bertanya.** Jika instruksi pengguna sudah memiliki arah yang jelas, langsung jalankan tindakan konkret (buat/edit file, verifikasi lewat MCP Unity/compiler/test, commit jika diminta) tanpa meminta konfirmasi per langkah kecil.
+- Ambil keputusan teknis terbaik berdasarkan aturan PRD dan ARCHITECTURE. Jangan bertanya hal sepele atau opsi implementasi jika ada solusi standar yang valid.
+- Tanyakan HANYA bila menemui kendala fatal (*blocker*), kontradiksi aturan PRD yang tidak ada asumsinya, atau keputusan destruktif yang berisiko merusak data/proyek.
+
 **Sebelum mengerjakan:**
 1. Baca PRD dan ARCHITECTURE bagian yang relevan.
 2. Tentukan **layer** dan **kelas** yang terlibat. Jika kelas baru: apa satu tugasnya?
-3. Jika ada hal yang tidak tertulis atau bertentangan, **tanyakan dulu** (satu pertanyaan jelas, beri opsi dan rekomendasi).
+3. Jika ada hal yang tidak tertulis atau bertentangan, pilih asumsi paling masuk akal sesuai game, eksekusi, dan laporkan asumsi tersebut di akhir sesi (tanyakan sebelum eksekusi hanya jika blocker).
 
 **Saat mengerjakan:**
-- Kerjakan **satu milestone/tugas kecil per sesi** (lihat Bagian 7). Jangan loncat ke milestone berikutnya tanpa diminta.
-- Jangan menambah fitur, mekanik, atau aturan yang tidak ada di PRD.
+- Kerjakan tugas secara menyeluruh sampai selesai dan tervalidasi.
+- Jangan menambah fitur, mekanik, atau aturan di luar lingkup tugas/PRD.
 - Jangan mengubah file di luar lingkup tugas.
 
 **Batasan Unity (penting):**
@@ -155,13 +160,14 @@ Centang item saat selesai. Satu milestone per sesi.
 
 ## 8. Kapan Harus Bertanya
 
-Tanyakan ke developer jika:
-- Aturan gameplay tidak tertulis di PRD atau terasa bertentangan.
-- Perubahan akan melanggar aturan layer atau menambah dependensi/framework.
-- Ada kebutuhan mengubah `ProjectSettings`, paket, atau file scene/prefab.
-- Nilai tuning perlu diputuskan (thrust, joint, ukuran Control Safe Zone). Beri nilai awal yang bisa diubah lewat Inspector, jangan hardcode.
+Tanyakan ke developer HANYA jika:
+- Menemukan kontradiksi fatal di aturan PRD yang tidak memiliki jalan keluar logis.
+- Perubahan akan melanggar aturan layer mendasar atau menambah framework besar baru.
+- Ada kebutuhan menghapus aset penting atau tindakan destruktif terhadap repositori.
 
-Format pertanyaan: jelaskan singkat masalahnya, beri 2–3 opsi, tandai rekomendasimu.
+*Di luar kondisi di atas, agen diharapkan mengambil keputusan terbaik, mengimplementasikannya secara langsung, dan melaporkan keputusannya di ringkasan akhir.*
+
+Format pertanyaan (jika memang blocker): jelaskan singkat masalahnya, beri 2–3 opsi, tandai rekomendasimu.
 
 ---
 
@@ -181,3 +187,4 @@ Format pertanyaan: jelaskan singkat masalahnya, beri 2–3 opsi, tandai rekomend
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.31 | 2026-10-18 | **Sinkronisasi Roadmap & Dokumen:** Menambahkan milestone M11 (Polish VFX, Animasi & Juice), penomoran header (v0.31), sinkronisasi aturan dokumen dengan PRD v0.31, ARCHITECTURE v0.30, dan ART_GUIDELINES v0.10. |
+| 0.32 | 2026-10-20 | **Prinsip Eksekusi Otonom (Autonomous Execution):** Memperbarui Bagian 6 dan 8 agar AI agent langsung mengeksekusi tugas tanpa konfirmasi kecil berulang, mengambil keputusan teknis terbaik, dan hanya bertanya bila ada blocker fatal. |

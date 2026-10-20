@@ -1,3 +1,4 @@
+using System.Collections;
 using ProjectRocket.Data;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -162,7 +163,7 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
-        /// Memulai proses perpindahan scene melalui transisi layar jika tersedia, atau memuat langsung sebagai fallback.
+        /// Memulai proses perpindahan scene melalui transisi layar jika tersedia, atau memuat async langsung sebagai fallback.
         /// </summary>
         /// <param name="targetSceneName">Nama scene tujuan.</param>
         private void RequestSceneLoad(string targetSceneName)
@@ -180,12 +181,12 @@ namespace ProjectRocket.App
             }
             else
             {
-                SceneManager.LoadScene(targetSceneName);
+                SceneManager.LoadSceneAsync(targetSceneName);
             }
         }
 
         /// <summary>
-        /// Memuat scene tujuan tepat ketika tirai transisi antar scene telah menutup layar sepenuhnya.
+        /// Memuat scene tujuan secara asynchronous tepat ketika tirai transisi antar scene telah menutup layar sepenuhnya.
         /// </summary>
         private void HandleSceneTransitionCovered()
         {
@@ -197,7 +198,9 @@ namespace ProjectRocket.App
             string sceneToLoad = pendingSceneName;
             pendingSceneName = null;
             isTransitioningScene = false;
-            SceneManager.LoadScene(sceneToLoad);
+
+            // Memuat scene secara asynchronous tanpa memblokir thread WebGL mobile
+            SceneManager.LoadSceneAsync(sceneToLoad);
         }
     }
 }
