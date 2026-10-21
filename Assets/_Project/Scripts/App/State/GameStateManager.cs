@@ -84,6 +84,9 @@ namespace ProjectRocket.App
         /// <summary>Status permainan sebelum jeda untuk memulihkan status yang tepat saat resume.</summary>
         private GameState stateBeforePause = GameState.Playing;
 
+        /// <summary>Menandai animasi spawn roket sudah selesai saat pop-up tutorial masih terbuka, agar tidak hilang dan game tidak macet di Spawning.</summary>
+        private bool spawnFinishedDuringTutorial;
+
         /// <summary>
         /// Menginisialisasi komponen logika murni Core saat objek dibuat.
         /// </summary>
@@ -269,7 +272,10 @@ namespace ProjectRocket.App
         {
             if (stateMachine.CurrentState == GameState.ShowingTutorial)
             {
-                stateMachine.TryTransitionTo(GameState.Spawning);
+                // Jika spawn sudah selesai saat tutorial terbuka, langsung ke Playing agar tidak macet di Spawning.
+                GameState nextState = spawnFinishedDuringTutorial ? GameState.Playing : GameState.Spawning;
+                spawnFinishedDuringTutorial = false;
+                stateMachine.TryTransitionTo(nextState);
             }
         }
 
@@ -281,6 +287,10 @@ namespace ProjectRocket.App
             if (stateMachine.CurrentState == GameState.Spawning)
             {
                 stateMachine.TryTransitionTo(GameState.Playing);
+            }
+            else if (stateMachine.CurrentState == GameState.ShowingTutorial)
+            {
+                spawnFinishedDuringTutorial = true;
             }
         }
 
@@ -314,6 +324,7 @@ namespace ProjectRocket.App
             Time.timeScale = 1f;
             AudioListener.pause = false;
             stateBeforePause = GameState.Spawning;
+            spawnFinishedDuringTutorial = false;
             outcomeResolver.Reset();
             stateMachine.Reset(GameState.Spawning);
         }
