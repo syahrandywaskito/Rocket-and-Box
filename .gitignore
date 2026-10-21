@@ -91,3 +91,10 @@ Thumbs.db
 
 # ai stuff
 .agents/
+
+# Temporary screenshots & recovery inspection
+/[Aa]ssets/Screenshots/
+/[Aa]ssets/Screenshots.meta
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+
