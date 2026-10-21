@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8da11c05a361466da03b8f6c37aa5aaf, type: 3}
   m_Name: GameSession
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.GameSession
-  currentLevelData: {fileID: 11400000, guid: 48f488d402b7e1d44bc822aa71927166, type: 2}
+  currentLevelData: {fileID: 11400000, guid: 25e41ad59368b7544a669946937e8381, type: 2}
