@@ -9,7 +9,7 @@ namespace ProjectRocket.Presentation.UI
 {
     /// <summary>
     /// Menampilkan pop-up tutorial (animasi di tengah, deskripsi di bawah) sesuai ControlScheme (PRD 9.7, ARCHITECTURE 9.4).
-    /// Mendukung tombol navigasi Keyboard (Enter/Esc) serta tombol X / OK di Touch.
+    /// Mendukung tombol navigasi Keyboard (Enter/Esc) serta tombol Continue di Touch.
     /// Me-raise OnTutorialClosed saat ditutup.
     /// </summary>
     public class TutorialPopupScreen : MonoBehaviour
@@ -25,7 +25,6 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private GameObject popupContainer;
         [SerializeField] private Image animationDisplay;
         [SerializeField] private TextMeshProUGUI descriptionText;
-        [SerializeField] private Button closeButton;
         [SerializeField] private Button confirmButton;
 
         private TutorialData currentTutorial;
@@ -36,11 +35,6 @@ namespace ProjectRocket.Presentation.UI
 
         private void Awake()
         {
-            if (closeButton != null)
-            {
-                closeButton.onClick.AddListener(CloseTutorial);
-            }
-
             if (confirmButton != null)
             {
                 confirmButton.onClick.AddListener(CloseTutorial);
@@ -82,7 +76,6 @@ namespace ProjectRocket.Presentation.UI
 
         private void OnDestroy()
         {
-            if (closeButton != null) closeButton.onClick.RemoveListener(CloseTutorial);
             if (confirmButton != null) confirmButton.onClick.RemoveListener(CloseTutorial);
         }
 
