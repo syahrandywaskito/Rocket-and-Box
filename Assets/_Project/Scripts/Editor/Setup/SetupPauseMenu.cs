@@ -72,7 +72,7 @@ namespace ProjectRocket.Editor.Setup
             overlayRt.offsetMin = Vector2.zero;
             overlayRt.offsetMax = Vector2.zero;
             Image overlayImage = overlayGo.GetComponent<Image>();
-            overlayImage.color = new Color(0f, 0f, 0f, 0.75f);
+            overlayImage.color = new Color(0.04f, 0.05f, 0.08f, 0.82f);
             overlayImage.raycastTarget = true;
 
             // Child Overlay: Panel menu
@@ -83,16 +83,23 @@ namespace ProjectRocket.Editor.Setup
             panelRt.anchorMin = new Vector2(0.5f, 0.5f);
             panelRt.anchorMax = new Vector2(0.5f, 0.5f);
             panelRt.pivot = new Vector2(0.5f, 0.5f);
-            panelRt.sizeDelta = new Vector2(300f, 380f);
+            panelRt.sizeDelta = new Vector2(340f, 410f);
             panelRt.anchoredPosition = Vector2.zero;
 
+            Sprite uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+
             Image panelImage = panelGo.GetComponent<Image>();
-            panelImage.color = new Color(0.12f, 0.12f, 0.16f, 0.95f);
+            if (uiSprite != null)
+            {
+                panelImage.sprite = uiSprite;
+                panelImage.type = Image.Type.Sliced;
+            }
+            panelImage.color = new Color(0.09f, 0.11f, 0.16f, 0.98f);
             panelImage.raycastTarget = true;
 
             VerticalLayoutGroup layout = panelGo.GetComponent<VerticalLayoutGroup>();
             layout.spacing = 14f;
-            layout.padding = new RectOffset(24, 24, 28, 28);
+            layout.padding = new RectOffset(28, 28, 28, 28);
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = true;
             layout.childControlHeight = false;
@@ -104,18 +111,19 @@ namespace ProjectRocket.Editor.Setup
             titleGo.transform.SetParent(panelGo.transform, false);
             TextMeshProUGUI titleText = titleGo.GetComponent<TextMeshProUGUI>();
             titleText.text = "PAUSED";
-            titleText.fontSize = 32f;
+            titleText.fontSize = 28f;
             titleText.fontStyle = FontStyles.Bold;
+            titleText.characterSpacing = 4f;
             titleText.alignment = TextAlignmentOptions.Center;
-            titleText.color = Color.white;
+            titleText.color = new Color(0.96f, 0.98f, 1f, 1f);
             if (font != null) titleText.font = font;
             titleGo.GetComponent<LayoutElement>().preferredHeight = 44f;
 
-            // Buttons
-            Button resumeBtn = CreateMenuButton(panelGo.transform, "ResumeButton", "Resume", font);
-            Button restartBtn = CreateMenuButton(panelGo.transform, "RestartButton", "Restart", font);
-            Button settingsBtn = CreateMenuButton(panelGo.transform, "SettingsButton", "Settings", font);
-            Button levelSelectBtn = CreateMenuButton(panelGo.transform, "LevelSelectButton", "Level Select", font);
+            // Buttons (Resume as primary accent, others secondary)
+            Button resumeBtn = CreateMenuButton(panelGo.transform, "ResumeButton", "Resume", font, isPrimary: true);
+            Button restartBtn = CreateMenuButton(panelGo.transform, "RestartButton", "Restart", font, isPrimary: false);
+            Button settingsBtn = CreateMenuButton(panelGo.transform, "SettingsButton", "Settings", font, isPrimary: false);
+            Button levelSelectBtn = CreateMenuButton(panelGo.transform, "LevelSelectButton", "Level Select", font, isPrimary: false);
 
             // Connect component
             PauseMenuScreen screen = rootGo.GetComponent<PauseMenuScreen>();
@@ -252,26 +260,53 @@ namespace ProjectRocket.Editor.Setup
             labelGo.GetComponent<LayoutElement>().preferredHeight = 24f;
         }
 
-        private static Button CreateMenuButton(Transform parent, string name, string label, TMP_FontAsset font)
+        private static Button CreateMenuButton(Transform parent, string name, string label, TMP_FontAsset font, bool isPrimary = false)
         {
-            GameObject btnGo = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
+            GameObject btnGo = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement), typeof(ProjectRocket.Presentation.Audio.AudioButtonClick));
             btnGo.transform.SetParent(parent, false);
 
+            Sprite uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+
+            Color normalColor = isPrimary
+                ? new Color(0.18f, 0.42f, 0.82f, 1f)  // Primary action vibrant blue
+                : new Color(0.18f, 0.22f, 0.32f, 1f); // Secondary sleek dark slate
+
+            Color highlightedColor = isPrimary
+                ? new Color(0.25f, 0.52f, 0.95f, 1f)
+                : new Color(0.26f, 0.32f, 0.46f, 1f);
+
+            Color pressedColor = isPrimary
+                ? new Color(0.12f, 0.32f, 0.65f, 1f)
+                : new Color(0.12f, 0.15f, 0.22f, 1f);
+
             Image img = btnGo.GetComponent<Image>();
-            img.color = new Color(0.24f, 0.28f, 0.36f, 1f);
+            if (uiSprite != null)
+            {
+                img.sprite = uiSprite;
+                img.type = Image.Type.Sliced;
+            }
+            img.color = normalColor;
             img.raycastTarget = true;
 
             Button btn = btnGo.GetComponent<Button>();
             ColorBlock colors = btn.colors;
-            colors.normalColor = new Color(0.24f, 0.28f, 0.36f, 1f);
-            colors.highlightedColor = new Color(0.35f, 0.42f, 0.54f, 1f);
-            colors.pressedColor = new Color(0.18f, 0.21f, 0.27f, 1f);
-            colors.selectedColor = new Color(0.35f, 0.42f, 0.54f, 1f);
+            colors.normalColor = normalColor;
+            colors.highlightedColor = highlightedColor;
+            colors.pressedColor = pressedColor;
+            colors.selectedColor = highlightedColor;
             btn.colors = colors;
 
             LayoutElement le = btnGo.GetComponent<LayoutElement>();
-            le.preferredHeight = 44f;
-            le.minHeight = 40f;
+            le.preferredHeight = isPrimary ? 50f : 46f;
+            le.minHeight = isPrimary ? 46f : 42f;
+
+            // Audio Click
+            ProjectRocket.Presentation.Audio.AudioButtonClick audioClick = btnGo.GetComponent<ProjectRocket.Presentation.Audio.AudioButtonClick>();
+            SerializedObject audioClickSo = new SerializedObject(audioClick);
+            ProjectRocket.Data.AudioPlayRequestEventChannel playReqChannel = AssetDatabase.LoadAssetAtPath<ProjectRocket.Data.AudioPlayRequestEventChannel>("Assets/_Project/Data/Audio/Events/OnAudioPlayRequested.asset");
+            audioClickSo.FindProperty("playRequestedChannel").objectReferenceValue = playReqChannel;
+            audioClickSo.FindProperty("eventId").stringValue = "ui_click";
+            audioClickSo.ApplyModifiedProperties();
 
             // Child Text
             GameObject textGo = new GameObject("Text (TMP)", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
@@ -285,10 +320,10 @@ namespace ProjectRocket.Editor.Setup
 
             TextMeshProUGUI tmp = textGo.GetComponent<TextMeshProUGUI>();
             tmp.text = label;
-            tmp.fontSize = 20f;
+            tmp.fontSize = isPrimary ? 20f : 18f;
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = Color.white;
+            tmp.color = isPrimary ? Color.white : new Color(0.92f, 0.95f, 0.98f, 1f);
             if (font != null) tmp.font = font;
 
             return btn;
