@@ -45,7 +45,7 @@ namespace ProjectRocket.Presentation.Visual
         [SerializeField] private Color32 flameOutlineColor = new Color32(20, 10, 52, 255);
 
         [Tooltip("Tambahan ketebalan ukuran partikel outline agar membungkus api utama.")]
-        [SerializeField] private float flameOutlineThickness = 0.15f;
+        [SerializeField] private float flameOutlineThickness = 0.08f;
 
         [Header("Hover & Thruster Push")]
         [Tooltip("Apakah efek hover aktif.")]
