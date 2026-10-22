@@ -6,7 +6,8 @@ namespace ProjectRocket.Presentation.Visual
 {
     /// <summary>
     /// Visual presentation untuk BoxSpawnPad (sebelumnya HomePad).
-    /// Mengatur modulasi warna body pad, sprite dan warna PadSymbol, modulasi warna thruster flame particles,
+    /// Mengatur modulasi warna body pad, sprite PadSymbol (warna symbol tetap putih/netral untuk buta warna),
+    /// semburan api partikel cel-shaded 4-color band + cohesive outline siluet,
     /// serta efek melayang (hover bobbing) dan visual thruster push.
     /// </summary>
     [ExecuteAlways]
@@ -27,11 +28,24 @@ namespace ProjectRocket.Presentation.Visual
         [SerializeField] private SpriteRenderer thrusterRightRenderer;
 
         [Header("Thruster Flames")]
-        [Tooltip("ParticleSystem pada ThrusterLeft.")]
+        [Tooltip("ParticleSystem api utama pada ThrusterLeft.")]
         [SerializeField] private ParticleSystem flameLeft;
 
-        [Tooltip("ParticleSystem pada ThrusterRight.")]
+        [Tooltip("ParticleSystem api utama pada ThrusterRight.")]
         [SerializeField] private ParticleSystem flameRight;
+
+        [Tooltip("ParticleSystem siluet outline di belakang FlameLeft.")]
+        [SerializeField] private ParticleSystem flameLeftOutline;
+
+        [Tooltip("ParticleSystem siluet outline di belakang FlameRight.")]
+        [SerializeField] private ParticleSystem flameRightOutline;
+
+        [Header("Flame Outline Tuning")]
+        [Tooltip("Warna siluet garis tepi partikel api (#140A34).")]
+        [SerializeField] private Color32 flameOutlineColor = new Color32(20, 10, 52, 255);
+
+        [Tooltip("Tambahan ketebalan ukuran partikel outline agar membungkus api utama.")]
+        [SerializeField] private float flameOutlineThickness = 0.15f;
 
         [Header("Hover & Thruster Push")]
         [Tooltip("Apakah efek hover aktif.")]
@@ -45,6 +59,8 @@ namespace ProjectRocket.Presentation.Visual
 
         [Tooltip("Intensitas efek push/jitter visual thruster.")]
         [SerializeField] private float thrusterPushAmount = 0.02f;
+
+        private readonly ParticleSystem.Particle[] particleBuffer = new ParticleSystem.Particle[64];
 
         private IPuzzleColorEntity colorEntity;
         private Vector3 initialLocalPos;
@@ -142,6 +158,50 @@ namespace ProjectRocket.Presentation.Visual
             }
         }
 
+        private void LateUpdate()
+        {
+            SyncOutline(flameLeft, flameLeftOutline);
+            SyncOutline(flameRight, flameRightOutline);
+        }
+
+        private void SyncOutline(ParticleSystem source, ParticleSystem outline)
+        {
+            if (source == null || outline == null)
+            {
+                return;
+            }
+
+            if (source.particleCount == 0)
+            {
+                if (outline.isPlaying || outline.particleCount > 0)
+                {
+                    outline.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+                return;
+            }
+
+            int activeCount = source.GetParticles(particleBuffer);
+            if (activeCount > 0)
+            {
+                for (int i = 0; i < activeCount; i++)
+                {
+                    particleBuffer[i].startColor = flameOutlineColor;
+                    particleBuffer[i].startSize += flameOutlineThickness;
+                }
+
+                if (!outline.isPlaying)
+                {
+                    outline.Play();
+                }
+
+                outline.SetParticles(particleBuffer, activeCount);
+            }
+            else if (outline.isPlaying || outline.particleCount > 0)
+            {
+                outline.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+        }
+
         public void FindReferences()
         {
             if (bodyRenderer == null)
@@ -173,10 +233,6 @@ namespace ProjectRocket.Presentation.Visual
                 if (tLeft != null)
                 {
                     thrusterLeftRenderer = tLeft.GetComponent<SpriteRenderer>();
-                    if (flameLeft == null)
-                    {
-                        flameLeft = tLeft.GetComponentInChildren<ParticleSystem>();
-                    }
                 }
             }
 
@@ -186,11 +242,25 @@ namespace ProjectRocket.Presentation.Visual
                 if (tRight != null)
                 {
                     thrusterRightRenderer = tRight.GetComponent<SpriteRenderer>();
-                    if (flameRight == null)
-                    {
-                        flameRight = tRight.GetComponentInChildren<ParticleSystem>();
-                    }
                 }
+            }
+
+            var tLeftTr = transform.Find("ThrusterLeft");
+            if (tLeftTr != null)
+            {
+                var fl = tLeftTr.Find("FlameLeft");
+                if (fl != null) flameLeft = fl.GetComponent<ParticleSystem>();
+                var flo = tLeftTr.Find("FlameLeftOutline");
+                if (flo != null) flameLeftOutline = flo.GetComponent<ParticleSystem>();
+            }
+
+            var tRightTr = transform.Find("ThrusterRight");
+            if (tRightTr != null)
+            {
+                var fr = tRightTr.Find("FlameRight");
+                if (fr != null) flameRight = fr.GetComponent<ParticleSystem>();
+                var fro = tRightTr.Find("FlameRightOutline");
+                if (fro != null) flameRightOutline = fro.GetComponent<ParticleSystem>();
             }
         }
 
@@ -209,36 +279,67 @@ namespace ProjectRocket.Presentation.Visual
             Color padColor = colorEntity.GetCurrentModulateColor();
             Sprite symbolSprite = colorEntity.GetCurrentSymbolSprite();
 
-            // 1. Modulasi warna body
+            // 1. Modulasi warna body pad
             if (bodyRenderer != null)
             {
                 bodyRenderer.color = padColor;
             }
 
-            // 2. Modulasi warna & sprite simbol
+            // 2. Sprite simbol aksesibilitas - TIDAK DIMODULASI (tetap putih murni 100% untuk antisipasi buta warna)
             if (symbolRenderer != null)
             {
                 if (symbolSprite != null)
                 {
                     symbolRenderer.sprite = symbolSprite;
                 }
-                symbolRenderer.color = padColor;
+                symbolRenderer.color = Color.white;
             }
 
-            // 3. Modulasi warna partikel thruster flame
-            ApplyFlameColor(flameLeft, padColor);
-            ApplyFlameColor(flameRight, padColor);
+            // 3. Modulasi cel-shaded 4 color bands pada partikel api thruster
+            ApplyCelShadedGradient(flameLeft, padColor);
+            ApplyCelShadedGradient(flameRight, padColor);
         }
 
-        private void ApplyFlameColor(ParticleSystem ps, Color color)
+        /// <summary>
+        /// Menerapkan 4-step cel-shaded color gradient:
+        /// Kuning (#FFE066) -> Orange (#F48C2A) -> Modulate Color SpawnPadBody -> Deep Accent / Shadow
+        /// </summary>
+        private void ApplyCelShadedGradient(ParticleSystem ps, Color padColor)
         {
             if (ps == null)
             {
                 return;
             }
 
-            var main = ps.main;
-            main.startColor = color;
+            var colorOverLifetime = ps.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+
+            // 4 color bands flat cel-shaded:
+            // Band 0: Kuning cerah (#FFE066)
+            // Band 1: Orange hangat (#F48C2A)
+            // Band 2: Warna pad itu sendiri (Red: #FF2E8A, Green: #3CFFAE, Blue: #759CEA, Orange: #FFB49E)
+            // Band 3: Dark shade dari padColor (misal padColor * 0.55f)
+            Color yellow = new Color(1f, 0.8784314f, 0.4f, 1f);
+            Color orange = new Color(0.95686275f, 0.54901963f, 0.16470589f, 1f);
+            Color darkPad = new Color(padColor.r * 0.55f, padColor.g * 0.55f, padColor.b * 0.55f, 1f);
+
+            Gradient grad = new Gradient();
+            grad.mode = GradientMode.Fixed;
+            grad.SetKeys(
+                new GradientColorKey[] {
+                    new GradientColorKey(yellow, 0.22f),
+                    new GradientColorKey(orange, 0.52f),
+                    new GradientColorKey(padColor, 0.80f),
+                    new GradientColorKey(darkPad, 1.0f)
+                },
+                new GradientAlphaKey[] {
+                    new GradientAlphaKey(1.0f, 0.0f),
+                    new GradientAlphaKey(1.0f, 0.98f),
+                    new GradientAlphaKey(0.0f, 1.0f)
+                }
+            );
+
+            colorOverLifetime.color = new ParticleSystem.MinMaxGradient(grad);
         }
     }
 }
