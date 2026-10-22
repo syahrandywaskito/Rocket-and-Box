@@ -212,6 +212,8 @@ MonoBehaviour:
   squashScaleY: 0.78
   maxRandomTiltAngle: 14
   maxRandomHorizontalOffset: 0.12
+  gameSession: {fileID: 11400000, guid: 53696453022046269cea7b754d86b677, type: 2}
+  postTransitionDelaySeconds: 0.12
   spawnSparkParticle: {fileID: 1498732394908294867}
   spawnSparkOutlineParticle: {fileID: 5130402728379493894}
   sparkOutlineColor:

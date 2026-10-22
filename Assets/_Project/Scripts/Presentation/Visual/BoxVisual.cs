@@ -43,6 +43,12 @@ namespace ProjectRocket.Presentation.Visual
         [Tooltip("Rentang offset dorongan horizontal acak saat pop-out (unit).")]
         [SerializeField] private float maxRandomHorizontalOffset = 0.12f;
 
+        [Tooltip("Data sesi aktif untuk mendeteksi status transisi layar (Scene/Level transition).")]
+        [SerializeField] private GameSession gameSession;
+
+        [Tooltip("Jeda tambahan setelah tirai transisi terbuka penuh sebelum Box pop-out (detik).")]
+        [SerializeField] private float postTransitionDelaySeconds = 0.12f;
+
         [Tooltip("Efek partikel spark runcing saat pop-out.")]
         [SerializeField] private ParticleSystem spawnSparkParticle;
 
@@ -197,6 +203,27 @@ namespace ProjectRocket.Presentation.Visual
 
         private System.Collections.IEnumerator SpawnPopRoutine()
         {
+            bool hadActiveTransition = (gameSession != null && gameSession.IsAnyTransitionActive);
+
+            // 1. Tunggu hingga layar transisi (SceneTransitionScreen / LevelTransitionScreen) selesai membuka
+            while (gameSession != null && gameSession.IsAnyTransitionActive)
+            {
+                transform.localScale = Vector3.zero;
+                yield return null;
+            }
+
+            // 2. Beri jeda singkat setelah tirai transisi selesai terbuka sebelum pop-out dimulai
+            if (hadActiveTransition && postTransitionDelaySeconds > 0f)
+            {
+                float delayElapsed = 0f;
+                while (delayElapsed < postTransitionDelaySeconds)
+                {
+                    delayElapsed += Time.deltaTime;
+                    transform.localScale = Vector3.zero;
+                    yield return null;
+                }
+            }
+
             // Ambil sedikit variasi acak agar setiap Box memiliki nuansa popping organik yang berbeda
             float randomTilt = Random.Range(-maxRandomTiltAngle, maxRandomTiltAngle);
             float randomXOffset = Random.Range(-maxRandomHorizontalOffset, maxRandomHorizontalOffset);
