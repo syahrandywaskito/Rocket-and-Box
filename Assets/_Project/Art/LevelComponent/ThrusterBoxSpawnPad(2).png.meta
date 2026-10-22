@@ -1,15 +1,15 @@
 fileFormatVersion: 2
-guid: 792ada859e424ad43a65a127198d8474
+guid: b229be284454e8c4a8606279bca2593b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5458160573069607237
-    second: Vector 13_0
+      213: -519471322580257995
+    second: ThrusterBoxSpawnPad(2)_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
-    mipMapMode: 1
-    enableMipMap: 1
+    mipMapMode: 0
+    enableMipMap: 0
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -37,7 +37,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 2
+    filterMode: 1
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -77,7 +77,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Vector 13_0
+      name: ThrusterBoxSpawnPad(2)_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 91
-        height: 161
+        width: 219
+        height: 241
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: bbeb42b90e7b044b0800000000000000
-      internalID: -5458160573069607237
+      spriteID: 533f99a95977ac8f0800000000000000
+      internalID: -519471322580257995
       vertices: []
       indices: 
       edges: []
@@ -163,7 +163,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Vector 13_0: -5458160573069607237
+      ThrusterBoxSpawnPad(2)_0: -519471322580257995
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

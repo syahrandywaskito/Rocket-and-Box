@@ -1,15 +1,15 @@
 fileFormatVersion: 2
-guid: 3141a5173eba3784c8999a872f1ed2b2
+guid: 67823dba324cff341b567236dea466ae
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 759608231348937965
-    second: Vector 12_0
+      213: -7754226901549671651
+    second: SpawnPadBody(1)_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
-    mipMapMode: 1
-    enableMipMap: 1
+    mipMapMode: 0
+    enableMipMap: 0
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -37,7 +37,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 2
+    filterMode: 1
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -77,7 +77,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Vector 12_0
+      name: SpawnPadBody(1)_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 87
-        height: 158
+        width: 828
+        height: 326
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: de4240e69abaa8a00800000000000000
-      internalID: 759608231348937965
+      spriteID: d1b9a5977b3736490800000000000000
+      internalID: -7754226901549671651
       vertices: []
       indices: 
       edges: []
@@ -163,7 +163,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Vector 12_0: 759608231348937965
+      SpawnPadBody(1)_0: -7754226901549671651
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
