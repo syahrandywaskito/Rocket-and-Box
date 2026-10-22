@@ -31,6 +31,7 @@ namespace ProjectRocket.Core
     {
         bool IsCarried { get; }
         event Action<bool> OnCarriedStateChanged;
+        event Action OnBoxSpawned;
     }
 
     /// <summary>

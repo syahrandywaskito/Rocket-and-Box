@@ -21,13 +21,55 @@ namespace ProjectRocket.Presentation.Visual
 
         [SerializeField] private BoxColorVisualSet visualSet;
 
+        [Header("Spawn Pop-out Tuning")]
+        [Tooltip("Durasi animasi elastis pop-out saat kargo Box muncul (detik).")]
+        [SerializeField] private float popDurationSeconds = 0.45f;
+
+        [Tooltip("Skala peregangan awal vertikal (memanjang tinggi/ramping).")]
+        [SerializeField] private float stretchScaleY = 1.30f;
+
+        [Tooltip("Skala penyusutan awal horizontal.")]
+        [SerializeField] private float stretchScaleX = 0.72f;
+
+        [Tooltip("Skala bantingan squash melebar saat mendarat.")]
+        [SerializeField] private float squashScaleX = 1.25f;
+
+        [Tooltip("Skala bantingan squash memendek vertikal saat mendarat.")]
+        [SerializeField] private float squashScaleY = 0.78f;
+
+        [Tooltip("Rentang sudut tilt acak saat melenting keluar (derajat).")]
+        [SerializeField] private float maxRandomTiltAngle = 14f;
+
+        [Tooltip("Rentang offset dorongan horizontal acak saat pop-out (unit).")]
+        [SerializeField] private float maxRandomHorizontalOffset = 0.12f;
+
+        [Tooltip("Efek partikel spark runcing saat pop-out.")]
+        [SerializeField] private ParticleSystem spawnSparkParticle;
+
+        [Tooltip("Efek siluet outline spark partikel (#140A34).")]
+        [SerializeField] private ParticleSystem spawnSparkOutlineParticle;
+
+        [Tooltip("Warna siluet outline partikel spark.")]
+        [SerializeField] private Color32 sparkOutlineColor = new Color32(20, 10, 52, 255);
+
+        [Tooltip("Ketebalan ekstra ukuran partikel outline spark.")]
+        [SerializeField] private float sparkOutlineThickness = 0.08f;
+
+        private readonly ParticleSystem.Particle[] sparkParticleBuffer = new ParticleSystem.Particle[32];
+
         private IBoxStateProvider stateProvider;
         private IPuzzleColorEntity colorEntity;
         private Vector3 initialScale;
+        private Vector3 initialLocalPosition;
+        private Quaternion initialLocalRotation;
+        private Coroutine spawnPopCoroutine;
+        private Rigidbody2D boxRigidbody;
 
         private void Awake()
         {
             initialScale = transform.localScale;
+            initialLocalPosition = transform.localPosition;
+            initialLocalRotation = transform.localRotation;
             FindReferences();
             ApplyVisual();
         }
@@ -38,6 +80,7 @@ namespace ProjectRocket.Presentation.Visual
             if (stateProvider != null)
             {
                 stateProvider.OnCarriedStateChanged += HandleCarriedStateChanged;
+                stateProvider.OnBoxSpawned += TriggerSpawnPop;
             }
 
             if (colorEntity != null)
@@ -53,12 +96,25 @@ namespace ProjectRocket.Presentation.Visual
             if (stateProvider != null)
             {
                 stateProvider.OnCarriedStateChanged -= HandleCarriedStateChanged;
+                stateProvider.OnBoxSpawned -= TriggerSpawnPop;
             }
 
             if (colorEntity != null)
             {
                 colorEntity.OnColorChanged -= ApplyVisual;
             }
+
+            if (spawnPopCoroutine != null)
+            {
+                StopCoroutine(spawnPopCoroutine);
+                spawnPopCoroutine = null;
+                ResetPose();
+            }
+        }
+
+        private void LateUpdate()
+        {
+            SyncSpawnSparkOutline();
         }
 
         private void OnValidate()
@@ -83,6 +139,29 @@ namespace ProjectRocket.Presentation.Visual
                 }
             }
 
+            if (boxRigidbody == null)
+            {
+                boxRigidbody = GetComponent<Rigidbody2D>();
+            }
+
+            if (spawnSparkParticle == null)
+            {
+                var sparkTr = transform.Find("SpawnSpark");
+                if (sparkTr != null)
+                {
+                    spawnSparkParticle = sparkTr.GetComponent<ParticleSystem>();
+                }
+            }
+
+            if (spawnSparkOutlineParticle == null)
+            {
+                var sparkOutTr = transform.Find("SpawnSparkOutline");
+                if (sparkOutTr != null)
+                {
+                    spawnSparkOutlineParticle = sparkOutTr.GetComponent<ParticleSystem>();
+                }
+            }
+
             if (colorEntity == null)
             {
                 colorEntity = GetComponent<IPuzzleColorEntity>();
@@ -95,6 +174,206 @@ namespace ProjectRocket.Presentation.Visual
             if (stateProvider == null)
             {
                 stateProvider = GetComponentInParent<IBoxStateProvider>();
+            }
+        }
+
+        /// <summary>
+        /// Memicu animasi elastis pop-out saat kargo Box muncul di level.
+        /// </summary>
+        public void TriggerSpawnPop()
+        {
+            if (!Application.isPlaying)
+            {
+                return;
+            }
+
+            if (spawnPopCoroutine != null)
+            {
+                StopCoroutine(spawnPopCoroutine);
+            }
+
+            spawnPopCoroutine = StartCoroutine(SpawnPopRoutine());
+        }
+
+        private System.Collections.IEnumerator SpawnPopRoutine()
+        {
+            // Ambil sedikit variasi acak agar setiap Box memiliki nuansa popping organik yang berbeda
+            float randomTilt = Random.Range(-maxRandomTiltAngle, maxRandomTiltAngle);
+            float randomXOffset = Random.Range(-maxRandomHorizontalOffset, maxRandomHorizontalOffset);
+            float randomDurationOffset = Random.Range(-0.04f, 0.05f);
+            float totalDuration = Mathf.Max(0.25f, popDurationSeconds + randomDurationOffset);
+
+            EmitSpawnSparkBurst();
+
+            float elapsed = 0f;
+            while (elapsed < totalDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / totalDuration);
+
+                EvaluatePopMultipliers(t, out float multX, out float multY);
+
+                // Skala elastis squash & stretch
+                transform.localScale = new Vector3(
+                    initialScale.x * multX,
+                    initialScale.y * multY,
+                    initialScale.z
+                );
+
+                // Tilt rotasi organik melenting acak dan meredam ke 0
+                float tiltEnvelope = Mathf.Pow(1f - t, 2f) * Mathf.Clamp01(t * 7f);
+                float currentTilt = Mathf.Sin(t * Mathf.PI * 2.2f) * randomTilt * tiltEnvelope;
+                transform.localRotation = initialLocalRotation * Quaternion.Euler(0f, 0f, currentTilt);
+
+                // Offset mikro horizontal melenting
+                float horizOffset = Mathf.Sin(t * Mathf.PI) * randomXOffset * Mathf.Pow(1f - t, 1.5f);
+                transform.localPosition = new Vector3(
+                    initialLocalPosition.x + horizOffset,
+                    initialLocalPosition.y,
+                    initialLocalPosition.z
+                );
+
+                yield return null;
+            }
+
+            ResetPose();
+            spawnPopCoroutine = null;
+        }
+
+        private void EvaluatePopMultipliers(float t, out float multX, out float multY)
+        {
+            const float phase1End = 0.40f;
+            const float phase2End = 0.72f;
+
+            if (t < phase1End)
+            {
+                // Fase 1: Melenting keluar memanjang ramping ke atas (EaseOutCubic)
+                float u = t / phase1End;
+                float easeOut = 1f - Mathf.Pow(1f - u, 3f);
+                multX = Mathf.LerpUnclamped(0f, stretchScaleX, easeOut);
+                multY = Mathf.LerpUnclamped(0f, stretchScaleY, easeOut);
+            }
+            else if (t < phase2End)
+            {
+                // Fase 2: Bantingan squash elastis melebar menapak pad
+                float u = (t - phase1End) / (phase2End - phase1End);
+                float smoothU = Mathf.SmoothStep(0f, 1f, u);
+                multX = Mathf.LerpUnclamped(stretchScaleX, squashScaleX, smoothU);
+                multY = Mathf.LerpUnclamped(stretchScaleY, squashScaleY, smoothU);
+            }
+            else
+            {
+                // Fase 3: Pantulan balik halus dan settle ke ukuran normal
+                float u = (t - phase2End) / (1f - phase2End);
+                float smoothU = Mathf.SmoothStep(0f, 1f, u);
+                float wobble = Mathf.Sin(u * Mathf.PI * 1.5f) * 0.05f * (1f - u);
+                multX = Mathf.LerpUnclamped(squashScaleX, 1f, smoothU) + wobble;
+                multY = Mathf.LerpUnclamped(squashScaleY, 1f, smoothU) - wobble;
+            }
+        }
+
+        private void ResetPose()
+        {
+            transform.localScale = initialScale;
+            transform.localPosition = initialLocalPosition;
+            transform.localRotation = initialLocalRotation;
+        }
+
+        /// <summary>
+        /// Menyemburkan letupan partikel spark bintang kecil di sekeliling Box saat pop-out.
+        /// </summary>
+        private void EmitSpawnSparkBurst()
+        {
+            if (spawnSparkParticle == null)
+            {
+                return;
+            }
+
+            if (!spawnSparkParticle.isPlaying)
+            {
+                spawnSparkParticle.Play();
+            }
+
+            Vector3 center = transform.position;
+            ParticleSystem.EmitParams emitParams = new ParticleSystem.EmitParams
+            {
+                applyShapeToPosition = false,
+                startColor = Color.white
+            };
+
+            const int radialCount = 10;
+            float angleStep = 360f / radialCount;
+            float baseAngleOffset = Random.Range(0f, angleStep);
+
+            for (int i = 0; i < radialCount; i++)
+            {
+                bool isPrimaryRay = (i % 2 == 0);
+                float angleDeg = baseAngleOffset + (i * angleStep) + Random.Range(-8f, 8f);
+                float angleRad = angleDeg * Mathf.Deg2Rad;
+                Vector2 dir = new Vector2(Mathf.Cos(angleRad), Mathf.Sin(angleRad));
+
+                float radius = isPrimaryRay ? Random.Range(0.24f, 0.36f) : Random.Range(0.18f, 0.28f);
+                float speed = isPrimaryRay ? Random.Range(2.8f, 4.0f) : Random.Range(1.8f, 2.8f);
+                float size = isPrimaryRay ? Random.Range(0.10f, 0.14f) : Random.Range(0.07f, 0.10f);
+                float lifetime = isPrimaryRay ? Random.Range(0.24f, 0.32f) : Random.Range(0.18f, 0.25f);
+
+                emitParams.position = new Vector3(
+                    center.x + (dir.x * radius),
+                    center.y + (dir.y * radius),
+                    center.z
+                );
+                emitParams.velocity = new Vector3(dir.x * speed, dir.y * speed, 0f);
+                emitParams.startSize = size;
+                emitParams.startLifetime = lifetime;
+
+                spawnSparkParticle.Emit(emitParams, 1);
+            }
+
+            SyncSpawnSparkOutline();
+        }
+
+        /// <summary>
+        /// Menyinkronkan siluet partikel outline terhadap spark utama tanpa alokasi GC di LateUpdate.
+        /// </summary>
+        public void SyncSpawnSparkOutline()
+        {
+            if (spawnSparkParticle == null || spawnSparkOutlineParticle == null)
+            {
+                return;
+            }
+
+            if (spawnSparkParticle.particleCount == 0)
+            {
+                if (spawnSparkParticle.isPlaying)
+                {
+                    spawnSparkParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+                if (spawnSparkOutlineParticle.isPlaying || spawnSparkOutlineParticle.particleCount > 0)
+                {
+                    spawnSparkOutlineParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+                return;
+            }
+
+            int activeCount = spawnSparkParticle.GetParticles(sparkParticleBuffer);
+            if (activeCount > 0)
+            {
+                for (int i = 0; i < activeCount; i++)
+                {
+                    sparkParticleBuffer[i].startColor = sparkOutlineColor;
+                    sparkParticleBuffer[i].startSize += sparkOutlineThickness;
+                }
+
+                if (!spawnSparkOutlineParticle.isPlaying)
+                {
+                    spawnSparkOutlineParticle.Play();
+                }
+
+                spawnSparkOutlineParticle.SetParticles(sparkParticleBuffer, activeCount);
+            }
+            else if (spawnSparkOutlineParticle.isPlaying || spawnSparkOutlineParticle.particleCount > 0)
+            {
+                spawnSparkOutlineParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
         }
 

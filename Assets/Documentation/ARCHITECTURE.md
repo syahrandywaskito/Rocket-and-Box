@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.34)
+# Project Rocket — Architecture & Code Guidelines (v0.35)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -870,3 +870,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.32 | 2026-10-22 | **Sistem 4 Warna Puzzle, Modulasi Hex & Pad Counter (4, 5.3, 9.4):** Implementasi `BoxColorType` (Merah, Hijau, Biru, Orange), `BoxColorPalette` di Resources, modulasi `SpriteRenderer.color`, simbol aksesibilitas di child `BoxSymbol`, antarmuka `IPuzzleColorEntity`, komponen `BoxPadVisual`, serta counter angka TextMeshPro pada `SwitchPadVisual`. |
 | 0.33 | 2026-10-22 | **Refactor BoxSpawnPad, Animasi 2-frame Line-Boil, Hover Bobbing & Thruster Flame (4, 5.4, 9.4):** Mengubah nama HomePad menjadi BoxSpawnPad, penambahan animasi 4 FPS line-boil (SpawnPadBody, Thrusters, SpawnPad), floating hover & thruster push, serta ParticleSystem thruster dengan modulasi warna hex 4 tipe puzzle. |
 | 0.34 | 2026-10-22 | **Polish Visual BoxSpawnPad Thruster & Simbol Buta Warna (5.4, 9.4):** Penyesuaian ukuran partikel thruster flame agar pas dengan corong thruster pad, penambahan siluet outline #140A34 (FlameLeftOutline/FlameRightOutline) dengan sinkronisasi Size over Lifetime, penerapan 3-key cel-shaded color gradient (#FFE066 -> #F48C2A -> Warna Pad pada 1.0), dan perlindungan sprite simbol aksesibilitas (PadSymbol) tetap putih murni tanpa modulasi. |
+| 0.35 | 2026-10-22 | **Juicy Pop-out Efek Spawn Box dengan Variasi Acak (5.4, 9.4):** Implementasi animasi elastis 3 fase (melenting vertikal, squash melebar saat mendarat, pantulan settle) disertai micro-tilt acak organik (±14°), offset gerak horizontal, serta semburan partikel bintang tajam ber-outline #140A34 pada prefab Box. |

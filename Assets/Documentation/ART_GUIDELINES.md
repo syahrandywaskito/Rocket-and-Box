@@ -1,4 +1,4 @@
-# Project Rocket — Art Guidelines (v0.12)
+# Project Rocket — Art Guidelines (v0.13)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan seluruh arah art sebelumnya**: pencil vector (PRD lama), gambar level penuh di Krita, dan pixel art + smoothing shader (eksperimen tile 16/32/64 px, **dibatalkan**).

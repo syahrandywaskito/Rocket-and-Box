@@ -32,6 +32,9 @@ namespace ProjectRocket.Gameplay
         /// <summary>Status apakah kargo ini sedang dikaitkan dan dibawa oleh roket.</summary>
         private bool isCarried;
 
+        /// <summary>Event lokal saat kargo Box muncul/di-spawn di level.</summary>
+        public event System.Action OnBoxSpawned;
+
         /// <summary>Event lokal saat status pengangkutan kargo berubah (true = dibawa, false = dilepas).</summary>
         public event System.Action<bool> OnCarriedStateChanged;
 
@@ -99,6 +102,11 @@ namespace ProjectRocket.Gameplay
             }
 
             SyncColorDefinition();
+        }
+
+        private void Start()
+        {
+            OnBoxSpawned?.Invoke();
         }
 
         private void OnValidate()
