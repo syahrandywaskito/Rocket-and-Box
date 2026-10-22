@@ -125,29 +125,39 @@ Jatuh dan miring ke samping **bukan** kondisi lose terpisah. Keduanya hanya situ
 
 **Level harus tertutup (enclosed) [DECIDED].** Batas level berupa dinding solid di semua sisi (kiri, kanan, atas, bawah) yang bersifat berbahaya bagi Tip. Karena roket tidak bisa keluar dari level, **tidak ada Kill Plane atau pengecekan "jatuh keluar level"**.
 
-### 3.5 Puzzle Box, Pad Warna, dan Pintu [DECIDED]
+### 3.5 Puzzle Box, Pad Warna, dan Pintu [DECIDED, diperbarui v0.32]
 
 Di bagian bawah roket ada **Grab Point** yang mengambil **Box** secara otomatis. Box dan pad punya **warna**, dan warna menentukan kapan Box lepas.
+
+**Sistem 4 Warna & Modulasi Hex [DECIDED v0.32]:**
+Game mendukung 4 jenis warna puzzle universal yang dapat diatur langsung lewat enum `BoxColorType` di Inspector:
+- **Merah (`Red`):** `#FF2E8A` — Simbol: **Rectangle** (`BoxSymbol_Rectangle 1.png`)
+- **Hijau (`Green`):** `#3CFFAE` — Simbol: **Triangle** (`BoxSymbol_Triangle 1.png`)
+- **Biru (`Blue`):** `#759CEA` — Simbol: **Circle** (`BoxSymbol_Circle 1.png`)
+- **Orange (`Orange`):** `#FFB49E` — Simbol: **Star** (`BoxSymbol_Star 1.png`)
+
+Warna diterapkan via modulasi warna `SpriteRenderer.color` pada badan Box (`BodyBox(1).png`) dan Pad (`Square.png`), sedangkan simbol aksesibilitas (`BoxSymbol`) berganti sprite otomatis sesuai warna yang dipilih.
 
 **Alur dasar:**
 1. Grab Point menyentuh Box → Box **otomatis menempel** dan **tergantung berayun** lewat joint (bukan menempel kaku).
 2. Box **tetap tergantung** sampai ia menyentuh **Box Pad dengan warna yang sama**.
 3. Saat menyentuh Box Pad yang warnanya sama → Box **lepas otomatis** dan diam di atas pad.
 4. Menyentuh platform biasa atau pad **warna lain** → tidak lepas; hanya tabrakan fisika biasa.
-5. Jika Box dibawa kembali ke **Home Pad**-nya (tempat Box pertama kali berada), Box lepas dan kembali bisa diambil.
+5. Jika Box dibawa kembali ke **Home Pad**-nya (tempat Box pertama kali berada), Box lepas dan kembali bisa diambil. Warna Box di atas Home Pad otomatis disinkronkan dengan warna Home Pad yang diatur via Inspector.
 6. **Pintu terbuka hanya selama** Box berada di **Switch Pad**.
 7. Box yang sudah lepas di pad **bisa diambil lagi** **[DECIDED]**. Jika Box diangkat dari Switch Pad, Pintu menutup lagi.
+8. **Switch Pad Counter:** `SwitchPad` mendukung konfigurasi `requiredBoxCount` di Inspector. Jika membutuhkan lebih dari 1 Box bertipe warna sama (`requiredBoxCount > 1`), angka counter (misal `0/2`, `1/2`, `2/2`) ditampilkan di atas pad menggunakan TextMeshPro dengan font `verdanab SDF`.
 
 **Elemen:**
 
 | Elemen | Perilaku |
 |---|---|
-| **Box** | Benda fisika (Rigidbody2D dinamis) dengan **warna/ID**. Saat dibawa, menggantung dari Grab Point lewat joint dan menambah beban roket. |
+| **Box** | Benda fisika (Rigidbody2D dinamis) dengan modulasi warna `BoxColorType` dan simbol aksesibilitas di child `BoxSymbol`. Saat dibawa, menggantung dari Grab Point lewat joint dan menambah beban roket. |
 | **Grab Point** | Titik di bagian bawah roket; menempelkan Box saat bersentuhan. Bukan bagian Tip. |
-| **Box Pad** | Platform bertanda warna yang menerima Box berwarna sama. Dua jenis: **Home Pad** dan **Switch Pad**. |
-| **Home Pad** | Pad tempat Box mulai. **Terpisah dari Switch Pad** **[DECIDED]**. Hanya menerima Box-nya sendiri; **tidak** membuka Pintu. |
-| **Switch Pad** | Box Pad yang terhubung ke Pintu. Pintu terbuka selama Box berwarna sama berada di atasnya. |
-| **Pintu** | Rintangan solid. Terbuka hanya saat Switch Pad terisi Box yang cocok. Saat tertutup, Tip yang menyentuhnya = hancur. |
+| **Box Pad** | Platform bertanda warna (`BoxPadVisual`) yang menerima Box berwarna sama. Dua jenis: **Home Pad** dan **Switch Pad**. |
+| **Home Pad** | Pad tempat Box mulai. **Terpisah dari Switch Pad** **[DECIDED]**. Hanya menerima Box-nya sendiri; **tidak** membuka Pintu. Warna `InitialBox` otomatis selaras dengan warna Home Pad. |
+| **Switch Pad** | Box Pad yang terhubung ke Pintu dengan counter dinamis (`SwitchPadVisual`). Pintu terbuka saat jumlah Box berwarna cocok di atas pad mencapai `requiredBoxCount`. |
+| **Pintu** | Rintangan solid. Terbuka hanya saat Switch Pad aktif. Saat tertutup, Tip yang menyentuhnya = hancur. |
 
 **Aturan:**
 - **Re-grab [DECIDED]:** setelah Box lepas di pad, Box **tidak bisa diambil lagi** selama jeda singkat `regrabCooldownSeconds` (nilai awal 0,5 detik, dituning). Tidak ada aturan "keluar dari kontak".
@@ -857,3 +867,4 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | 0.29 | 2026-10-17 | **Penghapusan `StartScreen` & Partikel Thruster Flat Cel-Shaded (9.2, 10.2):** Menghapus layar `StartScreen` yang redundan sehingga game langsung masuk ke `MainMenuScreen`. Mengganti `SpriteRenderer` statis pada `FlameLeft`/`FlameRight` di `Rocket.prefab` dengan `ParticleSystem` bergaya flat cel-shaded (`GradientMode.Fixed` selaras palet `Rocker_body_F1.png`, alpha 100% solid opaque shrink-to-zero). |
 | 0.30 | 2026-10-17 | **Animasi 2-Frame Line-Boil Roket & Landing Squish (10.2, 10.4, 16):** Menambahkan animasi 2-frame (4 FPS) pada badan roket (`Rocker_body_F1/F2.png`) dan thruster (`Thruster_F1/F2.png`), serta efek satu siklus *Landing Squish & Jiggle* saat mendarat bertumpu pada thruster di `RocketVisual`. Audit dan sinkronisasi penuh seluruh dokumentasi. |
 | 0.31 | 2026-10-17 | **Juicy Spawn Pop, Dynamic Landing Dust, Screen Shake & Explosion Outlines (10.2):** Menambahkan semburan debu dinamis ber-outline saat mendarat (`LandingDustEffect`), 3-fase spawn pop elastis dan letupan spark (`RocketSpawnTimer`), screen shake prosedural trauma decay (`LevelCameraFitter`), outline ledakan asap/spark tanpa alokasi GC & serpihan fisik thruster (`ExplosionEffect`), serta haptic feedback di WebGL mobile (`PlatformSignals.jslib`). |
+| 0.32 | 2026-10-22 | **Sistem 4 Warna Puzzle, Modulasi Hex & Pad Counter (3.5, 10.4):** Implementasi 4 tipe warna puzzle (`BoxColorType`: Merah `#FF2E8A` + Rectangle, Hijau `#3CFFAE` + Triangle, Biru `#759CEA` + Circle, Orange `#FFB49E` + Star) dengan modulasi `SpriteRenderer.color`, sinkronisasi visual Box & Pad realtime via Inspector, sinkronisasi otomatis Box di atas HomePad, serta penampil counter teks angka multi-box pada SwitchPad. |
