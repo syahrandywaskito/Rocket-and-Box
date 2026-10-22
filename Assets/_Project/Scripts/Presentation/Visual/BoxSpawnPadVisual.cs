@@ -301,8 +301,9 @@ namespace ProjectRocket.Presentation.Visual
         }
 
         /// <summary>
-        /// Menerapkan 4-step cel-shaded color gradient:
-        /// Kuning (#FFE066) -> Orange (#F48C2A) -> Modulate Color SpawnPadBody -> Deep Accent / Shadow
+        /// Menerapkan cel-shaded color gradient dengan warna akhir (penutup)
+        /// adalah warna tipe pad itu sendiri (Red: #FF2E8A, Green: #3CFFAE, Blue: #759CEA, Orange: #FFB49E).
+        /// Gradient: Kuning cerah (#FFE066) -> Orange (#F48C2A) -> Pad Color
         /// </summary>
         private void ApplyCelShadedGradient(ParticleSystem ps, Color padColor)
         {
@@ -314,23 +315,20 @@ namespace ProjectRocket.Presentation.Visual
             var colorOverLifetime = ps.colorOverLifetime;
             colorOverLifetime.enabled = true;
 
-            // 4 color bands flat cel-shaded:
-            // Band 0: Kuning cerah (#FFE066)
-            // Band 1: Orange hangat (#F48C2A)
-            // Band 2: Warna pad itu sendiri (Red: #FF2E8A, Green: #3CFFAE, Blue: #759CEA, Orange: #FFB49E)
-            // Band 3: Dark shade dari padColor (misal padColor * 0.55f)
+            // Transisi cel-shaded flat:
+            // Key 0: Kuning cerah (#FFE066)
+            // Key 1: Orange hangat (#F48C2A)
+            // Key 2: Warna pad tipe puzzle sebagai penutup akhir semburan api
             Color yellow = new Color(1f, 0.8784314f, 0.4f, 1f);
             Color orange = new Color(0.95686275f, 0.54901963f, 0.16470589f, 1f);
-            Color darkPad = new Color(padColor.r * 0.55f, padColor.g * 0.55f, padColor.b * 0.55f, 1f);
 
             Gradient grad = new Gradient();
             grad.mode = GradientMode.Fixed;
             grad.SetKeys(
                 new GradientColorKey[] {
-                    new GradientColorKey(yellow, 0.22f),
-                    new GradientColorKey(orange, 0.52f),
-                    new GradientColorKey(padColor, 0.80f),
-                    new GradientColorKey(darkPad, 1.0f)
+                    new GradientColorKey(yellow, 0.25f),
+                    new GradientColorKey(orange, 0.55f),
+                    new GradientColorKey(padColor, 1.0f)
                 },
                 new GradientAlphaKey[] {
                     new GradientAlphaKey(1.0f, 0.0f),
