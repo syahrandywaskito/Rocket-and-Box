@@ -1,23 +1,22 @@
 using System.Collections;
 using ProjectRocket.Core;
+using TMPro;
 using UnityEngine;
 
 namespace ProjectRocket.Presentation.Visual
 {
     /// <summary>
-    /// Visual untuk entitas SwitchPad: merespons penekanan sakelar dengan perubahan warna dan sedikit kompresi tinggi (PRD 10.2).
+    /// Visual untuk entitas SwitchPad: merespons penekanan sakelar dengan animasi squash,
+    /// pembaruan modulasi warna sesuai AcceptedColor, dan tampilan counter angka jika dibutuhkan (PRD 3.2, 10.2).
     /// </summary>
+    [ExecuteAlways]
     public class SwitchPadVisual : MonoBehaviour
     {
         [Header("Renderers")]
 
         [SerializeField] private SpriteRenderer padRenderer;
         [SerializeField] private SpriteRenderer indicatorRenderer;
-
-        [Header("Colors")]
-
-        [SerializeField] private Color inactiveColor = new Color(0.6f, 0.6f, 0.6f, 1f);
-        [SerializeField] private Color activeColor = new Color(0.2f, 1f, 0.4f, 1f);
+        [SerializeField] private TextMeshPro counterText;
 
         [Header("Squash / Compression")]
 
@@ -27,25 +26,31 @@ namespace ProjectRocket.Presentation.Visual
         [SerializeField] private float transitionDuration = 0.15f;
 
         private ISwitchStateProvider stateProvider;
+        private IPuzzleColorEntity colorEntity;
         private Coroutine transitionCoroutine;
 
         private void Awake()
         {
-            if (padTransform == null)
-            {
-                padTransform = transform;
-            }
-
-            stateProvider = GetComponentInParent<ISwitchStateProvider>();
+            FindReferences();
+            ApplyVisual();
         }
 
         private void OnEnable()
         {
+            FindReferences();
             if (stateProvider != null)
             {
                 stateProvider.OnSwitchStateChanged += HandleSwitchStateChanged;
+                stateProvider.OnCountChanged += HandleCountChanged;
                 ApplyStateImmediate(stateProvider.IsActive);
             }
+
+            if (colorEntity != null)
+            {
+                colorEntity.OnColorChanged += ApplyVisual;
+            }
+
+            ApplyVisual();
         }
 
         private void OnDisable()
@@ -53,6 +58,12 @@ namespace ProjectRocket.Presentation.Visual
             if (stateProvider != null)
             {
                 stateProvider.OnSwitchStateChanged -= HandleSwitchStateChanged;
+                stateProvider.OnCountChanged -= HandleCountChanged;
+            }
+
+            if (colorEntity != null)
+            {
+                colorEntity.OnColorChanged -= ApplyVisual;
             }
 
             if (transitionCoroutine != null)
@@ -62,8 +73,79 @@ namespace ProjectRocket.Presentation.Visual
             }
         }
 
+        private void OnValidate()
+        {
+            FindReferences();
+            ApplyVisual();
+        }
+
+        private void FindReferences()
+        {
+            if (padTransform == null)
+            {
+                padTransform = transform;
+            }
+
+            if (padRenderer == null)
+            {
+                padRenderer = GetComponent<SpriteRenderer>();
+                if (padRenderer == null)
+                {
+                    padRenderer = GetComponentInChildren<SpriteRenderer>();
+                }
+            }
+
+            if (colorEntity == null)
+            {
+                colorEntity = GetComponent<IPuzzleColorEntity>();
+                if (colorEntity == null)
+                {
+                    colorEntity = GetComponentInParent<IPuzzleColorEntity>();
+                }
+            }
+
+            if (stateProvider == null)
+            {
+                stateProvider = GetComponentInParent<ISwitchStateProvider>();
+                if (stateProvider == null)
+                {
+                    stateProvider = GetComponent<ISwitchStateProvider>();
+                }
+            }
+
+            if (counterText == null)
+            {
+                counterText = GetComponentInChildren<TextMeshPro>();
+            }
+        }
+
+        public void ApplyVisual()
+        {
+            FindReferences();
+
+            if (colorEntity != null && padRenderer != null)
+            {
+                padRenderer.color = colorEntity.GetCurrentModulateColor();
+            }
+
+            if (stateProvider != null)
+            {
+                UpdateCounterDisplay(stateProvider.CurrentCount, stateProvider.RequiredCount);
+                if (Application.isPlaying)
+                {
+                    ApplyStateImmediate(stateProvider.IsActive);
+                }
+            }
+        }
+
         private void HandleSwitchStateChanged(bool isActive)
         {
+            if (!Application.isPlaying)
+            {
+                ApplyStateImmediate(isActive);
+                return;
+            }
+
             if (transitionCoroutine != null)
             {
                 StopCoroutine(transitionCoroutine);
@@ -79,20 +161,41 @@ namespace ProjectRocket.Presentation.Visual
             }
         }
 
+        private void HandleCountChanged(int current, int required)
+        {
+            UpdateCounterDisplay(current, required);
+        }
+
+        private void UpdateCounterDisplay(int current, int required)
+        {
+            if (counterText == null)
+            {
+                return;
+            }
+
+            if (required > 1)
+            {
+                counterText.gameObject.SetActive(true);
+                counterText.text = $"{current}/{required}";
+                counterText.color = current >= required ? Color.white : new Color(1f, 1f, 1f, 0.85f);
+            }
+            else
+            {
+                counterText.gameObject.SetActive(false);
+            }
+        }
+
         private void ApplyStateImmediate(bool isActive)
         {
-            Color targetColor = isActive ? activeColor : inactiveColor;
-            if (padRenderer != null)
+            if (padTransform != null)
             {
-                padRenderer.color = targetColor;
+                padTransform.localScale = isActive ? pressedScale : unpressedScale;
             }
 
             if (indicatorRenderer != null)
             {
-                indicatorRenderer.color = targetColor;
+                indicatorRenderer.color = isActive ? Color.green : Color.white;
             }
-
-            padTransform.localScale = isActive ? pressedScale : unpressedScale;
         }
 
         private IEnumerator AnimateTransition(bool isActive)
@@ -100,43 +203,16 @@ namespace ProjectRocket.Presentation.Visual
             Vector3 startScale = padTransform.localScale;
             Vector3 targetScale = isActive ? pressedScale : unpressedScale;
 
-            Color startPadCol = padRenderer != null ? padRenderer.color : inactiveColor;
-            Color targetCol = isActive ? activeColor : inactiveColor;
-
             float elapsed = 0f;
-
             while (elapsed < transitionDuration)
             {
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / transitionDuration);
-                t = t * (2f - t); // Ease out quad
-
                 padTransform.localScale = Vector3.Lerp(startScale, targetScale, t);
-
-                if (padRenderer != null)
-                {
-                    padRenderer.color = Color.Lerp(startPadCol, targetCol, t);
-                }
-
-                if (indicatorRenderer != null)
-                {
-                    indicatorRenderer.color = Color.Lerp(startPadCol, targetCol, t);
-                }
-
                 yield return null;
             }
 
             padTransform.localScale = targetScale;
-            if (padRenderer != null)
-            {
-                padRenderer.color = targetCol;
-            }
-
-            if (indicatorRenderer != null)
-            {
-                indicatorRenderer.color = targetCol;
-            }
-
             transitionCoroutine = null;
         }
     }

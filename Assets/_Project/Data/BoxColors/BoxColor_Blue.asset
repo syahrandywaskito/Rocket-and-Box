@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ecb8d5faea2367abaee54f98a4c2483, type: 3}
   m_Name: BoxColor_Blue
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.BoxColorDefinition
+  colorType: 2
   colorName: Blue
-  displayColor: {r: 0, g: 0.47843137, b: 1, a: 1}
-  symbolSprite: {fileID: 0}
+  modulateColor: {r: 0.45882353, g: 0.6117647, b: 0.91764706, a: 1}
+  symbolSprite: {fileID: 1335874616205718540, guid: 4c176761bb303cf46875abd5b9fb3b80, type: 3}

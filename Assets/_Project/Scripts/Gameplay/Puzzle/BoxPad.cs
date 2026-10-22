@@ -1,3 +1,4 @@
+using ProjectRocket.Core;
 using ProjectRocket.Data;
 using UnityEngine;
 
@@ -6,9 +7,12 @@ namespace ProjectRocket.Gameplay
     /// <summary>
     /// Kelas dasar untuk platform penerima kargo Box yang memeriksa kesesuaian warna dan memicu pelepasan dari pengait roket.
     /// </summary>
-    public abstract class BoxPad : MonoBehaviour
+    public abstract class BoxPad : MonoBehaviour, IPuzzleColorEntity
     {
         [Header("Color Requirement")]
+
+        /// <summary>Pilihan tipe warna pad dari Inspector.</summary>
+        [SerializeField] private BoxColorType acceptedColorType = BoxColorType.Red;
 
         /// <summary>Definisi warna kargo yang diterima oleh pad ini.</summary>
         [SerializeField] private BoxColorDefinition acceptedColor;
@@ -17,6 +21,29 @@ namespace ProjectRocket.Gameplay
 
         /// <summary>SpriteRenderer pad untuk mewarnai visual pad sesuai warna yang diterima.</summary>
         [SerializeField] private SpriteRenderer padRenderer;
+
+        /// <summary>Event saat definisi warna pad berubah.</summary>
+        public event System.Action OnColorDefinitionChanged;
+
+        /// <summary>Event interface IPuzzleColorEntity.</summary>
+        public event System.Action OnColorChanged;
+
+        public Color GetCurrentModulateColor()
+        {
+            if (acceptedColor != null) return acceptedColor.ModulateColor;
+            return BoxColorDefinition.GetDefaultColor(acceptedColorType);
+        }
+
+        public Sprite GetCurrentSymbolSprite()
+        {
+            if (acceptedColor != null) return acceptedColor.SymbolSprite;
+            return null;
+        }
+
+        /// <summary>
+        /// Mendapatkan enum tipe warna yang diterima.
+        /// </summary>
+        public BoxColorType AcceptedColorType => acceptedColorType;
 
         /// <summary>Kargo Box berwarna cocok yang saat ini sedang berada di atas pad (salah satu, untuk kompatibilitas).</summary>
         private Box currentOccupyingBox;
@@ -53,15 +80,64 @@ namespace ProjectRocket.Gameplay
             {
                 padRenderer = GetComponentInChildren<SpriteRenderer>();
             }
+
+            SyncAcceptedColor();
+        }
+
+        protected virtual void OnValidate()
+        {
+            SyncAcceptedColor();
+        }
+
+        /// <summary>
+        /// Menyelaraskan AcceptedColor dengan acceptedColorType.
+        /// </summary>
+        public void SyncAcceptedColor()
+        {
+            if (acceptedColor == null || acceptedColor.ColorType != acceptedColorType)
+            {
+                var palette = BoxColorPalette.Instance;
+                if (palette != null)
+                {
+                    var def = palette.GetDefinition(acceptedColorType);
+                    if (def != null)
+                    {
+                        acceptedColor = def;
+                    }
+                }
+            }
+            else if (acceptedColor != null && acceptedColor.ColorType != acceptedColorType)
+            {
+                acceptedColorType = acceptedColor.ColorType;
+            }
+
+            OnColorDefinitionChanged?.Invoke();
+            OnColorChanged?.Invoke();
         }
 
         /// <summary>
         /// Mengatur definisi warna pad secara dinamis (misal pada pengujian unit).
         /// </summary>
         /// <param name="newAcceptedColor">Definisi warna baru.</param>
-        public void SetAcceptedColor(BoxColorDefinition newAcceptedColor)
+        public virtual void SetAcceptedColor(BoxColorDefinition newAcceptedColor)
         {
             acceptedColor = newAcceptedColor;
+            if (acceptedColor != null)
+            {
+                acceptedColorType = acceptedColor.ColorType;
+            }
+            OnColorDefinitionChanged?.Invoke();
+            OnColorChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Mengatur tipe warna pad secara dinamis lewat enum.
+        /// </summary>
+        /// <param name="newType">Tipe warna baru.</param>
+        public virtual void SetAcceptedColorType(BoxColorType newType)
+        {
+            acceptedColorType = newType;
+            SyncAcceptedColor();
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace ProjectRocket.Core
 {
@@ -17,7 +18,10 @@ namespace ProjectRocket.Core
     public interface ISwitchStateProvider
     {
         bool IsActive { get; }
+        int CurrentCount { get; }
+        int RequiredCount { get; }
         event Action<bool> OnSwitchStateChanged;
+        event Action<int, int> OnCountChanged;
     }
 
     /// <summary>
@@ -27,5 +31,23 @@ namespace ProjectRocket.Core
     {
         bool IsCarried { get; }
         event Action<bool> OnCarriedStateChanged;
+    }
+
+    /// <summary>
+    /// Kontrak abstraksi identitas warna puzzle untuk konsumsi komponen visual.
+    /// </summary>
+    public interface IBoxColorProvider
+    {
+        event Action OnColorDefinitionChanged;
+    }
+
+    /// <summary>
+    /// Kontrak penyedia warna puzzle (Box atau Pad) untuk komponen visual.
+    /// </summary>
+    public interface IPuzzleColorEntity
+    {
+        event Action OnColorChanged;
+        Color GetCurrentModulateColor();
+        Sprite GetCurrentSymbolSprite();
     }
 }

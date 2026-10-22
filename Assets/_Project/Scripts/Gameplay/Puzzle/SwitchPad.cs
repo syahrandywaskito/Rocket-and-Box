@@ -20,15 +20,28 @@ namespace ProjectRocket.Gameplay
         /// <summary>Event lokal saat status sakelar berubah (true = aktif/tertekan, false = nonaktif/lepas).</summary>
         public event System.Action<bool> OnSwitchStateChanged;
 
+        /// <summary>Event lokal saat jumlah box di atas sakelar berubah (current, required).</summary>
+        public event System.Action<int, int> OnCountChanged;
+
         /// <summary>
         /// Mendapatkan jumlah Box yang disyaratkan untuk mengaktifkan sakelar ini.
         /// </summary>
         public int RequiredBoxCount => requiredBoxCount;
 
         /// <summary>
+        /// Mendapatkan jumlah Box yang saat ini sedang berada di atas sakelar.
+        /// </summary>
+        public int CurrentCount => OccupyingBoxCount;
+
+        /// <summary>
         /// Mendapatkan status apakah sakelar saat ini sedang aktif ditekan oleh Box yang cocok (jumlah Box >= requiredBoxCount).
         /// </summary>
         public bool IsActive => isSwitchActive;
+
+        /// <summary>
+        /// Implementasi antarmuka ISwitchStateProvider untuk required count.
+        /// </summary>
+        int ISwitchStateProvider.RequiredCount => requiredBoxCount;
 
         /// <summary>
         /// Mengatur jumlah Box yang dibutuhkan pad ini secara dinamis (misal konfigurasi level atau pengujian unit).
@@ -38,6 +51,14 @@ namespace ProjectRocket.Gameplay
         {
             requiredBoxCount = Mathf.Max(1, count);
             UpdateSwitchState();
+            OnCountChanged?.Invoke(OccupyingBoxCount, requiredBoxCount);
+        }
+
+        protected override void OnValidate()
+        {
+            base.OnValidate();
+            requiredBoxCount = Mathf.Max(1, requiredBoxCount);
+            OnCountChanged?.Invoke(OccupyingBoxCount, requiredBoxCount);
         }
 
         /// <summary>
@@ -48,6 +69,7 @@ namespace ProjectRocket.Gameplay
         {
             base.OnMatchingBoxEnter(box);
             UpdateSwitchState();
+            OnCountChanged?.Invoke(OccupyingBoxCount, requiredBoxCount);
         }
 
         /// <summary>
@@ -58,6 +80,7 @@ namespace ProjectRocket.Gameplay
         {
             base.OnMatchingBoxExit(box);
             UpdateSwitchState();
+            OnCountChanged?.Invoke(OccupyingBoxCount, requiredBoxCount);
         }
 
         /// <summary>

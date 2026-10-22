@@ -8,9 +8,12 @@ namespace ProjectRocket.Gameplay
     /// Entitas kargo berfisika yang dapat diangkut roket dan digunakan untuk memicu pad sakelar berpasangan warna.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
-    public class Box : MonoBehaviour, IBoxStateProvider
+    public class Box : MonoBehaviour, IBoxStateProvider, IPuzzleColorEntity
     {
         [Header("Color & Identity")]
+
+        /// <summary>Pilihan tipe warna dari Inspector (otomatis menyelaraskan ColorDefinition).</summary>
+        [SerializeField] private BoxColorType colorType = BoxColorType.Red;
 
         /// <summary>Definisi warna dan identitas puzzle untuk kargo ini.</summary>
         [SerializeField] private BoxColorDefinition colorDefinition;
@@ -31,6 +34,29 @@ namespace ProjectRocket.Gameplay
 
         /// <summary>Event lokal saat status pengangkutan kargo berubah (true = dibawa, false = dilepas).</summary>
         public event System.Action<bool> OnCarriedStateChanged;
+
+        /// <summary>Event lokal saat definisi warna berubah (editor/runtime).</summary>
+        public event System.Action OnColorDefinitionChanged;
+
+        /// <summary>Event dari interface IPuzzleColorEntity.</summary>
+        public event System.Action OnColorChanged;
+
+        public Color GetCurrentModulateColor()
+        {
+            if (colorDefinition != null) return colorDefinition.ModulateColor;
+            return BoxColorDefinition.GetDefaultColor(colorType);
+        }
+
+        public Sprite GetCurrentSymbolSprite()
+        {
+            if (colorDefinition != null) return colorDefinition.SymbolSprite;
+            return null;
+        }
+
+        /// <summary>
+        /// Mendapatkan enum tipe warna.
+        /// </summary>
+        public BoxColorType ColorType => colorType;
 
         /// <summary>
         /// Mendapatkan definisi warna dan identitas kargo.
@@ -71,6 +97,39 @@ namespace ProjectRocket.Gameplay
             {
                 boxRenderer = GetComponentInChildren<SpriteRenderer>();
             }
+
+            SyncColorDefinition();
+        }
+
+        private void OnValidate()
+        {
+            SyncColorDefinition();
+        }
+
+        /// <summary>
+        /// Menyelaraskan ColorDefinition dari colorType atau sebaliknya.
+        /// </summary>
+        public void SyncColorDefinition()
+        {
+            if (colorDefinition == null || colorDefinition.ColorType != colorType)
+            {
+                var palette = BoxColorPalette.Instance;
+                if (palette != null)
+                {
+                    var def = palette.GetDefinition(colorType);
+                    if (def != null)
+                    {
+                        colorDefinition = def;
+                    }
+                }
+            }
+            else if (colorDefinition != null && colorDefinition.ColorType != colorType)
+            {
+                colorType = colorDefinition.ColorType;
+            }
+
+            OnColorDefinitionChanged?.Invoke();
+            OnColorChanged?.Invoke();
         }
 
 
@@ -120,6 +179,22 @@ namespace ProjectRocket.Gameplay
         public void SetColorDefinition(BoxColorDefinition newColorDefinition)
         {
             colorDefinition = newColorDefinition;
+            if (colorDefinition != null)
+            {
+                colorType = colorDefinition.ColorType;
+            }
+            OnColorDefinitionChanged?.Invoke();
+            OnColorChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Mengatur tipe warna kargo secara dinamis lewat enum.
+        /// </summary>
+        /// <param name="newType">Tipe warna baru.</param>
+        public void SetColorType(BoxColorType newType)
+        {
+            colorType = newType;
+            SyncColorDefinition();
         }
 
         /// <summary>

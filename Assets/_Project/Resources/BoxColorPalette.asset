@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6cb8396212e3b4e918dbd1da84940a, type: 3}
+  m_Name: BoxColorPalette
+  m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.BoxColorPalette
+  entries:
+  - colorType: 0
+    definition: {fileID: 11400000, guid: 116789c5251184f8b91bff6f94193779, type: 2}
+  - colorType: 1
+    definition: {fileID: 11400000, guid: d797511a9b7643946869ff87603c128c, type: 2}
+  - colorType: 2
+    definition: {fileID: 11400000, guid: 4a594503fb79eb72f9782fdee1325f8c, type: 2}
+  - colorType: 3
+    definition: {fileID: 11400000, guid: 72ce2619063e87a4790fa4514103cd14, type: 2}

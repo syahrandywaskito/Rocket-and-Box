@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6100000000000020}
   - component: {fileID: 6100000000000021}
   - component: {fileID: 1140000000000020}
+  - component: {fileID: 5060130406377488996}
   m_Layer: 12
   m_Name: HomePad
   m_TagString: Untagged
@@ -85,7 +86,7 @@ SpriteRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 48e93eef0688c4a259cb0eddcd8661f7, type: 3}
-  m_Color: {r: 0.9, g: 0.3, b: 0.3, a: 1}
+  m_Color: {r: 1, g: 0.18039216, b: 0.5411765, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -137,7 +138,7 @@ BoxCollider2D:
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
-    adaptiveMode: 0
+    adaptiveTiling: 0
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
@@ -183,7 +184,7 @@ BoxCollider2D:
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
-    adaptiveMode: 0
+    adaptiveTiling: 0
   m_AutoTiling: 0
   m_Size: {x: 0.9, y: 0.5}
   m_EdgeRadius: 0
@@ -199,6 +200,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22dc87675506d77768fa180c5417d1a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ProjectRocket.Gameplay::ProjectRocket.Gameplay.HomePad
-  acceptedColor: {fileID: 0}
+  acceptedColorType: 0
+  acceptedColor: {fileID: 11400000, guid: 116789c5251184f8b91bff6f94193779, type: 2}
   padRenderer: {fileID: 2120000000000020}
   initialBox: {fileID: 0}
+--- !u!114 &5060130406377488996
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000000000000020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 630d3fdb99ffbe44dbd5e45bef1caca2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Visual.BoxPadVisual
+  padRenderer: {fileID: 2120000000000020}

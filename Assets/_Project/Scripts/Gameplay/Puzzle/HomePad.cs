@@ -1,3 +1,4 @@
+using ProjectRocket.Data;
 using UnityEngine;
 
 namespace ProjectRocket.Gameplay
@@ -24,6 +25,45 @@ namespace ProjectRocket.Gameplay
         public void SetInitialBox(Box box)
         {
             initialBox = box;
+            SyncInitialBoxColor();
+        }
+
+        protected override void Awake()
+        {
+            base.Awake();
+            SyncInitialBoxColor();
+        }
+
+        protected override void OnValidate()
+        {
+            base.OnValidate();
+            SyncInitialBoxColor();
+        }
+
+        /// <summary>
+        /// Otomatis menyelaraskan warna InitialBox di atas HomePad agar cocok dengan warna HomePad.
+        /// </summary>
+        public void SyncInitialBoxColor()
+        {
+            if (initialBox != null)
+            {
+                if (initialBox.ColorType != AcceptedColorType)
+                {
+                    initialBox.SetColorType(AcceptedColorType);
+                }
+            }
+        }
+
+        public override void SetAcceptedColorType(BoxColorType newType)
+        {
+            base.SetAcceptedColorType(newType);
+            SyncInitialBoxColor();
+        }
+
+        public override void SetAcceptedColor(BoxColorDefinition newColorDef)
+        {
+            base.SetAcceptedColor(newColorDef);
+            SyncInitialBoxColor();
         }
     }
 }
