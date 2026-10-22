@@ -1,4 +1,4 @@
-# Project Rocket — Art Guidelines (v0.10)
+# Project Rocket — Art Guidelines (v0.12)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan seluruh arah art sebelumnya**: pencil vector (PRD lama), gambar level penuh di Krita, dan pixel art + smoothing shader (eksperimen tile 16/32/64 px, **dibatalkan**).
@@ -163,7 +163,7 @@ Catatan:
 | Objek | Gambar | Catatan |
 |---|---|---|
 | Box | `Box_<Warna>.png` (mis. `Box_Red.png`) | **Satu sprite per warna**, simbol pembeda sudah digambar di dalamnya **[DECIDED v0.4]** |
-| Box Spawn Pad | `Pad_Home_<Warna>.png` | Satu sprite per warna, simbol di dalamnya |
+| Box Spawn Pad | `SpawnPad.png / Pad_Home_<Warna>.png` | Satu sprite per warna, simbol di dalamnya |
 | Switch Pad | `Pad_Switch_<Warna>.png` | Satu sprite per warna; bentuknya berbeda dari Box Spawn Pad |
 | Pintu | `Door.png` | Satu gambar |
 | Landing Zone | `LandingZone.png` | Platform hijau. **Area Pendaratan (trigger) tidak digambar** di art |
@@ -280,7 +280,7 @@ Aset memakai pola **`Kategori_Nama_Keadaan_Frame`** (PascalCase dipisah undersco
 | `FlameParticleCircle.png` | Tekstur lingkaran putih tajam (`128x128 px`) untuk partikel api thruster dan debu flat cel-shaded |
 | `SparkParticleSharp.png` | Tekstur partikel spark bintang 4-sudut tajam (`128x128 px`) untuk semburan spark spawn dan ledakan |
 | `Box_<Warna>.png` | Box per warna, dengan simbol pembeda |
-| `Pad_Switch_<Warna>.png`, `Pad_Home_<Warna>.png` | Pad per warna, dengan simbol pembeda |
+| `Pad_Switch_<Warna>.png`, `SpawnPad.png / Pad_Home_<Warna>.png` | Pad per warna, dengan simbol pembeda |
 | `Icon_Thrust.png`, `Icon_TurnLeft.png`, `Icon_TurnRight.png` | Ikon tombol untuk tutorial varian Touch |
 | `Door.png` | Pintu (satu gambar) |
 
@@ -288,14 +288,13 @@ Lokasi di repo:
 
 ```
 Assets/_Project/Art/
- ├─ Animation/Rocket/     (body_anim_controller.controller, Body_animation.anim,
- │                         thruster_anim_controller.controller, thruster_animation.anim)
- ├─ Materials/            (M_RocketFlameParticle.mat, M_RocketSparkParticle.mat, M_LevelCutout.mat)
+ ├─ Animation/            (subfolder: Rocket/, BoxSpawnPad/, StartPad/)
+ ├─ LevelComponent/       (SpawnPad*.png, Tiang_F*.png, Flag_F*.png, BodyBox*.png, SteelCorner*.png, Box Symbol/)
+ ├─ Materials/            (M_RocketFlameParticle.mat, M_RocketSparkParticle.mat, M_LevelCutout.mat, M_Flag_Waving.mat)
  ├─ Rocket/               (Rocker_body_F1/F2.png, Thruster_F1/F2.png, Rocker_cutout.png,
  │                         FlameParticleCircle.png, SparkParticleSharp.png)
- ├─ Shaders/              (UIRocketCutout.shader)
+ ├─ Shaders/              (UIRocketCutout.shader, FlagWaveLit.shader)
  ├─ Tiles/                (Tile_*.png, asset Tile, LevelPalette.prefab)
- ├─ LevelElements/        (direncanakan untuk art final Box_*, Pad_Home_*, Pad_Switch_*, Door, LandingZone, StartPad)
  ├─ Backgrounds/          (direncanakan untuk background di luar frame)
  └─ UI/                   (direncanakan untuk ikon UI & tutorial)
 

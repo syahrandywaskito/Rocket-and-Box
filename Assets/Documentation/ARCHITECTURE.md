@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.30)
+# Project Rocket — Architecture & Code Guidelines (v0.34)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -77,17 +77,18 @@ Data  ←  Core  ←  Gameplay  ←  App
 Assets/
 ├── AGENTS.md                    (panduan utama AI agent)
 ├── _Project/
-│   ├── Art/                     (tile, sprite roket, material, shader UI cutout; lihat ART_GUIDELINES.md Bagian 9)
-│   │   ├── Animation/Rocket/    (body_anim_controller, Body_animation, thruster_anim_controller, thruster_animation)
-│   │   ├── Materials/           (M_RocketFlameParticle.mat, M_UIRocketCutout.mat)
-│   │   ├── Rocket/              (Rocker_body_F1/F2, Thruster_F1/F2, Rocker_cutout, FlameParticleCircle)
-│   │   ├── Shaders/             (UIRocketCutout.shader)
+│   ├── Art/                     (tile, sprite roket, level component, material, shader; lihat ART_GUIDELINES.md Bagian 9)
+│   │   ├── Animation/           (subfolder: Rocket/, BoxSpawnPad/, StartPad/)
+│   │   ├── LevelComponent/      (sprite art level: SpawnPad, Tiang, Flag, BodyBox, SteelCorner, Box Symbol/)
+│   │   ├── Materials/           (M_RocketFlameParticle.mat, M_RocketSparkParticle.mat, M_LevelCutout.mat, M_Flag_Waving.mat)
+│   │   ├── Rocket/              (Rocker_body_F1/F2, Thruster_F1/F2, Rocker_cutout, FlameParticleCircle, SparkParticleSharp)
+│   │   ├── Shaders/             (UIRocketCutout.shader, FlagWaveLit.shader)
 │   │   └── Tiles/               (Tile_*.png, asset Tile, LevelPalette.prefab)
 │   ├── Audio/                   (file klip audio .wav/.ogg)
 │   ├── Data/                    (asset ScriptableObject)
 │   │   ├── Audio/               (AudioLibrary.asset + subfolder Events/: sfx_*, ui_click, music_level)
-│   │   ├── BoxColors/           (BoxColor_Red.asset, BoxColor_Blue.asset, BoxColor_Yellow.asset = hanya ID)
-│   │   ├── BoxColorVisualSet/   (BoxColorVisualSet_Red/Blue/Yellow.asset = pemetaan sprite per warna)
+│   │   ├── BoxColors/           (BoxColor_Red.asset, BoxColor_Green.asset, BoxColor_Blue.asset, BoxColor_Orange.asset)
+│   │   ├── BoxColorVisualSet/   (BoxColorVisualSet_Red/Green/Blue/Orange.asset)
 │   │   ├── Config/              (RocketConfig.asset, LevelFrameConfig.asset, RopeConfig.asset, RocketControls.inputactions)
 │   │   ├── EventChannels/       (OnRocketDestroyed.asset, OnAudioPlayRequested.asset, ...)
 │   │   ├── Levels/              (LevelData_01.asset, ..., LevelCatalog.asset)
@@ -867,3 +868,5 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.30 | 2026-10-17 | **Camera Screen Shake, Explosion Outlines & Physics Thruster Debris (5.2, 5.4, 6.1, 7.5, 7.6, 9.4):** Procedural screen shake dengan quadratic trauma decay dan roll Z di `LevelCameraFitter` via `OnRocketDestroyed`; sinkronisasi siluet outline asap & spark ledakan tanpa alokasi GC serta lontaran serpihan sprite thruster asli roket berbobot fisika (`SpawnDebrisPieces`) pada `ExplosionEffect`. Dokumentasi `TouchControlsSetupTool` dan `FixVisualSharpnessTool`. |
 | 0.31 | 2026-10-20 | **Async Loading Session & WebGL Memory Optimization (7.2, 9.4, 9.5):** Implementasi pemuatan scene asynchronous (`SceneManager.LoadSceneAsync`) berlatar belakang di `SceneLoader` selama fase penutupan tirai `SceneTransitionScreen`, koordinasi status muat via `SceneManager.sceneLoaded`, indikator pemuatan ("Loading...") adaptif saat proses muat melebihi ambang batas di mobile browser, serta pembersihan aset tak terpakai (`Resources.UnloadUnusedAssets()`) pada saat transisi scene dan pembersihan instansiasi level (`LevelLoader`) untuk mencegah penumpukan memori (heap bloat) di WebGL mobile. |
 | 0.32 | 2026-10-22 | **Sistem 4 Warna Puzzle, Modulasi Hex & Pad Counter (4, 5.3, 9.4):** Implementasi `BoxColorType` (Merah, Hijau, Biru, Orange), `BoxColorPalette` di Resources, modulasi `SpriteRenderer.color`, simbol aksesibilitas di child `BoxSymbol`, antarmuka `IPuzzleColorEntity`, komponen `BoxPadVisual`, serta counter angka TextMeshPro pada `SwitchPadVisual`. |
+| 0.33 | 2026-10-22 | **Refactor BoxSpawnPad, Animasi 2-frame Line-Boil, Hover Bobbing & Thruster Flame (4, 5.4, 9.4):** Mengubah nama HomePad menjadi BoxSpawnPad, penambahan animasi 4 FPS line-boil (SpawnPadBody, Thrusters, SpawnPad), floating hover & thruster push, serta ParticleSystem thruster dengan modulasi warna hex 4 tipe puzzle. |
+| 0.34 | 2026-10-22 | **Polish Visual BoxSpawnPad Thruster & Simbol Buta Warna (5.4, 9.4):** Penyesuaian ukuran partikel thruster flame agar pas dengan corong thruster pad, penambahan siluet outline #140A34 (FlameLeftOutline/FlameRightOutline) dengan sinkronisasi Size over Lifetime, penerapan 3-key cel-shaded color gradient (#FFE066 -> #F48C2A -> Warna Pad pada 1.0), dan perlindungan sprite simbol aksesibilitas (PadSymbol) tetap putih murni tanpa modulasi. |

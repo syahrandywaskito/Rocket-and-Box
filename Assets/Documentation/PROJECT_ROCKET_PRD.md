@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.31)
+# Project Rocket — PRD / GDD / System Design (v0.34)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
