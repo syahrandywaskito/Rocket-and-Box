@@ -144,7 +144,7 @@ Catatan:
 - **Level dibangun dari tile 360 x 360 px** memakai **Unity 2D Tilemap** (Tile Palette) di dalam prefab level (PRD 7.4, ARCHITECTURE 7.4). Figma hanya membuat **tile** dan **sprite objek**.
 - **Tidak ada gambar level penuh.** SpriteShape, pixel art, dan shader smoothing tidak dipakai.
 - Dua Tilemap per level: `PlatformTilemap` (layer `Platform`) dan `BoundaryTilemap` (layer `Boundary`), masing-masing dengan `TilemapCollider2D` + `CompositeCollider2D`.
-- **Objek** (Start Pad, Landing Zone, Box, Home Pad, Switch Pad, Pintu) **bukan tile**. Masing-masing satu sprite yang sama untuk semua level, ditaruh sebagai prefab (6.3).
+- **Objek** (Start Pad, Landing Zone, Box, Box Spawn Pad, Switch Pad, Pintu) **bukan tile**. Masing-masing satu sprite yang sama untuk semua level, ditaruh sebagai prefab (6.3).
 
 ### 6.2 Tile
 
@@ -163,13 +163,13 @@ Catatan:
 | Objek | Gambar | Catatan |
 |---|---|---|
 | Box | `Box_<Warna>.png` (mis. `Box_Red.png`) | **Satu sprite per warna**, simbol pembeda sudah digambar di dalamnya **[DECIDED v0.4]** |
-| Home Pad | `Pad_Home_<Warna>.png` | Satu sprite per warna, simbol di dalamnya |
-| Switch Pad | `Pad_Switch_<Warna>.png` | Satu sprite per warna; bentuknya berbeda dari Home Pad |
+| Box Spawn Pad | `Pad_Home_<Warna>.png` | Satu sprite per warna, simbol di dalamnya |
+| Switch Pad | `Pad_Switch_<Warna>.png` | Satu sprite per warna; bentuknya berbeda dari Box Spawn Pad |
 | Pintu | `Door.png` | Satu gambar |
 | Landing Zone | `LandingZone.png` | Platform hijau. **Area Pendaratan (trigger) tidak digambar** di art |
 | Start Pad | `StartPad.png` | Netral |
 
-Menambah warna baru berarti menggambar tiga sprite baru (Box, Home Pad, Switch Pad) lalu membuat satu `BoxColorDefinition` (ID) dan satu `BoxColorVisualSet` di Unity.
+Menambah warna baru berarti menggambar tiga sprite baru (Box, Box Spawn Pad, Switch Pad) lalu membuat satu `BoxColorDefinition` (ID) dan satu `BoxColorVisualSet` di Unity.
 
 ### 6.4 Collision
 
@@ -310,7 +310,7 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 
 - **Tip** pink menonjol, **Landing Zone** hijau, platform netral gelap.
 - Box dan Pad perlu **simbol atau bentuk pembeda selain warna** (titik, garis, bintang) di art final, agar terbaca pemain buta warna (PRD 3.5). Placeholder cukup warna.
-- **Switch Pad** harus berbeda bentuk dari **Home Pad** meski warnanya sama.
+- **Switch Pad** harus berbeda bentuk dari **Box Spawn Pad** meski warnanya sama.
 - Tombol touch semi-transparan (nilai awal 30 sampai 50% opacity; PRD 9.1).
 - Background harus **cukup besar** untuk menutupi area tambahan di rasio layar ekstrem (PRD 7.5).
 
@@ -334,7 +334,7 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 - [ ] Tile: sisi sambung terisi penuh sampai tepi 360 px, tanpa margin transparan
 - [ ] Objek non-tile: latar transparan, margin kecil (Bagian 4.5)
 - [ ] Nama sesuai pola Bagian 9
-- [ ] Sprite per warna lengkap (Box, Home Pad, Switch Pad) dengan simbol pembeda; pivot sesuai Bagian 7
+- [ ] Sprite per warna lengkap (Box, Box Spawn Pad, Switch Pad) dengan simbol pembeda; pivot sesuai Bagian 7
 - [ ] Tip kontras dan terlihat jelas
 - [ ] Import: PPU 360, Trilinear, mipmap aktif, kompresi, Clamp sesuai Bagian 8
 - [ ] Disimpan di folder yang benar (Bagian 9)

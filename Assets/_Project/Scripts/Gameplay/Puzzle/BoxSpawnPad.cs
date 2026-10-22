@@ -4,9 +4,11 @@ using UnityEngine;
 namespace ProjectRocket.Gameplay
 {
     /// <summary>
-    /// Pad dudukan awal tempat Box diletakkan pada awal level; menerima Box-nya sendiri dan tidak mengendalikan pintu.
+    /// Pad dudukan tempat Box spawn/diletakkan pada awal level; menerima Box-nya sendiri dan tidak mengendalikan pintu.
+    /// Sebelumnya bernama HomePad.
     /// </summary>
-    public class HomePad : BoxPad
+    [AddComponentMenu("Project Rocket/Gameplay/Box Spawn Pad")]
+    public class BoxSpawnPad : BoxPad
     {
         [Header("Initial Setup")]
 
@@ -14,7 +16,7 @@ namespace ProjectRocket.Gameplay
         [SerializeField] private Box initialBox;
 
         /// <summary>
-        /// Mendapatkan kargo awal yang terkait dengan dudukan HomePad ini.
+        /// Mendapatkan kargo awal yang terkait dengan dudukan BoxSpawnPad ini.
         /// </summary>
         public Box InitialBox => initialBox;
 
@@ -41,7 +43,7 @@ namespace ProjectRocket.Gameplay
         }
 
         /// <summary>
-        /// Otomatis menyelaraskan warna InitialBox di atas HomePad agar cocok dengan warna HomePad.
+        /// Otomatis menyelaraskan warna InitialBox di atas BoxSpawnPad agar cocok dengan warna BoxSpawnPad.
         /// </summary>
         public void SyncInitialBoxColor()
         {

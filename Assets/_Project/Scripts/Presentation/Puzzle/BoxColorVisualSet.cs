@@ -19,8 +19,8 @@ namespace ProjectRocket.Presentation.Puzzle
         [Tooltip("Sprite entitas Box untuk warna ini.")]
         [SerializeField] private Sprite boxSprite;
 
-        [Tooltip("Sprite Home Pad untuk warna ini.")]
-        [SerializeField] private Sprite homePadSprite;
+        [Tooltip("Sprite Box Spawn Pad untuk warna ini.")]
+        [SerializeField] private Sprite boxSpawnPadSprite;
 
         [Tooltip("Sprite Switch Pad untuk warna ini.")]
         [SerializeField] private Sprite switchPadSprite;
@@ -36,9 +36,14 @@ namespace ProjectRocket.Presentation.Puzzle
         public Sprite BoxSprite => boxSprite;
 
         /// <summary>
-        /// Mendapatkan sprite Home Pad untuk warna ini.
+        /// Mendapatkan sprite Box Spawn Pad untuk warna ini.
         /// </summary>
-        public Sprite HomePadSprite => homePadSprite;
+        public Sprite BoxSpawnPadSprite => boxSpawnPadSprite;
+
+        /// <summary>
+        /// Backward-compatible alias untuk BoxSpawnPadSprite.
+        /// </summary>
+        public Sprite HomePadSprite => boxSpawnPadSprite;
 
         /// <summary>
         /// Mendapatkan sprite Switch Pad untuk warna ini.

@@ -728,7 +728,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1000000000000020, guid: 233d2ff1d8bc4c4a28d5680aa8307608, type: 3}
       propertyPath: m_Name
-      value: HomePad
+      value: BoxSpawnPad
       objectReference: {fileID: 0}
     - target: {fileID: 1140000000000020, guid: 233d2ff1d8bc4c4a28d5680aa8307608, type: 3}
       propertyPath: initialBox

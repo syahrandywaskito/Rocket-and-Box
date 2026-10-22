@@ -143,7 +143,7 @@ Warna diterapkan via modulasi warna `SpriteRenderer.color` pada badan Box (`Body
 2. Box **tetap tergantung** sampai ia menyentuh **Box Pad dengan warna yang sama**.
 3. Saat menyentuh Box Pad yang warnanya sama → Box **lepas otomatis** dan diam di atas pad.
 4. Menyentuh platform biasa atau pad **warna lain** → tidak lepas; hanya tabrakan fisika biasa.
-5. Jika Box dibawa kembali ke **Home Pad**-nya (tempat Box pertama kali berada), Box lepas dan kembali bisa diambil. Warna Box di atas Home Pad otomatis disinkronkan dengan warna Home Pad yang diatur via Inspector.
+5. Jika Box dibawa kembali ke **Box Spawn Pad**-nya (tempat Box pertama kali berada), Box lepas dan kembali bisa diambil. Warna Box di atas Box Spawn Pad otomatis disinkronkan dengan warna Box Spawn Pad yang diatur via Inspector.
 6. **Pintu terbuka hanya selama** Box berada di **Switch Pad**.
 7. Box yang sudah lepas di pad **bisa diambil lagi** **[DECIDED]**. Jika Box diangkat dari Switch Pad, Pintu menutup lagi.
 8. **Switch Pad Counter:** `SwitchPad` mendukung konfigurasi `requiredBoxCount` di Inspector. Jika membutuhkan lebih dari 1 Box bertipe warna sama (`requiredBoxCount > 1`), angka counter (misal `0/2`, `1/2`, `2/2`) ditampilkan di atas pad menggunakan TextMeshPro dengan font `verdanab SDF`.
@@ -154,8 +154,8 @@ Warna diterapkan via modulasi warna `SpriteRenderer.color` pada badan Box (`Body
 |---|---|
 | **Box** | Benda fisika (Rigidbody2D dinamis) dengan modulasi warna `BoxColorType` dan simbol aksesibilitas di child `BoxSymbol`. Saat dibawa, menggantung dari Grab Point lewat joint dan menambah beban roket. |
 | **Grab Point** | Titik di bagian bawah roket; menempelkan Box saat bersentuhan. Bukan bagian Tip. |
-| **Box Pad** | Platform bertanda warna (`BoxPadVisual`) yang menerima Box berwarna sama. Dua jenis: **Home Pad** dan **Switch Pad**. |
-| **Home Pad** | Pad tempat Box mulai. **Terpisah dari Switch Pad** **[DECIDED]**. Hanya menerima Box-nya sendiri; **tidak** membuka Pintu. Warna `InitialBox` otomatis selaras dengan warna Home Pad. |
+| **Box Pad** | Platform bertanda warna (`BoxPadVisual`) yang menerima Box berwarna sama. Dua jenis: **Box Spawn Pad** dan **Switch Pad**. |
+| **Box Spawn Pad** | Pad tempat Box mulai. **Terpisah dari Switch Pad** **[DECIDED]**. Hanya menerima Box-nya sendiri; **tidak** membuka Pintu. Warna `InitialBox` otomatis selaras dengan warna Box Spawn Pad. |
 | **Switch Pad** | Box Pad yang terhubung ke Pintu dengan counter dinamis (`SwitchPadVisual`). Pintu terbuka saat jumlah Box berwarna cocok di atas pad mencapai `requiredBoxCount`. |
 | **Pintu** | Rintangan solid. Terbuka hanya saat Switch Pad aktif. Saat tertutup, Tip yang menyentuhnya = hancur. |
 
@@ -166,7 +166,7 @@ Warna diterapkan via modulasi warna `SpriteRenderer.color` pada badan Box (`Body
 - Aturan Tip × Box (hancur) hanya berlaku untuk Box yang **tidak** sedang dibawa roket tersebut.
 - Badan roket tidak mengaktifkan Switch Pad; hanya Box yang cocok **[DECIDED]**.
 - Pintu yang menutup saat roket berada di dalamnya diperlakukan sebagai tabrakan biasa; Tip menyentuh = lose **[DECIDED]**.
-- **Jangan bergantung pada warna saja [DECIDED]:** setiap warna punya **simbol/bentuk** tambahan yang ikut digambar di sprite Box, Home Pad, dan Switch Pad (buta warna).
+- **Jangan bergantung pada warna saja [DECIDED]:** setiap warna punya **simbol/bentuk** tambahan yang ikut digambar di sprite Box, Box Spawn Pad, dan Switch Pad (buta warna).
 - **Joint Box [DECIDED arah: `SpringJoint2D`; parameter dituning]:** Box menggantung dengan **jarak dari Grab Point** dan terasa **memantul (bouncy)**. Parameter di `RocketConfig`: jarak diam, frequency, damping ratio.
 - **Tali visual [DECIDED v0.19]:** saat Box dibawa, tampak **tali** dari Grab Point roket ke Box agar jelas bahwa Box tergantung. Tali bergerak seperti tali biasa (melengkung saat kendur, lurus saat tegang, mengayun mengikuti Box). Posisi ujung tali di roket **dapat dituning developer** (offset terhadap Grab Point). Panjang tali **mengikuti jarak** antara roket dan Box. Tali harus **ringan** untuk WebGL. Warna tali diatur developer. Tali **hanya visual**: tidak punya Rigidbody atau collider, tidak memengaruhi gerak roket atau Box, dan **tidak pernah memicu lose**. Physics Box tetap `SpringJoint2D`. Tali bisa tampak menembus platform jika Box tersangkut di baliknya (diterima untuk MVP).
 - **Vertical slice:** satu rantai (1 Box → 1 Switch Pad → 1 Pintu), dengan Switch Pad memakai `requiredBoxCount` (awal 1). **Setelah slice:** Switch Pad butuh lebih dari satu Box; Switch Pad **menghitung** jumlah Box di atasnya dan Pintu terbuka saat jumlah ≥ `requiredBoxCount`. Desain data menyiapkan ini sejak sekarang; banyak warna juga didukung.
@@ -227,7 +227,7 @@ Hanya gambaran sistem. Pembagian class dan pola kode ada di dokumen arsitektur t
 | **Tip Detector** | Collider terpisah di ujung atas roket; satu-satunya pemicu lose (saat menyentuh benda solid) |
 | **Grabber** | Mengelola Grab Point: menempelkan Box otomatis saat bersentuhan, membuat joint penggantung, dan melepas Box saat bertemu Box Pad yang cocok |
 | **Box** | Benda fisika berwarna/ber-ID yang bisa dibawa |
-| **Box Pad** | Menerima Box dengan warna sama (Home Pad dan Switch Pad) |
+| **Box Pad** | Menerima Box dengan warna sama (Box Spawn Pad dan Switch Pad) |
 | **Switch Pad** | Box Pad yang mengirim event aktif/nonaktif ke Pintu |
 | **Door** | Terbuka hanya selama Switch Pad aktif |
 | **Landing Zone** | Platform solid + Area Pendaratan (trigger di sisi atas); memicu win setelah roket berada di area selama 0,2 detik |
@@ -302,7 +302,7 @@ Aturan penting:
 | Start Pad | Ya | Prefab (manual) | Titik muncul roket (efek pop lalu jatuh ke pad). **Aman bagi Tip** |
 | Landing Zone | Ya | Prefab (manual) | Platform solid + Area Pendaratan (trigger di sisi atas); titik tujuan |
 | Box | Ya | Prefab (manual) | Benda yang dibawa roket; punya warna |
-| Home Pad | Ya | Prefab (manual) | Tempat Box mulai; menerima Box-nya sendiri |
+| Box Spawn Pad | Ya | Prefab (manual) | Tempat Box mulai; menerima Box-nya sendiri |
 | Switch Pad | Ya | Prefab (manual) | Box Pad yang terhubung ke Pintu. Menghitung Box di atasnya (`requiredBoxCount`, awal 1) |
 | Pintu | Ya | Prefab (manual) | Menghalangi jalan; terbuka saat Switch Pad terisi |
 | Moving Obstacle | Tidak | | Rintangan bergerak |
@@ -350,7 +350,7 @@ Setiap level dibangun menggunakan **Unity 2D Tilemap** (Grid **1 x 1 unit**; sat
 1. **Buat prefab level:** duplikat dari `Level_Template.prefab` atau buat via wizard `Tools > Project Rocket > Create Level from Template...`.
 2. **Gambar platform & terrain:** gunakan Tile Palette pada GameObject `PlatformTilemap` (Layer `Platform`, dilengkapi `TilemapCollider2D` + `CompositeCollider2D`).
 3. **Gambar batas level (Boundary):** gunakan Tile Palette pada GameObject `BoundaryTilemap` di sekeliling Level Frame 32 x 18 unit (Layer `Boundary`, dilengkapi `TilemapCollider2D` + `CompositeCollider2D`).
-4. **Taruh objek interaktif:** letakkan prefab Start Pad, Landing Zone, Box, Home Pad, Switch Pad, dan Pintu sesuai rancangan puzzle. Box dan Pad menggunakan warna dari asset `BoxColorDefinition`. Tautkan `Door` ke `SwitchPad`.
+4. **Taruh objek interaktif:** letakkan prefab Start Pad, Landing Zone, Box, Box Spawn Pad, Switch Pad, dan Pintu sesuai rancangan puzzle. Box dan Pad menggunakan warna dari asset `BoxColorDefinition`. Tautkan `Door` ke `SwitchPad`.
 5. **Buat data level:** buat asset `LevelData` baru (atau dibuatkan otomatis oleh wizard) dan masukkan ke `LevelCatalog`.
 
 Catatan dan konsekuensi:
@@ -426,7 +426,7 @@ Aturan:
 - Tombol virtual hanya tampil saat **Control Scheme = Touch** (deteksi otomatis, lihat 9.6). Di desktop tidak tampil.
 - Tombol di pojok **kiri-bawah** (Thrust) dan **kanan-bawah** (Belok Kiri + Belok Kanan), dihitung dari **safe area** layar (`Screen.safeArea`) agar tidak tertutup notch/gesture bar.
 - Tombol **semi-transparan** (nilai awal sekitar 30–50% opacity) dengan indikator jelas saat ditekan, sehingga gameplay di belakangnya tetap terlihat.
-- **Control Safe Zone** = area di sekitar ketiga tombol. Level designer **tidak boleh** menaruh elemen interaktif penting di sana: Box, Home Pad, Switch Pad, Pintu, Landing Zone, Start Pad. Terrain dan Level Boundary boleh.
+- **Control Safe Zone** = area di sekitar ketiga tombol. Level designer **tidak boleh** menaruh elemen interaktif penting di sana: Box, Box Spawn Pad, Switch Pad, Pintu, Landing Zone, Start Pad. Terrain dan Level Boundary boleh.
 - Nilai awal zona (untuk dituning lewat playtest di perangkat nyata): sekitar **20% lebar x 35% tinggi** untuk pojok kiri-bawah (satu tombol) dan sekitar **30% lebar x 35% tinggi** untuk pojok kanan-bawah (dua tombol). Ukuran dan opacity tombol harus berupa parameter, bukan hardcode.
 - Di editor, sediakan **gizmo/overlay zona aman** di Scene view agar level designer bisa melihatnya saat membuat level.
 
@@ -585,7 +585,7 @@ Untuk sementara, elemen level masih memakai placeholder berupa shape sederhana b
 | Start Pad | Persegi panjang pipih berwarna netral |
 | Landing Zone | Persegi panjang hijau |
 | Box | Persegi dengan warna sesuai ID warna (placeholder; art final memakai sprite per warna) |
-| Home Pad / Switch Pad | Persegi pipih berwarna sama dengan Box-nya; Switch Pad diberi penanda berbeda (misalnya lingkaran kecil di tengah) |
+| Box Spawn Pad / Switch Pad | Persegi pipih berwarna sama dengan Box-nya; Switch Pad diberi penanda berbeda (misalnya lingkaran kecil di tengah) |
 | Pintu | Persegi panjang tegak berwarna coklat; saat terbuka disembunyikan atau dibuat transparan |
 
 Aturan:
@@ -678,12 +678,12 @@ Struktur folder proyek **[DECIDED]** didefinisikan di **`ARCHITECTURE.md` Bagian
 | OQ-6 | *Digantikan v0.17 oleh OQ-24:* tidak ada state diam menunggu input pertama. |
 | OQ-7 | Web (WebGL), PC dan mobile seamless, kontrol sederhana. |
 | OQ-8 | Art style: lihat `ART_GUIDELINES.md` (vektor flat minimal di Figma, ekspor PNG, tile 360 x 360 px = 1 unit, PPU 360; tanpa pixel art dan tanpa shader smoothing). Menggantikan arah Krita 1280 x 720 dan eksperimen pixel art (dibatalkan). |
-| OQ-9 | Box diambil otomatis; lepas otomatis hanya saat menyentuh Box Pad **berwarna sama**; jika tidak, tetap tergantung sampai dikembalikan ke Home Pad. |
+| OQ-9 | Box diambil otomatis; lepas otomatis hanya saat menyentuh Box Pad **berwarna sama**; jika tidak, tetap tergantung sampai dikembalikan ke Box Spawn Pad. |
 | OQ-10 | Pintu terbuka hanya selama Box berada di Switch Pad. |
 | OQ-11 | Box menggantung dan berayun lewat joint. |
 | OQ-12 | Orientasi **landscape**. |
 | OQ-13 | Unity **6000.6.0f1**, **URP 2D**. |
-| OQ-14 | Box yang lepas di pad **bisa diambil lagi**; Home Pad **terpisah** dari Switch Pad. |
+| OQ-14 | Box yang lepas di pad **bisa diambil lagi**; Box Spawn Pad **terpisah** dari Switch Pad. |
 | OQ-15 | Kamera **statis**, satu level per layar, untuk MVP. Masalah tombol touch diselesaikan lewat Control Safe Zone (9.1), bukan kamera follow. |
 | OQ-16 | Kontrol diganti menjadi **tiga input**: Thrust (`W`/Panah Atas/Spasi), Belok Kiri (`A`/Panah Kiri), Belok Kanan (`D`/Panah Kanan); tombol PC dapat di-rebind di Settings (Post-MVP). Mobile: Thrust kiri-bawah, Belok kiri/kanan di kanan-bawah. Alasan: pendekatan dua tombol terlalu sulit dikontrol. |
 | OQ-17 | Landing Zone = **Safe Zone**: Tip menyentuhnya tidak crash. **Roket tidak boleh membeku** setelah menang; berhenti lembut lewat peredaman bertahap. Alasan: roket yang berhenti kaku saat menyentuh Landing Zone terasa kurang enak. |
@@ -697,7 +697,7 @@ Struktur folder proyek **[DECIDED]** didefinisikan di **`ARCHITECTURE.md` Bagian
 | OQ-25 | **Start Pad aman bagi Tip.** |
 | OQ-26 | Setelah level terakhir kembali ke **Level Select** (kelak Area Select). |
 | OQ-27 | Box yang dibawa **tidak bertabrakan sama sekali** dengan roket; Box yang tidak dibawa = Tip menyentuh adalah lose. |
-| OQ-28 | Sprite **per warna** untuk Box, Home Pad, dan Switch Pad; `BoxColorDefinition` hanya berisi **ID warna**. |
+| OQ-28 | Sprite **per warna** untuk Box, Box Spawn Pad, dan Switch Pad; `BoxColorDefinition` hanya berisi **ID warna**. |
 | OQ-29 | Tip harus **kontras**, tidak harus pink; warnanya per area. |
 | OQ-30 | ~~Kualitas grafis dapat diatur pemain~~ **dibatalkan v0.20**: tidak ada pengaturan grafis (game web, tampilan dijaga sederhana). |
 | OQ-33 | **Settings sederhana:** hanya slider Musik dan slider SFX. |
@@ -766,7 +766,7 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | A-32 | Spawn detail | Pop dengan **easing in-out** (`RocketSpawnTimer`); physics aktif, roket jatuh pendek ke Start Pad; kontrol aktif setelah `spawnDurationSeconds` (awal 0,6 detik) | [x] |
 | A-33 | Alur tutorial | Tampil setelah level dimuat dan sebelum spawn; game dijeda; sekali per mekanik; status disimpan; `LevelData` memuat daftar `TutorialData` | [x] |
 | A-34 | Navigasi PC pop-up | `Enter` atau `Esc` menutup; OK terfokus otomatis; tombol gameplay tidak menutup; input diabaikan sesaat setelah muncul | [x] |
-| A-35 | Pemetaan ID → sprite | `BoxColorDefinition` hanya ID; `BoxColorVisualSet` (Presentation) memetakan ID ke sprite Box/Home Pad/Switch Pad. Warna baru = 1 definition + 1 visual set | [x] |
+| A-35 | Pemetaan ID → sprite | `BoxColorDefinition` hanya ID; `BoxColorVisualSet` (Presentation) memetakan ID ke sprite Box/Box Spawn Pad/Switch Pad. Warna baru = 1 definition + 1 visual set | [x] |
 | A-36 | Kualitas grafis | **DITOLAK:** tidak ada pengaturan grafis untuk pemain. Settings hanya slider Musik dan SFX | [x] |
 | A-37 | Alur transisi level | `OnLevelTransitionStarted` → layar menutup → `OnLevelTransitionCovered` → level dimuat → `OnLevelLoaded` → layar membuka; level terakhir → `OnLevelSelectRequested` | [x] |
 | A-38 | `winTransitionDelaySeconds` | Awal 1,0 detik | [x] |
@@ -815,7 +815,7 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | Grab Point | Titik di bagian bawah roket untuk membawa Box |
 | Box | Benda berwarna yang dibawa roket untuk mengaktifkan Switch Pad |
 | Box Pad | Platform bertanda warna yang menerima Box berwarna sama |
-| Home Pad | Pad tempat Box mulai (terpisah dari Switch Pad) |
+| Box Spawn Pad | Pad tempat Box mulai (terpisah dari Switch Pad) |
 | Control Safe Zone | Area di sekitar tombol touch yang tidak boleh berisi elemen interaktif penting |
 | Tilemap / Tile | Unity 2D Tilemap pada prefab level. Satu tile = 1 unit = 360 x 360 px art vektor dari Figma (PPU 360). Collider otomatis lewat `TilemapCollider2D` + `CompositeCollider2D` |
 | Switch Pad (Switch) | Box Pad yang terhubung ke Pintu |
@@ -838,8 +838,8 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | 0.3 | 2026-10-03 | Pemain bebas bergerak; Tip menyentuh apa pun (termasuk Landing Zone) = hancur; win = bagian selain Tip |
 | 0.3.1 | 2026-10-03 | Kasus tepi: badan menyentuh Landing Zone dari samping tetap win |
 | 0.4 | 2026-10-03 | OQ-4 s/d OQ-8 diputuskan (batas level berbahaya, tanpa fuel, mulai saat input pertama, target Web, art pencil vector). Ditambah mekanik Box + Switch + Pintu. Kill Plane dihapus (level tertutup). Ditambah bagian Platform Web. OQ baru: OQ-9 s/d OQ-13. |
-| 0.5 | 2026-10-03 | OQ-9 s/d OQ-13 diputuskan (grab otomatis + pencocokan warna, pintu hanya saat Box di pad, Box berayun, landscape, Unity 6000.6.0f1 + URP 2D). Ditambah Box Pad/Home Pad/Switch Pad, alur level authoring SpriteShape (7.4). OQ baru: OQ-14, OQ-15. |
-| 0.6 | 2026-10-03 | OQ-14 dan OQ-15 diputuskan: Box bisa diambil lagi (dengan aturan anti re-grab instan), Home Pad terpisah, kamera statis untuk MVP. Ditambah Control Safe Zone untuk tombol touch (9.1). Tidak ada Open Question kritis tersisa. |
+| 0.5 | 2026-10-03 | OQ-9 s/d OQ-13 diputuskan (grab otomatis + pencocokan warna, pintu hanya saat Box di pad, Box berayun, landscape, Unity 6000.6.0f1 + URP 2D). Ditambah Box Pad/Box Spawn Pad/Switch Pad, alur level authoring SpriteShape (7.4). OQ baru: OQ-14, OQ-15. |
+| 0.6 | 2026-10-03 | OQ-14 dan OQ-15 diputuskan: Box bisa diambil lagi (dengan aturan anti re-grab instan), Box Spawn Pad terpisah, kamera statis untuk MVP. Ditambah Control Safe Zone untuk tombol touch (9.1). Tidak ada Open Question kritis tersisa. |
 | 0.7 | 2026-10-03 | Input PC: Panah dan A/D aktif bersamaan. Ditambah 10.4: placeholder art berupa shape sederhana. |
 | 0.8 | 2026-10-03 | **Kontrol direvisi:** dari dua tombol (tiap tombol = satu thruster) menjadi tiga input terpisah: Thrust, Belok Kiri, Belok Kanan, karena skema lama terlalu sulit dikontrol. Rebinding PC di Settings (Post-MVP). Layout mobile: Thrust kiri-bawah, Belok kanan-bawah. Fisika (4.1), parameter (4.2), Safe Zone (9.1), level 1-4, placeholder roket disesuaikan. |
 | 0.9 | 2026-10-03 | Ditambah 7.5 Level Frame dan Kamera (32 x 18 unit, referensi 1280 x 720 px, pusat di (0, 0)); catatan ukuran canvas web dan resolusi render di Bagian 11. |
@@ -867,4 +867,4 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | 0.29 | 2026-10-17 | **Penghapusan `StartScreen` & Partikel Thruster Flat Cel-Shaded (9.2, 10.2):** Menghapus layar `StartScreen` yang redundan sehingga game langsung masuk ke `MainMenuScreen`. Mengganti `SpriteRenderer` statis pada `FlameLeft`/`FlameRight` di `Rocket.prefab` dengan `ParticleSystem` bergaya flat cel-shaded (`GradientMode.Fixed` selaras palet `Rocker_body_F1.png`, alpha 100% solid opaque shrink-to-zero). |
 | 0.30 | 2026-10-17 | **Animasi 2-Frame Line-Boil Roket & Landing Squish (10.2, 10.4, 16):** Menambahkan animasi 2-frame (4 FPS) pada badan roket (`Rocker_body_F1/F2.png`) dan thruster (`Thruster_F1/F2.png`), serta efek satu siklus *Landing Squish & Jiggle* saat mendarat bertumpu pada thruster di `RocketVisual`. Audit dan sinkronisasi penuh seluruh dokumentasi. |
 | 0.31 | 2026-10-17 | **Juicy Spawn Pop, Dynamic Landing Dust, Screen Shake & Explosion Outlines (10.2):** Menambahkan semburan debu dinamis ber-outline saat mendarat (`LandingDustEffect`), 3-fase spawn pop elastis dan letupan spark (`RocketSpawnTimer`), screen shake prosedural trauma decay (`LevelCameraFitter`), outline ledakan asap/spark tanpa alokasi GC & serpihan fisik thruster (`ExplosionEffect`), serta haptic feedback di WebGL mobile (`PlatformSignals.jslib`). |
-| 0.32 | 2026-10-22 | **Sistem 4 Warna Puzzle, Modulasi Hex & Pad Counter (3.5, 10.4):** Implementasi 4 tipe warna puzzle (`BoxColorType`: Merah `#FF2E8A` + Rectangle, Hijau `#3CFFAE` + Triangle, Biru `#759CEA` + Circle, Orange `#FFB49E` + Star) dengan modulasi `SpriteRenderer.color`, sinkronisasi visual Box & Pad realtime via Inspector, sinkronisasi otomatis Box di atas HomePad, serta penampil counter teks angka multi-box pada SwitchPad. |
+| 0.32 | 2026-10-22 | **Sistem 4 Warna Puzzle, Modulasi Hex & Pad Counter (3.5, 10.4):** Implementasi 4 tipe warna puzzle (`BoxColorType`: Merah `#FF2E8A` + Rectangle, Hijau `#3CFFAE` + Triangle, Biru `#759CEA` + Circle, Orange `#FFB49E` + Star) dengan modulasi `SpriteRenderer.color`, sinkronisasi visual Box & Pad realtime via Inspector, sinkronisasi otomatis Box di atas BoxSpawnPad, serta penampil counter teks angka multi-box pada SwitchPad. || 0.33 | 2026-10-22 | **Refactor BoxSpawnPad, Animasi 2-frame Line-Boil, Hover Bobbing & Thruster Flame (3.5, 10.4):** Pengubahan nama dari HomePad menjadi BoxSpawnPad, penambahan animasi 4 FPS line-boil (Body, Thrusters, Pad), efek floating hover & thruster push, serta ParticleSystem thruster dengan modulasi warna hex 4 tipe puzzle (#FF2E8A, #3CFFAE, #759CEA, #FFB49E). |

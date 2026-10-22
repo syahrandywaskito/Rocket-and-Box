@@ -207,9 +207,9 @@ namespace ProjectRocket.Editor.Tools
                 CheckSafeZoneOverlap(landingZones[0].GetComponentInChildren<Collider2D>(), "LandingZone", list);
             }
 
-            // 6. Periksa Elemen Puzzle: Box, HomePad, SwitchPad, Door
+            // 6. Periksa Elemen Puzzle: Box, BoxSpawnPad, SwitchPad, Door
             Box[] boxes = levelGo.GetComponentsInChildren<Box>(true);
-            HomePad[] homePads = levelGo.GetComponentsInChildren<HomePad>(true);
+            BoxSpawnPad[] spawnPads = levelGo.GetComponentsInChildren<BoxSpawnPad>(true);
             SwitchPad[] switchPads = levelGo.GetComponentsInChildren<SwitchPad>(true);
             Door[] doors = levelGo.GetComponentsInChildren<Door>(true);
 
@@ -223,14 +223,14 @@ namespace ProjectRocket.Editor.Tools
                     continue;
                 }
 
-                bool hasMatchingHome = false;
-                foreach (var hp in homePads)
+                bool hasMatchingSpawnPad = false;
+                foreach (var sp in spawnPads)
                 {
-                    if (hp.AcceptedColor == color) { hasMatchingHome = true; break; }
+                    if (sp.AcceptedColor == color) { hasMatchingSpawnPad = true; break; }
                 }
-                if (!hasMatchingHome)
+                if (!hasMatchingSpawnPad)
                 {
-                    list.Add(new ValidationEntry(MessageType.Warning, $"Box '{box.name}' (Warna: {color.ColorName}) tidak memiliki HomePad dengan warna sama.", box));
+                    list.Add(new ValidationEntry(MessageType.Warning, $"Box '{box.name}' (Warna: {color.ColorName}) tidak memiliki BoxSpawnPad dengan warna sama.", box));
                 }
 
                 bool hasMatchingSwitch = false;

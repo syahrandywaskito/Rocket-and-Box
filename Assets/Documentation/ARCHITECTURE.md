@@ -274,7 +274,7 @@ Level_05 (prefab)
  │   └─ BoundaryTilemap  Tilemap, TilemapRenderer, TilemapCollider2D + CompositeCollider2D (Layer Boundary)
  ├─ StartPad
  ├─ LandingZone
- ├─ HomePad_Red  + Box_Red
+ ├─ BoxSpawnPad_Red  + Box_Red
  ├─ SwitchPad_Red
  └─ Door_A        (ditautkan ke SwitchPad_Red lewat Inspector)
 ```
@@ -327,7 +327,7 @@ Langkah wajib di `LevelLoader`:
 
 | Tool | Fungsi |
 |---|---|
-| `LevelValidator` | Memeriksa level: ada tepat 1 `StartPad` dan `LandingZone` (dengan child `LandingArea` berupa trigger); `Grid` ber-cell size 1 x 1 dengan `PlatformTilemap` (layer `Platform`) dan `BoundaryTilemap` (layer `Boundary`), masing-masing memiliki `TilemapCollider2D` (Used By Composite), `CompositeCollider2D`, dan `Rigidbody2D` Static; `BoundaryTilemap` menutup seluruh tepi Level Frame tanpa celah; setiap Box punya Home Pad dan Switch Pad berwarna sama; Pintu tertaut ke Switch Pad; semua tile, collider, dan renderer berada di dalam Level Frame; elemen penting tidak berada di Control Safe Zone (PRD 9.1) |
+| `LevelValidator` | Memeriksa level: ada tepat 1 `StartPad` dan `LandingZone` (dengan child `LandingArea` berupa trigger); `Grid` ber-cell size 1 x 1 dengan `PlatformTilemap` (layer `Platform`) dan `BoundaryTilemap` (layer `Boundary`), masing-masing memiliki `TilemapCollider2D` (Used By Composite), `CompositeCollider2D`, dan `Rigidbody2D` Static; `BoundaryTilemap` menutup seluruh tepi Level Frame tanpa celah; setiap Box punya Box Spawn Pad dan Switch Pad berwarna sama; Pintu tertaut ke Switch Pad; semua tile, collider, dan renderer berada di dalam Level Frame; elemen penting tidak berada di Control Safe Zone (PRD 9.1) |
 | `PlayFromLevelTool` | Tombol "Play dari level ini" agar tidak perlu melewati menu |
 | `ControlSafeZoneGizmo` | Menampilkan Control Safe Zone di Scene view |
 | `LevelFrameGizmo` | Menggambar kotak Level Frame di Scene view (termasuk di Prefab Mode) memakai `LevelFrameConfig`, sebagai acuan saat menggambar level |
@@ -437,7 +437,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `BoxAttachment` | Membuat dan menghapus `SpringJoint2D` penggantung Box (jarak dari roket, terasa memantul) |
 | `Box` | Menyimpan warna dan status Box (dibawa atau tidak) |
 | `BoxPad` | Menerima Box berwarna sama dan melaporkan penerimaannya (kelas dasar) |
-| `HomePad` | Pad asal Box; menerima Box-nya sendiri |
+| `BoxSpawnPad` | Pad asal Box; menerima Box-nya sendiri |
 | `SwitchPad` | Menghitung Box di atasnya (`requiredBoxCount`, awal 1) dan melaporkan aktif/nonaktif ke Pintu |
 | `Door` | Membuka/menutup collider Pintu berdasarkan status `SwitchPad` |
 | `LandingArea` | Trigger di sisi atas platform Landing Zone: mendeteksi roket (bagian mana pun) berada di dalam area, memberi tahu `LandingHoldTimer` setiap langkah fisika, dan melaporkan `OnLandingZoneReached` saat hold selesai. Serialized field: `holdDurationSeconds`, `exitGraceSeconds`. Prefab `LandingZone` = platform solid + child `LandingArea` |
@@ -455,7 +455,7 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `BoxVisual`, `DoorVisual`, `SwitchPadVisual`, `BoxPadVisual` | Tampilan dan animasi transformasi lokal. `BoxVisual` menerapkan modulasi warna dan simbol aksesibilitas, `BoxPadVisual`/`SwitchPadVisual` menerapkan modulasi warna pad dan counter angka (`TMPro`) multi-box |
 | `BoxColorDefinition` | Asset ScriptableObject identitas warna puzzle (Merah `#FF2E8A`, Hijau `#3CFFAE`, Biru `#759CEA`, Orange `#FFB49E`), memuat `BoxColorType`, warna modulasi hex, dan sprite simbol |
 | `BoxColorPalette` | ScriptableObject palet global di `Resources/BoxColorPalette.asset` untuk pemetaan instan `BoxColorType` ke `BoxColorDefinition` |
-| `BoxColorVisualSet` | Asset per warna (opsional / fallback): memetakan satu `BoxColorDefinition` ke sprite Box, Home Pad, dan Switch Pad |
+| `BoxColorVisualSet` | Asset per warna (opsional / fallback): memetakan satu `BoxColorDefinition` ke sprite Box, Box Spawn Pad, dan Switch Pad |
 | `RopeVisual` | Menyimulasikan tali (Verlet) dan menggambarnya lewat `LineRenderer`. Mendengarkan `OnBoxGrabbed`/`OnBoxReleased`. Tanpa Rigidbody/collider, array titik dialokasikan sekali. **[DECIDED]** Panjang tali mengikuti jarak aktual roket-Box (jarak diam segmen dihitung tiap frame dari jarak ujung, tanpa alokasi). Ringan untuk WebGL. |
 | `LevelTransitionScreen` | **Transisi Antar Level (Cutout Siluet Roket).** Menutup layar dengan efek lubang transparan berbentuk siluet roket (`Rocker_cutout.png` + `UIRocketCutout.shader`) yang mengikuti posisi roket di layar saat `OnLevelTransitionStarted` (area luar hitam), me-raise `OnLevelTransitionCovered` saat tertutup penuh, lalu membuka kembali cutout saat `OnLevelLoaded` **[DECIDED v0.25; detail A-64 s/d A-67]** |
 | `SceneTransitionScreen` | **Transisi Antar Scene (Wipe Kiri → Kanan).** Menyapu viewport dari kiri ke kanan menggunakan satu tirai solid (dengan slot `transitionSprite` `1280 x 720` opsional dan easing juice) khusus saat perpindahan scene `MainMenu` ⇄ `Game`. Bertahan lintas scene (`PersistAcrossScenes`) **[DECIDED v0.25; direvisi PRD v0.29]** |
@@ -543,7 +543,7 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 | `LandingArea` | Trigger di sisi atas Landing Zone (deteksi hold) |
 | `StartPad` | Platform Start Pad (Tip aman) |
 | `Box` | Box |
-| `BoxPad` | Home Pad dan Switch Pad |
+| `BoxPad` | Box Spawn Pad dan Switch Pad |
 | `Door` | Pintu tertutup |
 
 - Gunakan **layer/tag, bukan nama objek**, untuk membedakan benda.
@@ -559,7 +559,7 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 
 | Ingin menambah | Langkah |
 |---|---|
-| **Warna Box baru** | Buat asset `BoxColorDefinition` (ID baru) dan satu `BoxColorVisualSet` berisi sprite Box/Home Pad/Switch Pad warna itu → pilih ID di Box dan Pad. Tanpa kode. |
+| **Warna Box baru** | Buat asset `BoxColorDefinition` (ID baru) dan satu `BoxColorVisualSet` berisi sprite Box/Box Spawn Pad/Switch Pad warna itu → pilih ID di Box dan Pad. Tanpa kode. |
 | **Tutorial baru** | Buat asset `TutorialData` → tambahkan ke `LevelData` level yang memperkenalkan mekanik itu. Tanpa kode. |
 | **Level baru** | Lihat 7.4. Tanpa kode. |
 | **Mekanik baru** (mis. Wind Zone) | Buat satu komponen Gameplay baru (satu tugas) + prefab + (opsional) `Visual` child. Daftarkan di `LevelValidator` jika punya aturan. Jangan ubah komponen lama. |
