@@ -315,7 +315,7 @@ MonoBehaviour:
   flameOutlineColor:
     serializedVersion: 2
     rgba: 4281600532
-  flameOutlineThickness: 0.15
+  flameOutlineThickness: 0.08
   enableHover: 1
   hoverFrequency: 2.5
   hoverAmplitude: 0.04
@@ -400,8 +400,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.28
-      minScalar: 0.18
+      scalar: 0.36
+      minScalar: 0.24
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -417,8 +417,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 2.2
-      minScalar: 1.5
+      scalar: 3.2
+      minScalar: 2.2
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -756,7 +756,7 @@ ParticleSystem:
     m_BurstCount: 0
     m_Bursts: []
   SizeModule:
-    enabled: 0
+    enabled: 1
     curve:
       serializedVersion: 3
       minMaxState: 1
@@ -767,18 +767,36 @@ ParticleSystem:
         m_Curve:
         - serializedVersion: 3
           time: 0
-          value: 0
-          inSlope: 0
-          outSlope: 1
+          value: 0.85
+          inSlope: 1.4999998
+          outSlope: 1.4999998
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.2
+          value: 1.15
+          inSlope: 0.24999988
+          outSlope: 0.24999988
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.65
+          value: 0.7
+          inSlope: -1.5
+          outSlope: -1.5
           tangentMode: 0
           weightedMode: 0
           inWeight: 0.33333334
           outWeight: 0.33333334
         - serializedVersion: 3
           time: 1
-          value: 1
-          inSlope: 1
-          outSlope: 0
+          value: 0
+          inSlope: -1.9999999
+          outSlope: -1.9999999
           tangentMode: 0
           weightedMode: 0
           inWeight: 0.33333334
@@ -918,7 +936,7 @@ ParticleSystem:
         m_RotationOrder: 4
     separateAxes: 0
   ColorModule:
-    enabled: 1
+    enabled: 0
     gradient:
       serializedVersion: 2
       minMaxState: 1
@@ -2698,8 +2716,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.28
-      minScalar: 0.18
+      scalar: 0.36
+      minScalar: 0.24
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -2715,8 +2733,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 2.2
-      minScalar: 1.5
+      scalar: 3.2
+      minScalar: 2.2
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -3054,7 +3072,7 @@ ParticleSystem:
     m_BurstCount: 0
     m_Bursts: []
   SizeModule:
-    enabled: 0
+    enabled: 1
     curve:
       serializedVersion: 3
       minMaxState: 1
@@ -3065,18 +3083,36 @@ ParticleSystem:
         m_Curve:
         - serializedVersion: 3
           time: 0
-          value: 0
-          inSlope: 0
-          outSlope: 1
+          value: 0.85
+          inSlope: 1.4999998
+          outSlope: 1.4999998
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.2
+          value: 1.15
+          inSlope: 0.24999988
+          outSlope: 0.24999988
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.65
+          value: 0.7
+          inSlope: -1.5
+          outSlope: -1.5
           tangentMode: 0
           weightedMode: 0
           inWeight: 0.33333334
           outWeight: 0.33333334
         - serializedVersion: 3
           time: 1
-          value: 1
-          inSlope: 1
-          outSlope: 0
+          value: 0
+          inSlope: -1.9999999
+          outSlope: -1.9999999
           tangentMode: 0
           weightedMode: 0
           inWeight: 0.33333334
@@ -3216,7 +3252,7 @@ ParticleSystem:
         m_RotationOrder: 4
     separateAxes: 0
   ColorModule:
-    enabled: 1
+    enabled: 0
     gradient:
       serializedVersion: 2
       minMaxState: 1
@@ -5160,8 +5196,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.28
-      minScalar: 0.18
+      scalar: 0.36
+      minScalar: 0.24
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -5177,8 +5213,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 2.2
-      minScalar: 1.5
+      scalar: 3.2
+      minScalar: 2.2
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -7476,8 +7512,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.28
-      minScalar: 0.18
+      scalar: 0.36
+      minScalar: 0.24
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -7493,8 +7529,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 2.2
-      minScalar: 1.5
+      scalar: 3.2
+      minScalar: 2.2
       maxCurve:
         serializedVersion: 2
         m_Curve: []
