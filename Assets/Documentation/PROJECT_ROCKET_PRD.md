@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.35)
+# Project Rocket — PRD / GDD / System Design (v0.36)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -573,26 +573,27 @@ Arah art, palet, tools (Figma), ukuran (tile 360 x 360 px = 1 unit, PPU 360), da
 - Loop suara thruster, SFX crash, grab, switch, pintu, win, musik santai.
 - **Web:** browser memblokir audio sebelum ada interaksi pengguna, jadi audio hanya mulai setelah tap/klik pertama (misalnya tombol Play).
 
-### 10.4 Placeholder Art (Fase Saat Ini) [DECIDED]
+### 10.4 Status Visual Elemen & Art Final [DECIDED v0.36]
 
-Untuk sementara, elemen level masih memakai placeholder berupa shape sederhana bergaya flat color, sedangkan **Roket sudah memakai sprite vektor 2-frame** (`Rocker_body_F1/F2.png` dan `Thruster_F1/F2.png`).
+Sebagian besar elemen permainan kini telah memiliki aset seni vektor final dengan animasi 2-frame (*line-boil* 4 FPS), sistem warna, dan efek visual juice:
 
 | Entitas | Status Visual Saat Ini |
 |---|---|
-| Roket | Sprite vektor 2-frame (`Rocker_body_F1/F2.png` untuk badan + Tip magenta kontras, `Thruster_F1/F2.png` untuk thruster kiri/kanan) + `ParticleSystem` flat cel-shaded untuk nyala api thruster |
-| Platform / terrain | Tile placeholder: persegi 1 x 1 unit abu gelap pada `PlatformTilemap` (collider otomatis dari Tilemap) |
-| Level Boundary | Tile placeholder lebih gelap dari platform pada `BoundaryTilemap` |
-| Start Pad | Persegi panjang pipih berwarna netral |
-| Landing Zone | Persegi panjang hijau |
-| Box | Persegi dengan warna sesuai ID warna (placeholder; art final memakai sprite per warna) |
-| Box Spawn Pad / Switch Pad | Persegi pipih berwarna sama dengan Box-nya; Switch Pad diberi penanda berbeda (misalnya lingkaran kecil di tengah) |
-| Pintu | Persegi panjang tegak berwarna coklat; saat terbuka disembunyikan atau dibuat transparan |
+| Roket | Sprite vektor 2-frame (Rocker_body_F1/F2.png untuk badan + Tip magenta kontras, Thruster_F1/F2.png untuk thruster kiri/kanan) + ParticleSystem flat cel-shaded untuk nyala api thruster + partikel ledakan & debu pendaratan dinamis |
+| Platform / Terrain | Tilemap Area 1 (PlatformTilemap, BoundaryTilemap) dengan garis tepi luar solid menyatu via TilemapCompositeOutline |
+| Start Pad | Sprite vektor final dengan animasi 2-frame line-boil pada alas (Startpad_F1/F2.png), tiang (Pole_F1/F2.png), dan bendera (Flag_F1/F2.png + shader berkibar FlagWaveLit.shader) |
+| Landing Zone | Sprite vektor final dengan animasi 2-frame line-boil pada alas (LandingPad_F1/F2.png), menara (LandingPadTower_F1/F2.png), mesin daya (LandingPadPower_F1/F2.png), dan antena sinyal (LandingPadSignal_F1/F2.png). Dilengkapi efek lampu sinyal berkedip pelan (SignalLightPulse pada SignalLight dengan glow sprite #43FF62 tanpa komponen Light2D demi kestabilan unlit fallback URP) |
+| Box | Sprite vektor final 4 warna (BoxColorType: Merah, Hijau, Biru, Orange) dengan simbol aksesibilitas di child BoxSymbol, tali visual Verlet (RopeVisual), serta animasi spawn elastis 3-fase dan semburan spark tajam ber-outline #140A34 |
+| Box Spawn Pad | Sprite vektor final 2-frame line-boil (SpawnPadBody_F1/F2.png, ThrusterBoxSpawnPad_F1/F2.png, SpawnPad_F1/F2.png), partikel thruster flame flat cel-shaded dengan siluet outline #140A34, simbol buta warna putih murni, serta efek floating hover |
+| Switch Pad | Sprite vektor final dengan modulasi warna pad, simbol aksesibilitas di child BoxSymbol, dan penampil counter angka TextMeshPro multi-box |
+| Pintu | Sprite pintu berwarna sesuai mekanisme puzzle; terbuka saat Box diletakkan di Switch Pad |
+| Background Level & Ambient | Background sprite (Background Area 1.1.png dengan PPU diselaraskan ke frame kamera) + partikel ambient debu melayang berkedip pelan (BackgroundParticles dengan bentuk lingkaran halus CircleParticle.png, warna #FAC5F4 alpha 75%, sorting order -9) |
+| Foliage & Lingkungan | Tanaman dan sulur interaktif Area 1 dengan shader foliage bergerak (FoliageLit.shader, VineHangingLit.shader, VineLineLit.shader) serta fisika ayunan saat tersentuh fisik (InteractiveVine) |
 
 Aturan:
-- Pakai sprite bawaan Unity (2D > Sprites: Square, Triangle, Circle, dll) dan warna datar untuk elemen yang belum punya aset final.
 - **Tip harus selalu mudah dibedakan** dari bagian roket lain (warna menonjol), karena Tip adalah bahaya utama.
-- Placeholder hanya hidup di child `Visual` (ARCHITECTURE 5.1), sehingga menggantinya dengan art final tidak mengubah logika. **Pengecualian:** tile placeholder berada di Tilemap pada prefab level.
-- Simbol pembeda warna untuk aksesibilitas (3.5) belum wajib di placeholder; cukup warna.
+- Efek visual dan animasi hanya hidup di child Visual (ARCHITECTURE 5.1), sehingga tidak mengganggu logika gameplay.
+- **Pencahayaan URP 2D:** Jangan menambahkan komponen Light2D pada prefab elemen tanpa sistem pencahayaan global yang terkonfigurasi, karena ketiadaan Global Light 2D akan memicu pipeline lit yang mematikan fallback unlit dan menggelapkan seluruh level. Gunakan pendekatan SpriteRenderer glow overlay untuk efek cahaya lokal.
 
 ---
 
@@ -870,3 +871,4 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | 0.32 | 2026-10-22 | **Sistem 4 Warna Puzzle, Modulasi Hex & Pad Counter (3.5, 10.4):** Implementasi 4 tipe warna puzzle (`BoxColorType`: Merah `#FF2E8A` + Rectangle, Hijau `#3CFFAE` + Triangle, Biru `#759CEA` + Circle, Orange `#FFB49E` + Star) dengan modulasi `SpriteRenderer.color`, sinkronisasi visual Box & Pad realtime via Inspector, sinkronisasi otomatis Box di atas BoxSpawnPad, serta penampil counter teks angka multi-box pada SwitchPad. || 0.33 | 2026-10-22 | **Refactor BoxSpawnPad, Animasi 2-frame Line-Boil, Hover Bobbing & Thruster Flame (3.5, 10.4):** Pengubahan nama dari HomePad menjadi BoxSpawnPad, penambahan animasi 4 FPS line-boil (Body, Thrusters, Pad), efek floating hover & thruster push, serta ParticleSystem thruster dengan modulasi warna hex 4 tipe puzzle (#FF2E8A, #3CFFAE, #759CEA, #FFB49E). |
 | 0.34 | 2026-10-22 | **Polish Visual BoxSpawnPad Thruster & Simbol Buta Warna (3.5, 10.4):** Penyesuaian ukuran partikel thruster flame agar pas dengan corong thruster pad (startSize 0.45..0.70), penambahan siluet outline #140A34 (FlameLeftOutline/FlameRightOutline), penerapan 4-step cel-shaded color gradient (#FFE066 -> #F48C2A -> ModulateColor pad -> DarkShade), dan perlindungan sprite simbol aksesibilitas (PadSymbol) agar tetap berwarna putih murni (tanpa modulasi) demi aksesibilitas buta warna. |
 | 0.35 | 2026-10-22 | **Juicy Pop-out Efek Spawn Box dengan Variasi Acak (3.5, 10.2):** Menambahkan animasi 3-fase elastis (Stretch -> Impact Squash -> Settle) pada Box saat spawn dengan variasi tilt acak (±14°), offset gerak acak, dan semburan partikel spark bintang tajam ber-outline #140A34 (SpawnSpark/SpawnSparkOutline). |
+| 0.36 | 2026-10-28 | **LandingZone 2-Frame Animations, Pulse Signal Glow, Foliage Shaders & Background Ambient Particles (10.4):** Animasi 2-frame line-boil 4 FPS pada LandingZone (Root, Tower, Power, Signal), efek lampu sinyal redup-terang pelan (SignalLightPulse, #43FF62) via sprite glow tanpa komponen Light2D (mencegah blackout unlit fallback URP 2D), partikel debu ambient background berkedip melayang (BackgroundParticles, lingkaran halus CircleParticle.png, #FAC5F4 alpha 75%, sorting order -9), serta integrasi shader foliage (FoliageLit, sulur tanaman interaktif) dan garis siluet Tilemap (TilemapCompositeOutline). |

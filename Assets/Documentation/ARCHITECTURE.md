@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.35)
+# Project Rocket — Architecture & Code Guidelines (v0.36)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -78,12 +78,12 @@ Assets/
 ├── AGENTS.md                    (panduan utama AI agent)
 ├── _Project/
 │   ├── Art/                     (tile, sprite roket, level component, material, shader; lihat ART_GUIDELINES.md Bagian 9)
-│   │   ├── Animation/           (subfolder: Rocket/, BoxSpawnPad/, StartPad/)
-│   │   ├── LevelComponent/      (sprite art level: SpawnPad, Tiang, Flag, BodyBox, SteelCorner, Box Symbol/)
-│   │   ├── Materials/           (M_RocketFlameParticle.mat, M_RocketSparkParticle.mat, M_LevelCutout.mat, M_Flag_Waving.mat)
-│   │   ├── Rocket/              (Rocker_body_F1/F2, Thruster_F1/F2, Rocker_cutout, FlameParticleCircle, SparkParticleSharp)
-│   │   ├── Shaders/             (UIRocketCutout.shader, FlagWaveLit.shader)
-│   │   └── Tiles/               (Tile_*.png, asset Tile, LevelPalette.prefab)
+│   │   ├── Animation/           (subfolder: Rocket/, BoxSpawnPad/, StartPad/, LandingPad/)
+│   │   ├── LevelComponent/      (subfolder: Landing Pad/, Start Pad/, Box Symbol/)
+│   │   ├── Materials/           (M_RocketFlameParticle.mat, M_RocketSparkParticle.mat, M_LevelCutout.mat, M_Flag_Waving.mat, M_BackgroundDustParticle.mat)
+│   │   ├── Rocket/              (Rocker_body_F1/F2, Thruster_F1/F2, Rocker_cutout, FlameParticleCircle, SparkParticleSharp, CircleParticle)
+│   │   ├── Shaders/             (UIRocketCutout.shader, FlagWaveLit.shader, FoliageLit.shader, VineHangingLit.shader, VineLineLit.shader)
+│   │   └── Tiles/               (Tile_*.png, asset Tile, LevelPalette.prefab, Tilemap Area 1/)
 │   ├── Audio/                   (file klip audio .wav/.ogg)
 │   ├── Data/                    (asset ScriptableObject)
 │   │   ├── Audio/               (AudioLibrary.asset + subfolder Events/: sfx_*, ui_click, music_level)
@@ -201,6 +201,20 @@ Objek level (Pad, Box, Pintu, Tile) saat ini masih memakai **placeholder shape s
   - **Kepulan Debu Pendaratan Dinamis (`LandingDustEffect`) [DECIDED v0.28]:** Saat roket mendarat bertumpu pada thruster, `RocketVisual` menghitung ketinggian jatuh (`fallHeight = peakAirborneY - landingY`) dan memicu `LandingDustEffect.PlayLandingDust(...)` pada `DustLeft`/`DustRight` (`sortingOrder = -1`). Partikel debu menyembur menyamping menyusur tanah seperti benda berat jatuh dengan kecepatan, jumlah butiran, dan ukuran dinamis berdasarkan ketinggian jatuh, memakai gaya visual yang sama dengan partikel flame (`GradientMode.Fixed` abu-abu bertingkat `#D8D6DF` → `#9E9AA8` → `#686473`, mengecil ke `0`) serta siluet outline `#140A34` pada `DustLeftOutline`/`DustRightOutline` (`sortingOrder = -2`).
   - **Juicy Pop Spawn & Spark Burst (`RocketSpawnTimer`) [DECIDED v0.29]:** Roket muncul dengan 3 fase pop elastis (Fase 1: Stretch vertikal *EaseOutCubic*, Fase 2: Impact Squash saat menyentuh StartPad, Fase 3: Pantulan elastis ke skala normal) disertai *micro tilt-snap* rotasi dan aksi keterlambatan kaki thruster (*stagger, flare, & splay*), bersamaan dengan letupan partikel spark runcing (`SpawnSpark` dan `SpawnSparkOutline`).
   - **Efek Ledakan, Outlines & Physics Thruster Debris (`ExplosionEffect`) [DECIDED v0.29]:** Saat hancur, seluruh `SpriteRenderer` roket disembunyikan dan partikel aktif lainnya dihentikan. `ExplosionEffect` memanggil `RocketVisual.ForceRestPose()`, memancarkan partikel asap (`ExplosionSmoke`) dan spark runcing (`ExplosionSparks`), menyinkronkan siluet outline `#140A34` (`ExplosionSmokeOutline`, `ExplosionSparksOutline`) tanpa alokasi GC di `LateUpdate()`, serta melontarkan komponen sprite thruster roket asli sebagai debris fisik (`Rigidbody2D`) dengan impuls rotasi acak (`SpawnDebrisPieces`).
+  - **Animasi 2-Frame Line-Boil LandingZone & Efek Lampu Sinyal (`SignalLightPulse`) [DECIDED v0.36]:**
+    - `LandingZone.prefab` dilengkapi klip animasi 2-frame line-boil 4 FPS di `Art/Animation/LandingPad/`: Root (`LandingPad_animation.anim`, F2->F1), Tower (`LandingPadTower_animation.anim`, F1->F2), Power (`LandingPadPower_animation.anim`, F1->F2), dan Signal (`LandingPadSignal_animation.anim`, F1->F2).
+    - Pada kedua menara sinyal (`LandingPadSignal`), terdapat child `SignalLight` dengan komponen `SignalLightPulse`:
+      - Menggunakan `SpriteRenderer` glow overlay berbentuk lingkaran lembut (`FlameParticleCircle`) berwarna hijau sinyal `#43FF62`.
+      - Berdenyut / berkedip pelan (alpha berosilasi `0.20` s/d `0.95`, skala `0.75` s/d `1.05`, kecepatan `2.5f`).
+      - **Aturan Pencahayaan URP 2D:** Komponen `Light2D` **dihindari sama sekali** pada prefab elemen level, karena begitu ada komponen `Light2D` di scene, URP 2D mematikan mode fallback unlit (yang sebelumnya membuat seluruh sprite tampil terang normal) dan mereduksi ambient menjadi hitam legam jika tidak ada `Global Light 2D`. Efek glow dicapai murni melalui `SpriteRenderer` additive/alpha.
+  - **Partikel Ambient Debu Melayang di Background (`BackgroundParticles`) & Ketahanan Restart (`PreserveOnLevelRestart`) [DECIDED v0.36]:**
+    - Di `Level_01.prefab`, terdapat child `BackgroundParticles` dengan `ParticleSystem` yang menyebarkan butiran debu ambient melayang di latar belakang secara merata ke seluruh layar kamera (shape Box `34 x 20` unit, `prewarm: true`).
+    - Menggunakan tekstur lingkaran anti-aliased halus `CircleParticle.png` dan material `M_BackgroundDustParticle.mat` (shader `Sprites/Default` transparan).
+    - Berwarna `#FAC5F4` dengan puncak alpha `75%` (`0.75`), berkedip hidup-mati secara perlahan (*Color over Lifetime* siklus `0.0` -> `0.75` -> `0.18` -> `0.75` -> `0.0`), startSize `0.13` - `0.28` unit, serta `sortingOrder = -9` (tepat di depan background level di `-10` dan di belakang gameplay di `>= -2`).
+    - **Ketahanan Restart Level:** Dilengkapi komponen `PreserveOnLevelRestart` yang melepaskan objek partikel ke root scene (`transform.SetParent(null)`) pada `Awake()`, mendengarkan `LevelDataEventChannel`, dan mematikan/menghancurkan instansiasi ganda saat level yang sama di-restart. Dengan demikian, partikel terus melayang dan berkedip mulus tanpa terputus, tanpa reset emisi, dan tanpa lonjakan saat level diulang.
+  - **Foliage Berayun & Sulur Tanaman Interaktif [DECIDED v0.36]:**
+    - Tanaman pohon dan semak di Area 1 menggunakan shader `FoliageLit.shader` dengan animasi ayunan angin prosedural mikro.
+    - Sulur gantung interaktif (`InteractiveVine`, `VineRopeVisual`) merespons kontak fisik roket/box dengan impuls kecepatan horizontal yang menghasilkan ayunan teredam dinamis.
 
 ---
 
@@ -453,7 +467,11 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `LandingDustEffect` | Menampilkan kepulan partikel debu pendaratan bergaya flat cel-shaded (`DustLeft`/`DustRight` di `sortingOrder = -1` dengan gradasi abu-abu bertingkat `#D8D6DF` → `#9E9AA8` → `#686473` + siluet outline `#140A34` pada `DustLeftOutline`/`DustRightOutline` di `sortingOrder = -2`), dengan kecepatan semburan menyamping, jumlah butiran, dan ukuran yang diskalakan secara dinamis berdasarkan ketinggian jatuh roket |
 | `ExplosionEffect` | Memainkan efek hancur roket: menyembunyikan seluruh `SpriteRenderer` Body dan Thruster, menghentikan partikel aktif lain, mereset pose roket via `ForceRestPose()`, memancarkan partikel asap (`ExplosionSmoke`) dan partikel spark api (`ExplosionSparks`) beserta sinkronisasi siluet outline `#140A34` tanpa alokasi GC di `LateUpdate()`, serta melontarkan komponen sprite thruster roket sebagai debris fisik (`SpawnDebrisPieces`) saat `OnRocketDestroyed` |
 | `LevelCameraFitter` | Mengatur posisi dan ukuran kamera agar seluruh Level Frame selalu terlihat penuh di rasio layar apa pun, serta mengeksekusi trauma screen shake prosedural (`TriggerScreenShake`) saat `OnRocketDestroyed` |
-| `BoxVisual`, `DoorVisual`, `SwitchPadVisual`, `BoxPadVisual` | Tampilan dan animasi transformasi lokal. `BoxVisual` menerapkan modulasi warna dan simbol aksesibilitas, `BoxPadVisual`/`SwitchPadVisual` menerapkan modulasi warna pad dan counter angka (`TMPro`) multi-box |
+| `BoxVisual`, `DoorVisual`, `SwitchPadVisual`, `BoxPadVisual`, `BoxSpawnPadVisual` | Tampilan dan animasi transformasi lokal. `BoxVisual` menerapkan modulasi warna, simbol aksesibilitas, dan efek spawn pop-out elastis; `BoxSpawnPadVisual` mengatur hover bobbing dan partikel thruster flame; `BoxPadVisual`/`SwitchPadVisual` menerapkan modulasi warna pad dan counter angka (`TMPro`) multi-box |
+| `SignalLightPulse` | Mengatur efek denyut/kedip pelan pada lampu sinyal LandingZone (`LandingPadSignal`) dengan memodulasi alpha dan skala `SpriteRenderer` glow `#43FF62` secara periodik tanpa memicu pipeline lit URP 2D |
+| `PreserveOnLevelRestart` | Menjaga partikel background tetap hidup dan berjalan mulus saat level di-restart tanpa reset emisi (memisahkan diri ke root scene dan menghancurkan salinan ganda saat level yang sama di-restart) |
+| `TilemapCompositeOutline` | Menghasilkan garis tepi luar (silhouette outline) solid menyatu pada `CompositeCollider2D` Tilemap platform dan boundary |
+| `VineRopeVisual`, `InteractiveVine` | Menyimulasikan visual sulur tanaman daun (Verlet) dan interaksi ayunan teredam dinamis saat tersentuh fisik roket |
 | `BoxColorDefinition` | Asset ScriptableObject identitas warna puzzle (Merah `#FF2E8A`, Hijau `#3CFFAE`, Biru `#759CEA`, Orange `#FFB49E`), memuat `BoxColorType`, warna modulasi hex, dan sprite simbol |
 | `BoxColorPalette` | ScriptableObject palet global di `Resources/BoxColorPalette.asset` untuk pemetaan instan `BoxColorType` ke `BoxColorDefinition` |
 | `BoxColorVisualSet` | Asset per warna (opsional / fallback): memetakan satu `BoxColorDefinition` ke sprite Box, Box Spawn Pad, dan Switch Pad |
@@ -871,3 +889,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.33 | 2026-10-22 | **Refactor BoxSpawnPad, Animasi 2-frame Line-Boil, Hover Bobbing & Thruster Flame (4, 5.4, 9.4):** Mengubah nama HomePad menjadi BoxSpawnPad, penambahan animasi 4 FPS line-boil (SpawnPadBody, Thrusters, SpawnPad), floating hover & thruster push, serta ParticleSystem thruster dengan modulasi warna hex 4 tipe puzzle. |
 | 0.34 | 2026-10-22 | **Polish Visual BoxSpawnPad Thruster & Simbol Buta Warna (5.4, 9.4):** Penyesuaian ukuran partikel thruster flame agar pas dengan corong thruster pad, penambahan siluet outline #140A34 (FlameLeftOutline/FlameRightOutline) dengan sinkronisasi Size over Lifetime, penerapan 3-key cel-shaded color gradient (#FFE066 -> #F48C2A -> Warna Pad pada 1.0), dan perlindungan sprite simbol aksesibilitas (PadSymbol) tetap putih murni tanpa modulasi. |
 | 0.35 | 2026-10-22 | **Juicy Pop-out Efek Spawn Box dengan Variasi Acak (5.4, 9.4):** Implementasi animasi elastis 3 fase (melenting vertikal, squash melebar saat mendarat, pantulan settle) disertai micro-tilt acak organik (±14°), offset gerak horizontal, serta semburan partikel bintang tajam ber-outline #140A34 pada prefab Box. |
+| 0.36 | 2026-10-28 | **LandingZone 2-Frame Animations, Signal Light Glow, Ambient Background Particles & Ketahanan Restart (4, 5.4, 9.4):** Penambahan animasi 2-frame line-boil 4 FPS pada LandingZone (Root, Tower, Power, Signal), komponen `SignalLightPulse` dengan sprite glow `#43FF62` tanpa komponen `Light2D` (mencegah blackout unlit fallback URP 2D), partikel debu ambient background berkedip melayang (`BackgroundParticles`, lingkaran halus `CircleParticle.png`, `#FAC5F4` alpha 75%, sorting order `-9`), komponen `PreserveOnLevelRestart` agar partikel tidak terpengaruh restart level, serta integrasi `TilemapCompositeOutline`, `InteractiveVine`, `VineRopeVisual`, dan shader foliage (`FoliageLit`). |

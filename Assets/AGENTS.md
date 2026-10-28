@@ -1,4 +1,4 @@
-# AGENTS.md — Project Rocket (v0.32)
+# AGENTS.md — Project Rocket (v0.36)
 
 Panduan untuk AI agent yang bekerja di repo ini. File ini terletak di **`Assets/AGENTS.md`**.
 Baca seluruhnya sebelum mengerjakan tugas apa pun.
@@ -155,6 +155,14 @@ Centang item saat selesai. Satu milestone per sesi.
   - [x] d. Dynamic landing dust menyusur tanah berbasis ketinggian jatuh roket (`LandingDustEffect`)
   - [x] e. 3-fase *juicy spawn pop-out*, micro tilt-snap, staggered thruster flare/splay & spark burst (`RocketSpawnTimer`)
   - [x] f. Camera trauma screen shake dengan roll Z (`LevelCameraFitter`), WebGL mobile haptic vibration (`PlatformSignals.jslib`), dan partikel ledakan asap/spark outline + serpihan fisik thruster (`ExplosionEffect`)
+- [x] **M12 Lingkungan, Foliage & Tilemap Area 1:**
+  - [x] a. Integrasi Tilemap Area 1 dengan penghilangan seam tile & `TilemapCompositeOutline`
+  - [x] b. Shader foliage berayun (`FoliageLit.shader`, `VineHangingLit.shader`, `VineLineLit.shader`) untuk pohon, semak, dan sulur
+  - [x] c. Sulur tanaman interaktif (`InteractiveVine`, `VineRopeVisual`) yang berayun saat tersentuh fisik
+- [x] **M13 Landing Zone & Background Particles Polish:**
+  - [x] a. Animasi 2-frame line-boil 4 FPS pada LandingZone (`LandingPad`, `LandingPadTower`, `LandingPadPower`, `LandingPadSignal`)
+  - [x] b. Efek lampu sinyal berkedip pelan (`SignalLightPulse` pada `SignalLight` dengan glow sprite `#43FF62` tanpa komponen `Light2D` agar tidak mematikan fallback unlit scene)
+  - [x] c. Partikel ambient debu melayang berkedip di background level (`BackgroundParticles` dengan bentuk lingkaran halus `CircleParticle.png`, warna `#FAC5F4` alpha 75%, sorting order `-9`)
 
 ---
 
@@ -188,3 +196,4 @@ Format pertanyaan (jika memang blocker): jelaskan singkat masalahnya, beri 2–3
 |---|---|---|
 | 0.31 | 2026-10-18 | **Sinkronisasi Roadmap & Dokumen:** Menambahkan milestone M11 (Polish VFX, Animasi & Juice), penomoran header (v0.31), sinkronisasi aturan dokumen dengan PRD v0.31, ARCHITECTURE v0.30, dan ART_GUIDELINES v0.10. |
 | 0.32 | 2026-10-20 | **Prinsip Eksekusi Otonom (Autonomous Execution):** Memperbarui Bagian 6 dan 8 agar AI agent langsung mengeksekusi tugas tanpa konfirmasi kecil berulang, mengambil keputusan teknis terbaik, dan hanya bertanya bila ada blocker fatal. |
+| 0.36 | 2026-10-28 | **Sinkronisasi Milestone M12 & M13:** Menambahkan M12 (Lingkungan, Foliage & Tilemap Area 1) dan M13 (Animasi LandingZone, Sinyal Lampu Berkedip Pelan, & Partikel Background Ambient). Penyelarasan aturan pencahayaan URP 2D (menghindari komponen `Light2D` di prefab agar mempertahankan unlit fallback di seluruh level). |
