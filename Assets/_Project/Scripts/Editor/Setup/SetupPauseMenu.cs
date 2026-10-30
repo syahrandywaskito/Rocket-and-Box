@@ -21,7 +21,7 @@ namespace ProjectRocket.Editor.Setup
         private const string PausePrefabPath = "Assets/_Project/Prefabs/UI/PauseMenuScreen.prefab";
         private const string SettingsPrefabPath = "Assets/_Project/Prefabs/UI/SettingsScreen.prefab";
         private const string GameScenePath = "Assets/_Project/Scenes/Game.unity";
-        private const string FontPath = "Assets/_Project/Font/verdanab SDF.asset";
+        private const string FontPath = "Assets/_Project/Font/Fredoka-VariableFont_wdth,wght SDF.asset";
         private const string EventChannelsDir = "Assets/_Project/Data/EventChannels";
 
         [MenuItem("Tools/Rocket/Setup/Setup Pause Menu Prefab and Scene", false, 56)]

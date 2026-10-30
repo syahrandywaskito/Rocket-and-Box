@@ -289,8 +289,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: SETTINGS
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 2f23ec2aca8a6704f95f84b2ce7ede59, type: 2}
-  m_sharedMaterial: {fileID: 1084772957293735301, guid: 2f23ec2aca8a6704f95f84b2ce7ede59, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 90121e80f5946d344811f06437f3cabc, type: 2}
+  m_sharedMaterial: {fileID: 4244849426351524011, guid: 90121e80f5946d344811f06437f3cabc, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1228,8 +1228,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Music Volume
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 2f23ec2aca8a6704f95f84b2ce7ede59, type: 2}
-  m_sharedMaterial: {fileID: 1084772957293735301, guid: 2f23ec2aca8a6704f95f84b2ce7ede59, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 90121e80f5946d344811f06437f3cabc, type: 2}
+  m_sharedMaterial: {fileID: 4244849426351524011, guid: 90121e80f5946d344811f06437f3cabc, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1535,8 +1535,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: SFX Volume
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 2f23ec2aca8a6704f95f84b2ce7ede59, type: 2}
-  m_sharedMaterial: {fileID: 1084772957293735301, guid: 2f23ec2aca8a6704f95f84b2ce7ede59, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 90121e80f5946d344811f06437f3cabc, type: 2}
+  m_sharedMaterial: {fileID: 4244849426351524011, guid: 90121e80f5946d344811f06437f3cabc, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1730,8 +1730,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Back
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 2f23ec2aca8a6704f95f84b2ce7ede59, type: 2}
-  m_sharedMaterial: {fileID: 1084772957293735301, guid: 2f23ec2aca8a6704f95f84b2ce7ede59, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 90121e80f5946d344811f06437f3cabc, type: 2}
+  m_sharedMaterial: {fileID: 4244849426351524011, guid: 90121e80f5946d344811f06437f3cabc, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
