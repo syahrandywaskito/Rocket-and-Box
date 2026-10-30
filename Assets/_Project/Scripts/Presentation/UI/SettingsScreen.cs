@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using ProjectRocket.Data;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,6 +9,7 @@ namespace ProjectRocket.Presentation.UI
 {
     /// <summary>
     /// Layar pengaturan audio (slider volume Musik dan SFX) dan petunjuk rebinding tombol keyboard (PRD 9.5, ARCHITECTURE 0.15).
+    /// Mendukung animasi popout (scale & alpha fade) saat dibuka dan ditutup.
     /// </summary>
     public class SettingsScreen : MonoBehaviour
     {
@@ -28,6 +31,18 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private GameObject keyboardRebindingPanel;
         [SerializeField] private Button backButton;
 
+        [Header("Popup Animation")]
+
+        [Tooltip("Transform jendela popup yang mengalami animasi popout.")]
+        [SerializeField] private RectTransform windowTransform;
+
+        [Tooltip("Image latar belakang gelap (backdrop) untuk efek fade in/out.")]
+        [SerializeField] private Image backdropImage;
+
+        [SerializeField] private float openDuration = 0.26f;
+        [SerializeField] private float closeDuration = 0.18f;
+        [SerializeField] private float openOvershootScale = 1.08f;
+
         [Header("Router Reference")]
 
         [SerializeField] private ScreenRouter screenRouter;
@@ -40,6 +55,10 @@ namespace ProjectRocket.Presentation.UI
 
         public static bool IsMusicEnabled => MusicVolume > 0.001f;
         public static bool IsSfxEnabled => SfxVolume > 0.001f;
+
+        private Color targetBackdropColor;
+        private Coroutine animationRoutine;
+        private bool isClosing;
 
         private void Awake()
         {
@@ -66,6 +85,22 @@ namespace ProjectRocket.Presentation.UI
             {
                 backButton.onClick.AddListener(HandleBackClicked);
             }
+
+            if (backdropImage == null)
+            {
+                backdropImage = GetComponent<Image>();
+            }
+
+            if (backdropImage != null)
+            {
+                targetBackdropColor = backdropImage.color;
+            }
+
+            if (windowTransform == null)
+            {
+                var win = transform.Find("Window");
+                if (win != null) windowTransform = win.GetComponent<RectTransform>();
+            }
         }
 
         private void OnEnable()
@@ -74,6 +109,9 @@ namespace ProjectRocket.Presentation.UI
             {
                 onControlSchemeChangedChannel.OnEventRaised += HandleControlSchemeChanged;
             }
+
+            isClosing = false;
+            PlayOpenAnimation();
         }
 
         private void OnDisable()
@@ -81,6 +119,12 @@ namespace ProjectRocket.Presentation.UI
             if (onControlSchemeChangedChannel != null)
             {
                 onControlSchemeChangedChannel.OnEventRaised -= HandleControlSchemeChanged;
+            }
+
+            if (animationRoutine != null)
+            {
+                StopCoroutine(animationRoutine);
+                animationRoutine = null;
             }
         }
 
@@ -97,6 +141,109 @@ namespace ProjectRocket.Presentation.UI
             {
                 HandleBackClicked();
             }
+        }
+
+        public void PlayOpenAnimation()
+        {
+            if (animationRoutine != null) StopCoroutine(animationRoutine);
+            animationRoutine = StartCoroutine(OpenAnimationRoutine());
+        }
+
+        public void CloseWithPopout(Action onClosed)
+        {
+            if (isClosing) return;
+            isClosing = true;
+
+            if (animationRoutine != null) StopCoroutine(animationRoutine);
+            animationRoutine = StartCoroutine(CloseAnimationRoutine(onClosed));
+        }
+
+        private IEnumerator OpenAnimationRoutine()
+        {
+            float elapsed = 0f;
+            Vector3 normalScale = Vector3.one;
+            Vector3 overshoot = Vector3.one * openOvershootScale;
+
+            if (windowTransform != null)
+            {
+                windowTransform.localScale = Vector3.zero;
+            }
+
+            if (backdropImage != null)
+            {
+                Color c = targetBackdropColor;
+                c.a = 0f;
+                backdropImage.color = c;
+            }
+
+            while (elapsed < openDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / openDuration);
+
+                // Backdrop fade in
+                if (backdropImage != null)
+                {
+                    Color c = targetBackdropColor;
+                    c.a = Mathf.Lerp(0f, targetBackdropColor.a, Mathf.SmoothStep(0f, 1f, t));
+                    backdropImage.color = c;
+                }
+
+                // Window popout (0 -> overshoot -> 1)
+                if (windowTransform != null)
+                {
+                    if (t < 0.65f)
+                    {
+                        float factor = t / 0.65f;
+                        windowTransform.localScale = Vector3.Lerp(Vector3.zero, overshoot, Mathf.SmoothStep(0f, 1f, factor));
+                    }
+                    else
+                    {
+                        float factor = (t - 0.65f) / 0.35f;
+                        windowTransform.localScale = Vector3.Lerp(overshoot, normalScale, Mathf.SmoothStep(0f, 1f, factor));
+                    }
+                }
+
+                yield return null;
+            }
+
+            if (windowTransform != null) windowTransform.localScale = normalScale;
+            if (backdropImage != null) backdropImage.color = targetBackdropColor;
+            animationRoutine = null;
+        }
+
+        private IEnumerator CloseAnimationRoutine(Action onClosed)
+        {
+            float elapsed = 0f;
+            Vector3 startScale = windowTransform != null ? windowTransform.localScale : Vector3.one;
+            Color startColor = backdropImage != null ? backdropImage.color : targetBackdropColor;
+
+            while (elapsed < closeDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / closeDuration);
+                float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+                if (windowTransform != null)
+                {
+                    windowTransform.localScale = Vector3.Lerp(startScale, Vector3.zero, smoothT);
+                }
+
+                if (backdropImage != null)
+                {
+                    Color c = startColor;
+                    c.a = Mathf.Lerp(startColor.a, 0f, smoothT);
+                    backdropImage.color = c;
+                }
+
+                yield return null;
+            }
+
+            if (windowTransform != null) windowTransform.localScale = Vector3.zero;
+
+            isClosing = false;
+            animationRoutine = null;
+            onClosed?.Invoke();
         }
 
         private void HandleMusicVolumeChanged(float volume)
@@ -117,13 +264,15 @@ namespace ProjectRocket.Presentation.UI
 
         private void HandleBackClicked()
         {
+            if (isClosing) return;
+
             if (screenRouter != null)
             {
                 screenRouter.ReturnFromSettings();
             }
             else
             {
-                gameObject.SetActive(false);
+                CloseWithPopout(() => gameObject.SetActive(false));
             }
         }
 

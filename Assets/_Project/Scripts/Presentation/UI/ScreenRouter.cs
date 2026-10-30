@@ -33,6 +33,11 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private HudScreen hudScreen;
         [SerializeField] private PauseMenuScreen pauseMenuScreen;
 
+        [Header("External Objects")]
+
+        /// <summary>Objek visual eksternal (seperti MainMenuRocket) yang hanya boleh aktif saat MainMenu aktif.</summary>
+        [SerializeField] private GameObject[] mainMenuOnlyObjects;
+
         /// <summary>Layar yang sebelumnya aktif sebelum membuka layar sementara (seperti Settings).</summary>
         private MonoBehaviour previousScreen;
 
@@ -152,27 +157,34 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Menampilkan menu Settings dan mencatat layar sebelumnya untuk tombol kembali.
+        /// Menampilkan menu Settings sebagai popup di atas layar yang sedang aktif.
+        /// Layar sebelumnya tetap aktif di latar belakang (dimmed oleh backdrop Settings).
         /// </summary>
         public void ShowSettings(MonoBehaviour returnScreen = null)
         {
             previousScreen = returnScreen;
-            SetActiveScreen(settingsScreen);
+            if (settingsScreen != null)
+            {
+                settingsScreen.gameObject.SetActive(true);
+            }
         }
 
         /// <summary>
-        /// Kembali ke layar sebelumnya dari menu Settings.
+        /// Menutup popup Settings dengan animasi popout dan kembali ke interaksi layar sebelumnya.
         /// </summary>
         public void ReturnFromSettings()
         {
-            if (previousScreen != null)
+            if (settingsScreen != null)
             {
-                SetActiveScreen(previousScreen);
-                previousScreen = null;
+                settingsScreen.CloseWithPopout(() =>
+                {
+                    settingsScreen.gameObject.SetActive(false);
+                    previousScreen = null;
+                });
             }
             else
             {
-                ShowMainMenu();
+                previousScreen = null;
             }
         }
 
@@ -202,11 +214,29 @@ namespace ProjectRocket.Presentation.UI
         /// <param name="activeScreen">Komponen layar yang akan diaktifkan.</param>
         private void SetActiveScreen(MonoBehaviour activeScreen)
         {
-            if (mainMenuScreen != null) mainMenuScreen.gameObject.SetActive(mainMenuScreen == activeScreen);
+            bool isMainMenu = mainMenuScreen == activeScreen;
+            if (mainMenuScreen != null) mainMenuScreen.gameObject.SetActive(isMainMenu);
             if (levelSelectScreen != null) levelSelectScreen.gameObject.SetActive(levelSelectScreen == activeScreen);
-            if (settingsScreen != null) settingsScreen.gameObject.SetActive(settingsScreen == activeScreen);
             if (hudScreen != null) hudScreen.gameObject.SetActive(hudScreen == activeScreen);
             if (pauseMenuScreen != null) pauseMenuScreen.gameObject.SetActive(pauseMenuScreen == activeScreen);
+
+            // Tutup popup settings saat berpindah screen utama
+            if (settingsScreen != null) settingsScreen.gameObject.SetActive(false);
+
+            UpdateMainMenuOnlyObjects(isMainMenu);
+        }
+
+        private void UpdateMainMenuOnlyObjects(bool isMainMenu)
+        {
+            if (mainMenuOnlyObjects == null) return;
+
+            for (int i = 0; i < mainMenuOnlyObjects.Length; i++)
+            {
+                if (mainMenuOnlyObjects[i] != null)
+                {
+                    mainMenuOnlyObjects[i].SetActive(isMainMenu);
+                }
+            }
         }
 
         /// <summary>
@@ -219,6 +249,8 @@ namespace ProjectRocket.Presentation.UI
             if (settingsScreen != null) settingsScreen.gameObject.SetActive(false);
             if (hudScreen != null) hudScreen.gameObject.SetActive(false);
             if (pauseMenuScreen != null) pauseMenuScreen.gameObject.SetActive(false);
+
+            UpdateMainMenuOnlyObjects(false);
         }
     }
 }
