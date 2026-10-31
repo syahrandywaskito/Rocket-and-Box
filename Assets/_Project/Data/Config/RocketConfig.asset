@@ -23,6 +23,6 @@ MonoBehaviour:
   grabJointFrequency: 4
   grabJointDampingRatio: 0.5
   winSettleDurationSeconds: 1
-  winTransitionDelaySeconds: 0.8
+  winTransitionDelaySeconds: 1.35
   winSettleLinearDrag: 3.5
   winSettleAngularDrag: 9

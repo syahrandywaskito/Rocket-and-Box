@@ -19,7 +19,7 @@ namespace ProjectRocket.Tests.EditMode
             RocketConfig config = ScriptableObject.CreateInstance<RocketConfig>();
 
             Assert.AreEqual(0.35f, config.SpawnDurationSeconds, 0.001f);
-            Assert.AreEqual(0.8f, config.WinTransitionDelaySeconds, 0.001f);
+            Assert.AreEqual(1.35f, config.WinTransitionDelaySeconds, 0.001f);
             Assert.AreEqual(22f, config.ThrustForce, 0.001f);
             Assert.AreEqual(4.5f, config.TurnTorque, 0.001f);
             Assert.AreEqual(0.5f, config.RegrabCooldownSeconds, 0.001f);

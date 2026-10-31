@@ -34,8 +34,8 @@ namespace ProjectRocket.Gameplay
         /// <summary>Timer murni perhitungan durasi penahanan pendaratan.</summary>
         private LandingHoldTimer holdTimer;
 
-        /// <summary>Jumlah collider roket yang saat ini sedang tumpang tindih di dalam area trigger.</summary>
-        private int overlappingRocketPartsCount;
+        /// <summary>Kumpulan collider roket yang saat ini sedang tumpang tindih di dalam area trigger.</summary>
+        private readonly System.Collections.Generic.HashSet<Collider2D> activeRocketColliders = new System.Collections.Generic.HashSet<Collider2D>();
 
         /// <summary>Status apakah kemenangan pendaratan telah berhasil dilaporkan pada ronde ini.</summary>
         private bool hasReportedLanding;
@@ -45,6 +45,9 @@ namespace ProjectRocket.Gameplay
 
         /// <summary>Status apakah durasi hold telah berhasil terpenuhi.</summary>
         public bool IsHoldComplete => holdTimer?.IsHoldComplete ?? false;
+
+        /// <summary>Status apakah seluruh bagian roket (body, tip, thruster kiri & kanan) saat ini berada di dalam area.</summary>
+        public bool AreAllPartsInside => CheckAllPartsInside();
 
         /// <summary>
         /// Menginisialisasi timer dan memastikan trigger collider aktif saat komponen dibangkitkan.
@@ -66,9 +69,9 @@ namespace ProjectRocket.Gameplay
         /// <param name="other">Collider objek yang masuk.</param>
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (IsRocketLayer(other.gameObject.layer))
+            if (IsRocketCollider(other))
             {
-                overlappingRocketPartsCount++;
+                activeRocketColliders.Add(other);
             }
         }
 
@@ -78,10 +81,20 @@ namespace ProjectRocket.Gameplay
         /// <param name="other">Collider objek yang keluar.</param>
         private void OnTriggerExit2D(Collider2D other)
         {
-            if (IsRocketLayer(other.gameObject.layer))
+            if (IsRocketCollider(other))
             {
-                overlappingRocketPartsCount = Mathf.Max(0, overlappingRocketPartsCount - 1);
+                activeRocketColliders.Remove(other);
             }
+        }
+
+        /// <summary>
+        /// Memeriksa apakah collider merupakan bagian dari roket pemain (Body, Tip, atau Thruster).
+        /// </summary>
+        private bool IsRocketCollider(Collider2D col)
+        {
+            if (col == null) return false;
+            if (IsRocketLayer(col.gameObject.layer)) return true;
+            return col.GetComponentInParent<RocketThrustMotor>() != null;
         }
 
         /// <summary>
@@ -99,11 +112,67 @@ namespace ProjectRocket.Gameplay
                 holdTimer = new LandingHoldTimer(holdDurationSeconds, exitGraceSeconds);
             }
 
-            bool isInside = overlappingRocketPartsCount > 0;
+            bool isInside = CheckAllPartsInside();
             if (holdTimer.Update(isInside, Time.fixedDeltaTime))
             {
                 ReportLanding();
             }
+        }
+
+        /// <summary>
+        /// Memeriksa apakah semua bagian krusial roket (Body, Tip, ThrusterLeft, ThrusterRight)
+        /// berada di dalam area pendaratan secara bersamaan dan tidak keluar batas horizontal pad.
+        /// </summary>
+        /// <returns>True jika seluruh bagian roket lengkap berada di dalam landing pad.</returns>
+        public bool CheckAllPartsInside()
+        {
+            if (activeRocketColliders.Count == 0)
+            {
+                return false;
+            }
+
+            bool hasBody = false;
+            bool hasTip = false;
+            bool hasThrusterLeft = false;
+            bool hasThrusterRight = false;
+
+            Collider2D areaCollider = GetComponent<Collider2D>();
+            Bounds areaBounds = areaCollider != null ? areaCollider.bounds : default;
+
+            foreach (Collider2D col in activeRocketColliders)
+            {
+                if (col == null) continue;
+
+                // Pastikan pusat collider tidak berada di luar batas horizontal area pendaratan
+                if (areaCollider != null)
+                {
+                    float centerX = col.bounds.center.x;
+                    if (centerX < areaBounds.min.x || centerX > areaBounds.max.x)
+                    {
+                        continue;
+                    }
+                }
+
+                string objName = col.gameObject.name;
+                if (objName == "Rocket" || col.GetComponent<RocketBodyActivator>() != null)
+                {
+                    hasBody = true;
+                }
+                else if (objName == "Tip" || col.GetComponent<TipDetector>() != null)
+                {
+                    hasTip = true;
+                }
+                else if (objName == "ThrusterLeft")
+                {
+                    hasThrusterLeft = true;
+                }
+                else if (objName == "ThrusterRight")
+                {
+                    hasThrusterRight = true;
+                }
+            }
+
+            return hasBody && hasTip && hasThrusterLeft && hasThrusterRight;
         }
 
         /// <summary>
@@ -142,7 +211,7 @@ namespace ProjectRocket.Gameplay
         public void ResetArea()
         {
             hasReportedLanding = false;
-            overlappingRocketPartsCount = 0;
+            activeRocketColliders.Clear();
             holdTimer?.Reset();
         }
 

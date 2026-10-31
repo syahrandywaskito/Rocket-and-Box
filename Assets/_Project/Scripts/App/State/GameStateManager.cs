@@ -92,7 +92,24 @@ namespace ProjectRocket.App
         /// </summary>
         private void Awake()
         {
-            InitializeCoreSystems();
+            EnsureCoreSystems();
+        }
+
+        /// <summary>
+        /// Memastikan GameStateMachine dan OutcomeResolver siap digunakan (termasuk memulihkan setelah domain reload).
+        /// </summary>
+        private void EnsureCoreSystems()
+        {
+            if (stateMachine == null)
+            {
+                stateMachine = new GameStateMachine(GameState.Spawning);
+                stateMachine.OnStateChanged += HandleStateMachineStateChanged;
+            }
+
+            if (outcomeResolver == null)
+            {
+                outcomeResolver = new OutcomeResolver();
+            }
         }
 
         /// <summary>
@@ -100,10 +117,7 @@ namespace ProjectRocket.App
         /// </summary>
         private void InitializeCoreSystems()
         {
-            stateMachine = new GameStateMachine(GameState.Spawning);
-            outcomeResolver = new OutcomeResolver();
-
-            stateMachine.OnStateChanged += HandleStateMachineStateChanged;
+            EnsureCoreSystems();
         }
 
         /// <summary>
@@ -111,6 +125,7 @@ namespace ProjectRocket.App
         /// </summary>
         private void OnEnable()
         {
+            EnsureCoreSystems();
             SubscribeToEvents();
         }
 
@@ -232,6 +247,7 @@ namespace ProjectRocket.App
         /// </summary>
         private void HandlePauseRequested()
         {
+            EnsureCoreSystems();
             if (stateMachine.CurrentState == GameState.Spawning || stateMachine.CurrentState == GameState.Playing)
             {
                 stateBeforePause = stateMachine.CurrentState;
@@ -249,6 +265,7 @@ namespace ProjectRocket.App
         /// </summary>
         private void HandleResumeRequested()
         {
+            EnsureCoreSystems();
             if (stateMachine.CurrentState == GameState.Paused)
             {
                 Time.timeScale = 1f;
@@ -262,6 +279,7 @@ namespace ProjectRocket.App
         /// </summary>
         private void HandleTutorialRequested(TutorialData data)
         {
+            EnsureCoreSystems();
             stateMachine.TryTransitionTo(GameState.ShowingTutorial);
         }
 
@@ -270,6 +288,7 @@ namespace ProjectRocket.App
         /// </summary>
         private void HandleTutorialClosed(TutorialData data)
         {
+            EnsureCoreSystems();
             if (stateMachine.CurrentState == GameState.ShowingTutorial)
             {
                 // Jika spawn sudah selesai saat tutorial terbuka, langsung ke Playing agar tidak macet di Spawning.
@@ -284,6 +303,7 @@ namespace ProjectRocket.App
         /// </summary>
         private void HandleRocketSpawnFinished()
         {
+            EnsureCoreSystems();
             if (stateMachine.CurrentState == GameState.Spawning)
             {
                 stateMachine.TryTransitionTo(GameState.Playing);
@@ -304,6 +324,7 @@ namespace ProjectRocket.App
         /// </summary>
         private void HandleTipCrashed()
         {
+            EnsureCoreSystems();
             outcomeResolver.ReportTipCrash();
         }
 
@@ -312,6 +333,7 @@ namespace ProjectRocket.App
         /// </summary>
         private void HandleLandingZoneReached()
         {
+            EnsureCoreSystems();
             outcomeResolver.ReportLandingZoneReached();
         }
 
@@ -321,6 +343,7 @@ namespace ProjectRocket.App
         /// <param name="levelData">Data level yang berhasil dimuat.</param>
         private void HandleLevelLoaded(LevelData levelData)
         {
+            EnsureCoreSystems();
             Time.timeScale = 1f;
             AudioListener.pause = false;
             stateBeforePause = GameState.Spawning;
@@ -346,6 +369,8 @@ namespace ProjectRocket.App
         /// </summary>
         private void LateUpdate()
         {
+            EnsureCoreSystems();
+
             if (stateMachine.CurrentState != GameState.Playing)
             {
                 return;
@@ -359,6 +384,8 @@ namespace ProjectRocket.App
         /// </summary>
         private void EvaluateGameOutcome()
         {
+            EnsureCoreSystems();
+
             OutcomeResult outcome = outcomeResolver.ResolveOutcome();
 
             if (outcome == OutcomeResult.Lose)

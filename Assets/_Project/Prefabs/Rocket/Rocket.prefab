@@ -25796,7 +25796,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: cf741396553d50d449b9f90191d71fed, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -25962,7 +25962,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: cf741396553d50d449b9f90191d71fed, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -30809,6 +30809,7 @@ GameObject:
   - component: {fileID: 3347543512441493671}
   - component: {fileID: 1140000000000098}
   - component: {fileID: 2686727448122606154}
+  - component: {fileID: 6578107590839837580}
   m_Layer: 6
   m_Name: Rocket
   m_TagString: Untagged
@@ -30946,7 +30947,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: cf741396553d50d449b9f90191d71fed, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -31080,6 +31081,7 @@ MonoBehaviour:
   - {fileID: 5980452295949107205}
   - {fileID: 6875691730783477372}
   - {fileID: 33180600954194142}
+  rocketVisual: {fileID: 0}
   explosionOutlineColor:
     serializedVersion: 2
     rgba: 4281600532
@@ -31242,6 +31244,27 @@ MonoBehaviour:
     serializedVersion: 2
     rgba: 4281600532
   dustOutlineThickness: 0.11
+--- !u!114 &6578107590839837580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7231812192856831506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a93ccd0a589d1fe4cb32accca7e21390, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.RocketScanEffect
+  gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
+  bodyRenderer: {fileID: 5980452295949107205}
+  leftThrusterRenderer: {fileID: 6875691730783477372}
+  rightThrusterRenderer: {fileID: 33180600954194142}
+  scanDuration: 0.75
+  completionFlashDuration: 0.15
+  scanBeamWidth: 0.09
+  scanBeamColor: {r: 0.2, g: 0.95, b: 1, a: 1}
+  scanGlowIntensity: 2.5
 --- !u!1 &7950712110794861268
 GameObject:
   m_ObjectHideFlags: 0

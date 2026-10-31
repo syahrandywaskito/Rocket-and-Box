@@ -63,19 +63,21 @@ namespace ProjectRocket.Presentation.Visual
                 return;
             }
 
-            if (activeLevelData == null)
+            if (newLevelData == null)
             {
-                activeLevelData = newLevelData;
                 return;
             }
 
-            // Jika berpindah ke level yang berbeda, hancurkan partikel lama agar level baru bisa menggunakan visualnya sendiri
-            if (activeLevelData != newLevelData)
+            // Jika berpindah ke area yang berbeda, hancurkan partikel lama agar area baru bisa menggunakan visualnya sendiri
+            if (activeLevelData != null && activeLevelData.AreaNumber != newLevelData.AreaNumber)
             {
-                activeLevelData = newLevelData;
                 activeInstance = null;
+                activeLevelData = null;
                 Destroy(gameObject);
+                return;
             }
+
+            activeLevelData = newLevelData;
         }
 
         private void OnDestroy()

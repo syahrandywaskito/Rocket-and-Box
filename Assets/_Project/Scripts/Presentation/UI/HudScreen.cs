@@ -17,6 +17,9 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Event channel untuk meminta jeda permainan (Pause).</summary>
         [SerializeField] private VoidEventChannel onPauseRequestedChannel;
 
+        /// <summary>Event channel untuk meminta pelanjutan permainan (Resume/Unpause).</summary>
+        [SerializeField] private VoidEventChannel onResumeRequestedChannel;
+
         /// <summary>Event channel untuk meminta pengulangan ronde (Restart).</summary>
         [SerializeField] private VoidEventChannel onRestartRequestedChannel;
 
@@ -32,6 +35,10 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private Button pauseButton;
         [SerializeField] private Button restartButton;
 
+        [Header("Button Juice References (Optional)")]
+        [SerializeField] private MenuButtonJuice pauseButtonJuice;
+        [SerializeField] private MenuButtonJuice restartButtonJuice;
+
         private GameState currentGameState = GameState.Spawning;
 
         private void Awake()
@@ -39,11 +46,19 @@ namespace ProjectRocket.Presentation.UI
             if (pauseButton != null)
             {
                 pauseButton.onClick.AddListener(RequestPause);
+                if (pauseButtonJuice == null)
+                {
+                    pauseButtonJuice = pauseButton.GetComponent<MenuButtonJuice>();
+                }
             }
 
             if (restartButton != null)
             {
                 restartButton.onClick.AddListener(RequestRestart);
+                if (restartButtonJuice == null)
+                {
+                    restartButtonJuice = restartButton.GetComponent<MenuButtonJuice>();
+                }
             }
         }
 
@@ -97,6 +112,10 @@ namespace ProjectRocket.Presentation.UI
 
             if (keyboard.rKey.wasPressedThisFrame)
             {
+                if (restartButtonJuice != null)
+                {
+                    restartButtonJuice.TriggerPressFeedback();
+                }
                 RequestRestart();
             }
 
@@ -104,7 +123,19 @@ namespace ProjectRocket.Presentation.UI
             {
                 if (currentGameState == GameState.Spawning || currentGameState == GameState.Playing)
                 {
+                    if (pauseButtonJuice != null)
+                    {
+                        pauseButtonJuice.TriggerPressFeedback();
+                    }
                     RequestPause();
+                }
+                else if (currentGameState == GameState.Paused)
+                {
+                    if (pauseButtonJuice != null)
+                    {
+                        pauseButtonJuice.TriggerPressFeedback();
+                    }
+                    RequestResume();
                 }
             }
         }
@@ -127,6 +158,14 @@ namespace ProjectRocket.Presentation.UI
             if (onPauseRequestedChannel != null)
             {
                 onPauseRequestedChannel.RaiseEvent();
+            }
+        }
+
+        public void RequestResume()
+        {
+            if (onResumeRequestedChannel != null)
+            {
+                onResumeRequestedChannel.RaiseEvent();
             }
         }
 

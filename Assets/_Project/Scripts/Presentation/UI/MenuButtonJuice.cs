@@ -6,9 +6,9 @@ namespace ProjectRocket.Presentation.UI
 {
     /// <summary>
     /// Menghadirkan respon tactile & visual pada tombol UI:
-    /// - Hover: Scale up sedikit (1.05x) dan tilt rotasi mikro secara dinamis (acak sedikit ke kiri/kanan atau stabil).
-    /// - Press down: Posisi bergeser turun sedikit (-Y) dan scale down (0.95x).
-    /// - Release / Exit: Transisi kembali mulus ke skala, posisi, dan rotasi semula.
+    /// - Hover: Scale up (1.05x) dan tilt rotasi acak (kiri/kanan) tanpa mengubah posisi.
+    /// - Press down: Scale down (0.95x) dan rotasi stabil tanpa mengubah posisi.
+    /// - Release / Exit: Transisi kembali mulus ke skala dan rotasi normal semula.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
@@ -18,18 +18,12 @@ namespace ProjectRocket.Presentation.UI
         [Tooltip("Skala membesar saat kursor/pointer berada di atas tombol.")]
         [SerializeField] private float hoverScale = 1.05f;
 
-        [Tooltip("Sudut kemiringan maksimum saat hover (derajat). Bisa acak miring sedikit ke kiri atau kanan.")]
+        [Tooltip("Sudut kemiringan maksimum saat hover (derajat). Selalu acak miring ke kiri atau kanan.")]
         [SerializeField] private float maxTiltAngle = 2.5f;
 
-        [Tooltip("Peluang tombol mengalami tilt saat di-hover (0.0 = tidak pernah, 1.0 = selalu tilt).")]
-        [SerializeField, Range(0f, 1f)] private float tiltProbability = 0.65f;
-
         [Header("Press Tuning")]
-        [Tooltip("Skala memipih/mengecil saat tombol ditekan.")]
+        [Tooltip("Skala mengecil saat tombol ditekan.")]
         [SerializeField] private float pressScale = 0.95f;
-
-        [Tooltip("Jarak tombol amblas ke bawah saat ditekan (dalam pixel).")]
-        [SerializeField] private float pressDownDistance = 6f;
 
         [Header("Animation")]
         [Tooltip("Durasi transisi tween (detik).")]
@@ -39,7 +33,7 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private bool useUnscaledTime = true;
 
         private RectTransform rectTransform;
-        private Vector2 baseAnchoredPosition;
+        private UnityEngine.UI.Button button;
         private Vector3 baseScale;
         private Quaternion baseRotation;
         private bool isInitialized;
@@ -48,6 +42,7 @@ namespace ProjectRocket.Presentation.UI
         private bool isPressed;
         private float currentTargetTilt;
         private Coroutine transitionRoutine;
+        private Coroutine pressFeedbackRoutine;
 
         private void Awake()
         {
@@ -67,6 +62,11 @@ namespace ProjectRocket.Presentation.UI
                 StopCoroutine(transitionRoutine);
                 transitionRoutine = null;
             }
+            if (pressFeedbackRoutine != null)
+            {
+                StopCoroutine(pressFeedbackRoutine);
+                pressFeedbackRoutine = null;
+            }
             ResetImmediate();
         }
 
@@ -75,7 +75,7 @@ namespace ProjectRocket.Presentation.UI
             if (isInitialized) return;
 
             rectTransform = GetComponent<RectTransform>();
-            baseAnchoredPosition = rectTransform.anchoredPosition;
+            button = GetComponent<UnityEngine.UI.Button>();
             baseScale = rectTransform.localScale;
             baseRotation = rectTransform.localRotation;
             isInitialized = true;
@@ -88,26 +88,64 @@ namespace ProjectRocket.Presentation.UI
             isHovered = false;
             isPressed = false;
             currentTargetTilt = 0f;
-            rectTransform.anchoredPosition = baseAnchoredPosition;
             rectTransform.localScale = baseScale;
             rectTransform.localRotation = baseRotation;
+        }
+
+        /// <summary>
+        /// Memicu efek visual pressed sementara (misal saat tombol diaktifkan lewat shortcut keyboard).
+        /// </summary>
+        public void TriggerPressFeedback(float duration = 0.15f)
+        {
+            if (!gameObject.activeInHierarchy) return;
+
+            if (pressFeedbackRoutine != null)
+            {
+                StopCoroutine(pressFeedbackRoutine);
+            }
+            pressFeedbackRoutine = StartCoroutine(PressFeedbackCoroutine(duration));
+        }
+
+        private IEnumerator PressFeedbackCoroutine(float duration)
+        {
+            Sprite originalSprite = null;
+            if (button != null && button.transition == UnityEngine.UI.Selectable.Transition.SpriteSwap && button.image != null)
+            {
+                originalSprite = button.image.sprite;
+                if (button.spriteState.pressedSprite != null)
+                {
+                    button.image.sprite = button.spriteState.pressedSprite;
+                }
+            }
+
+            isPressed = true;
+            AnimateToState();
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                float dt = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+                elapsed += dt;
+                yield return null;
+            }
+
+            if (button != null && button.transition == UnityEngine.UI.Selectable.Transition.SpriteSwap && button.image != null && originalSprite != null)
+            {
+                button.image.sprite = originalSprite;
+            }
+
+            isPressed = false;
+            AnimateToState();
+            pressFeedbackRoutine = null;
         }
 
         public void OnPointerEnter(PointerEventData eventData)
         {
             isHovered = true;
 
-            // Tentukan tilt acak saat kursor masuk
-            if (Random.value < tiltProbability)
-            {
-                // Miring acak antara -maxTiltAngle dan +maxTiltAngle (tidak 0)
-                float sign = Random.value < 0.5f ? -1f : 1f;
-                currentTargetTilt = sign * Random.Range(maxTiltAngle * 0.5f, maxTiltAngle);
-            }
-            else
-            {
-                currentTargetTilt = 0f;
-            }
+            // Selalu tilt acak saat kursor masuk (kiri atau kanan)
+            float sign = Random.value < 0.5f ? -1f : 1f;
+            currentTargetTilt = sign * Random.Range(Mathf.Max(1.0f, maxTiltAngle * 0.5f), maxTiltAngle);
 
             AnimateToState();
         }
@@ -135,20 +173,18 @@ namespace ProjectRocket.Presentation.UI
         {
             if (!gameObject.activeInHierarchy) return;
 
-            Vector2 targetPos = baseAnchoredPosition;
             Vector3 targetScale = baseScale;
             Quaternion targetRot = baseRotation;
 
             if (isPressed)
             {
-                // Saat ditekan: Posisi turun sedikit, scale down
-                targetPos = new Vector2(baseAnchoredPosition.x, baseAnchoredPosition.y - pressDownDistance);
+                // Saat ditekan: scale down, rotasi stabil (tanpa geser posisi)
                 targetScale = baseScale * pressScale;
-                targetRot = baseRotation; // Ditekan kembali stabil
+                targetRot = baseRotation;
             }
             else if (isHovered)
             {
-                // Saat di-hover: Posisi normal, scale up, tilt acak
+                // Saat di-hover: scale up, tilt acak (tanpa geser posisi)
                 targetScale = baseScale * hoverScale;
                 targetRot = Quaternion.Euler(0f, 0f, currentTargetTilt);
             }
@@ -158,12 +194,11 @@ namespace ProjectRocket.Presentation.UI
                 StopCoroutine(transitionRoutine);
             }
 
-            transitionRoutine = StartCoroutine(TransitionCoroutine(targetPos, targetScale, targetRot));
+            transitionRoutine = StartCoroutine(TransitionCoroutine(targetScale, targetRot));
         }
 
-        private IEnumerator TransitionCoroutine(Vector2 targetPos, Vector3 targetScale, Quaternion targetRot)
+        private IEnumerator TransitionCoroutine(Vector3 targetScale, Quaternion targetRot)
         {
-            Vector2 startPos = rectTransform.anchoredPosition;
             Vector3 startScale = rectTransform.localScale;
             Quaternion startRot = rectTransform.localRotation;
 
@@ -175,14 +210,12 @@ namespace ProjectRocket.Presentation.UI
                 float t = Mathf.Clamp01(elapsed / transitionDuration);
                 float smoothT = Mathf.SmoothStep(0f, 1f, t);
 
-                rectTransform.anchoredPosition = Vector2.Lerp(startPos, targetPos, smoothT);
                 rectTransform.localScale = Vector3.Lerp(startScale, targetScale, smoothT);
                 rectTransform.localRotation = Quaternion.Slerp(startRot, targetRot, smoothT);
 
                 yield return null;
             }
 
-            rectTransform.anchoredPosition = targetPos;
             rectTransform.localScale = targetScale;
             rectTransform.localRotation = targetRot;
             transitionRoutine = null;

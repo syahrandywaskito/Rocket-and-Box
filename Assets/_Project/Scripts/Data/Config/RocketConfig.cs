@@ -51,8 +51,8 @@ namespace ProjectRocket.Data
         /// <summary>Durasi peredaman bertahap setelah menang agar roket berhenti lembut dalam satuan detik.</summary>
         [SerializeField] private float winSettleDurationSeconds = 1.0f;
 
-        /// <summary>Jeda waktu setelah roket mengendap lembut sebelum transisi langsung ke level berikutnya.</summary>
-        [SerializeField] private float winTransitionDelaySeconds = 0.8f;
+        /// <summary>Jeda waktu setelah roket mendarat dan pemindaian selesai sebelum transisi ke level berikutnya (PRD 3.3).</summary>
+        [SerializeField] private float winTransitionDelaySeconds = 1.35f;
 
         /// <summary>Nilai hambatan linier akhir saat peredaman menang agar roket melambat lembut.</summary>
         [SerializeField] private float winSettleLinearDrag = 3.5f;

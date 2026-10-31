@@ -69,10 +69,18 @@ namespace ProjectRocket.Presentation.UI
 
         private void Update()
         {
-            // Tombol Esc menutup Pause Menu dan melanjutkan permainan (PRD 9.8, A-46)
+            // Tombol Esc atau P menutup Pause Menu dan melanjutkan permainan (toggle unpause) (PRD 9.8, A-46)
             UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            if (keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.pKey.wasPressedThisFrame))
             {
+                if (resumeButton != null)
+                {
+                    MenuButtonJuice juice = resumeButton.GetComponent<MenuButtonJuice>();
+                    if (juice != null)
+                    {
+                        juice.TriggerPressFeedback();
+                    }
+                }
                 HandleResumeClicked();
             }
         }

@@ -456,13 +456,13 @@ namespace ProjectRocket.Presentation
         {
             CleanupActiveDebris();
 
-            if (renderersToHide == null)
+            if (!spawnDebrisPieces || debrisPieceCount <= 0 || renderersToHide == null)
             {
                 return;
             }
 
             // Lontarkan hanya bagian thruster asli roket (ThrusterLeft & ThrusterRight) yang sudah memiliki outline bawaan sprite
-            for (int i = 0; i < renderersToHide.Length; i++)
+            for (int i = 0; i < renderersToHide.Length && activeDebrisObjects.Count < debrisPieceCount; i++)
             {
                 SpriteRenderer sourceSr = renderersToHide[i];
                 if (sourceSr == null || sourceSr.sprite == null || sourceSr.transform == transform)
