@@ -31,7 +31,37 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Memperbarui tampilan tombol dan label halaman terkini.
+        /// Memperbarui tampilan navigasi berbasis Area (PRD v0.37).
+        /// Tombol Next muncul saat syarat minimal level area aktif terpenuhi.
+        /// </summary>
+        public void UpdateAreaInfo(int currentArea, int totalAreas, string areaDisplayName, bool canUnlockNextArea)
+        {
+            if (pageIndicatorText != null)
+            {
+                pageIndicatorText.text = !string.IsNullOrEmpty(areaDisplayName) 
+                    ? areaDisplayName.ToUpper() 
+                    : $"AREA {currentArea + 1}";
+            }
+
+            if (prevButton != null)
+            {
+                prevButton.gameObject.SetActive(currentArea > 0);
+                prevButton.interactable = currentArea > 0;
+            }
+
+            if (nextButton != null)
+            {
+                bool hasNextArea = currentArea < totalAreas - 1;
+                // Tombol Next muncul dan aktif jika masih ada area berikutnya dan syarat level telah terpenuhi
+                nextButton.gameObject.SetActive(hasNextArea && canUnlockNextArea);
+                nextButton.interactable = hasNextArea && canUnlockNextArea;
+            }
+
+            gameObject.SetActive(true);
+        }
+
+        /// <summary>
+        /// Memperbarui tampilan tombol dan label halaman terkini (fallback mode).
         /// </summary>
         public void UpdatePageInfo(int currentPage, int totalPages)
         {

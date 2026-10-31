@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce94ff8e580fa51579679ef89b54f84e, type: 3}
   m_Name: LevelCatalog
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.LevelCatalog
+  areas:
+  - {fileID: 11400000, guid: 66d482569e09dc6488f72e50acf0014a, type: 2}
+  - {fileID: 11400000, guid: 01f111e35d382d64b9ba71302848cec6, type: 2}
   levels:
   - {fileID: 11400000, guid: 48f488d402b7e1d44bc822aa71927166, type: 2}
   - {fileID: 11400000, guid: 63548c190482e0b788cb85a55345a20a, type: 2}

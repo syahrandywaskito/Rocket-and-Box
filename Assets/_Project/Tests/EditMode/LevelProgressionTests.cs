@@ -142,5 +142,55 @@ namespace ProjectRocket.Tests.EditMode
             Assert.AreEqual(LevelTileStatus.Unlocked, LevelProgression.GetLevelStatus(1, 1));
             Assert.AreEqual(LevelTileStatus.Locked, LevelProgression.GetLevelStatus(2, 1));
         }
+
+        /// <summary>
+        /// Memastikan syarat pembukaan next area (minimal 8 level selesai di area saat ini) dievaluasi dengan benar.
+        /// </summary>
+        [Test]
+        public void CanUnlockNextArea_RequiresAtLeastEightLevels()
+        {
+            Assert.IsFalse(LevelProgression.CanUnlockNextArea(0));
+            Assert.IsFalse(LevelProgression.CanUnlockNextArea(7));
+            Assert.IsTrue(LevelProgression.CanUnlockNextArea(8));
+            Assert.IsTrue(LevelProgression.CanUnlockNextArea(10));
+        }
+
+        /// <summary>
+        /// Memastikan status keterbukaan Area dievaluasi dengan tepat sesuai syarat progresi.
+        /// </summary>
+        [Test]
+        public void IsAreaUnlocked_EvaluatesAreaHierarchy()
+        {
+            // Area 0 selalu terbuka
+            Assert.IsTrue(LevelProgression.IsAreaUnlocked(0, null));
+
+            // Area 1 terbuka hanya jika Area 0 menyelesaikan minimal 8 level
+            Assert.IsFalse(LevelProgression.IsAreaUnlocked(1, a => 7));
+            Assert.IsTrue(LevelProgression.IsAreaUnlocked(1, a => 8));
+
+            // Area 2 membutuhkan Area 0 dan Area 1 selesai >= 8
+            Assert.IsFalse(LevelProgression.IsAreaUnlocked(2, a => a == 0 ? 8 : 7));
+            Assert.IsTrue(LevelProgression.IsAreaUnlocked(2, a => 8));
+        }
+
+        /// <summary>
+        /// Memastikan GetLevelStatusInArea menentukan status level berformat 1-X di dalam area dengan tepat.
+        /// </summary>
+        [Test]
+        public void GetLevelStatusInArea_EvaluatesCorrectly()
+        {
+            // Jika area terkunci, semua level locked
+            Assert.AreEqual(LevelTileStatus.Locked, LevelProgression.GetLevelStatusInArea(0, idx => false, false));
+
+            // Area terbuka: level pertama (0) unlocked
+            Assert.AreEqual(LevelTileStatus.Unlocked, LevelProgression.GetLevelStatusInArea(0, idx => false, true));
+            // Level kedua (1) locked jika level 0 belum selesai
+            Assert.AreEqual(LevelTileStatus.Locked, LevelProgression.GetLevelStatusInArea(1, idx => false, true));
+
+            // Jika level 0 selesai: level 0 completed, level 1 unlocked
+            Assert.AreEqual(LevelTileStatus.Completed, LevelProgression.GetLevelStatusInArea(0, idx => idx == 0, true));
+            Assert.AreEqual(LevelTileStatus.Unlocked, LevelProgression.GetLevelStatusInArea(1, idx => idx == 0, true));
+            Assert.AreEqual(LevelTileStatus.Locked, LevelProgression.GetLevelStatusInArea(2, idx => idx == 0, true));
+        }
     }
 }

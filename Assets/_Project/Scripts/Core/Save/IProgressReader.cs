@@ -8,6 +8,12 @@ namespace ProjectRocket.Core
         /// <summary>Nomor level tertinggi yang telah diselesaikan (1-indexed; 0 jika belum ada level tamat).</summary>
         int HighestCompletedLevelNumber { get; }
 
+        /// <summary>Memeriksa apakah level dengan nomor tertentu telah diselesaikan.</summary>
+        bool IsLevelCompleted(int levelNumber);
+
+        /// <summary>Memeriksa apakah level dengan key Area-Level (misal "1-1") telah diselesaikan.</summary>
+        bool IsLevelKeyCompleted(string levelKey);
+
         /// <summary>Memeriksa apakah mekanik tutorial tertentu sudah pernah dilihat pemain.</summary>
         /// <param name="mechanicId">ID mekanik tutorial.</param>
         /// <returns>True jika sudah pernah dilihat.</returns>

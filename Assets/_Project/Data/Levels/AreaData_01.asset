@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf1935962dee21847b207b139f6a69ff, type: 3}
+  m_Name: AreaData_01
+  m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.AreaData
+  areaNumber: 1
+  areaDisplayName: Area 1
+  requiredLevelsToUnlockNext: 8
+  levels:
+  - {fileID: 11400000, guid: 48f488d402b7e1d44bc822aa71927166, type: 2}
+  - {fileID: 11400000, guid: 63548c190482e0b788cb85a55345a20a, type: 2}
+  - {fileID: 11400000, guid: 25e41ad59368b7544a669946937e8381, type: 2}
+  - {fileID: 11400000, guid: 323ae48c8167cf74e80242bec191ca66, type: 2}

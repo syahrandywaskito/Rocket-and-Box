@@ -38,6 +38,28 @@ namespace ProjectRocket.App
         /// <summary>Nomor level tertinggi yang telah diselesaikan (1-indexed; 0 jika belum ada level tamat).</summary>
         public int HighestCompletedLevelNumber => currentSaveData != null ? currentSaveData.highestCompletedLevelNumber : 0;
 
+        /// <summary>
+        /// Memeriksa apakah level dengan nomor urut tertentu telah berhasil diselesaikan.
+        /// </summary>
+        public bool IsLevelCompleted(int levelNumber)
+        {
+            if (currentSaveData == null || levelNumber <= 0) return false;
+            if (currentSaveData.completedLevelNumbers != null && currentSaveData.completedLevelNumbers.Contains(levelNumber))
+            {
+                return true;
+            }
+            return levelNumber <= currentSaveData.highestCompletedLevelNumber;
+        }
+
+        /// <summary>
+        /// Memeriksa apakah level dengan key Area-Level (misal "1-1") telah diselesaikan.
+        /// </summary>
+        public bool IsLevelKeyCompleted(string levelKey)
+        {
+            if (string.IsNullOrEmpty(levelKey) || currentSaveData == null) return false;
+            return currentSaveData.completedLevelKeys != null && currentSaveData.completedLevelKeys.Contains(levelKey);
+        }
+
         /// <summary>Nilai preferensi volume musik latar yang tersimpan (0.0 sampai 1.0).</summary>
         public float MusicVolume => currentSaveData != null ? currentSaveData.musicVolume : 1.0f;
 
@@ -161,15 +183,13 @@ namespace ProjectRocket.App
         {
             if (gameSession != null && gameSession.CurrentLevelData != null)
             {
-                int completedLevel = gameSession.CurrentLevelData.LevelNumber;
-                SetHighestCompletedLevel(completedLevel);
+                MarkLevelCompleted(gameSession.CurrentLevelData);
             }
         }
 
         /// <summary>
         /// Menangani event saat pop-up tutorial ditutup (PRD A-52).
         /// </summary>
-        /// <param name="data">Data tutorial yang ditutup.</param>
         private void HandleTutorialClosed(TutorialData data)
         {
             if (data != null && !string.IsNullOrEmpty(data.MechanicId))
@@ -194,21 +214,68 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
-        /// Memperbarui nomor level tertinggi yang diselesaikan jika nomor baru lebih besar.
+        /// Menandai level sebagai selesai dengan data level lengkap.
         /// </summary>
-        /// <param name="levelNumber">Nomor level yang diselesaikan.</param>
-        public void SetHighestCompletedLevel(int levelNumber)
+        public void MarkLevelCompleted(LevelData levelData)
+        {
+            if (levelData == null) return;
+            MarkLevelCompleted(levelData.LevelNumber, levelData.FormattedLevelLabel);
+        }
+
+        /// <summary>
+        /// Menandai level sebagai selesai berdasarkan nomor urut dan key opsional.
+        /// </summary>
+        public void MarkLevelCompleted(int levelNumber, string levelKey = null)
         {
             if (currentSaveData == null)
             {
                 currentSaveData = new SaveData();
             }
 
+            bool changed = false;
+
+            if (currentSaveData.completedLevelNumbers == null)
+            {
+                currentSaveData.completedLevelNumbers = new List<int>();
+            }
+            if (levelNumber > 0 && !currentSaveData.completedLevelNumbers.Contains(levelNumber))
+            {
+                currentSaveData.completedLevelNumbers.Add(levelNumber);
+                changed = true;
+            }
+
+            if (!string.IsNullOrEmpty(levelKey))
+            {
+                if (currentSaveData.completedLevelKeys == null)
+                {
+                    currentSaveData.completedLevelKeys = new List<string>();
+                }
+                if (!currentSaveData.completedLevelKeys.Contains(levelKey))
+                {
+                    currentSaveData.completedLevelKeys.Add(levelKey);
+                    changed = true;
+                }
+            }
+
             if (levelNumber > currentSaveData.highestCompletedLevelNumber)
             {
                 currentSaveData.highestCompletedLevelNumber = levelNumber;
+                changed = true;
+            }
+
+            if (changed)
+            {
                 Save();
             }
+        }
+
+        /// <summary>
+        /// Memperbarui nomor level tertinggi yang diselesaikan jika nomor baru lebih besar.
+        /// </summary>
+        /// <param name="levelNumber">Nomor level yang diselesaikan.</param>
+        public void SetHighestCompletedLevel(int levelNumber)
+        {
+            MarkLevelCompleted(levelNumber);
         }
 
         /// <summary>

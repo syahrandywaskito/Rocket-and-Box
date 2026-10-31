@@ -152,11 +152,28 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
-        /// Menghitung indeks level berikutnya menggunakan aturan Core LevelProgression dan memuatnya, atau meminta kembali ke pemilihan level jika sudah level terakhir.
+        /// Menghitung indeks level berikutnya menggunakan aturan Core LevelProgression dan memuatnya, atau meminta kembali ke pemilihan level jika sudah level terakhir area/game.
         /// </summary>
         private void AdvanceToNextLevel()
         {
-            int totalLevels = levelCatalog != null ? levelCatalog.TotalLevels : 0;
+            if (levelCatalog == null) return;
+
+            LevelData currentData = levelCatalog.GetLevelData(currentLevelIndex);
+            if (currentData != null && levelCatalog.TryGetLevelLocation(currentData, out int areaIndex, out int levelIndexInArea))
+            {
+                var area = levelCatalog.GetArea(areaIndex);
+                // Jika sudah di level terakhir area bersangkutan, kembali ke Level/Area Select (PRD v0.37)
+                if (area != null && levelIndexInArea + 1 >= area.TotalLevels)
+                {
+                    if (onLevelSelectRequestedChannel != null)
+                    {
+                        onLevelSelectRequestedChannel.RaiseEvent();
+                    }
+                    return;
+                }
+            }
+
+            int totalLevels = levelCatalog.TotalLevels;
             if (LevelProgression.HasNextLevel(currentLevelIndex, totalLevels))
             {
                 currentLevelIndex = LevelProgression.GetNextLevelIndex(currentLevelIndex, totalLevels);

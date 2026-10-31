@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.36)
+# Project Rocket — PRD / GDD / System Design (v0.37)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -466,22 +466,28 @@ Alur: `Bootstrap / MainMenu → Main Menu → Level Select → Gameplay (Scene G
 - Shortcut PC **[DECIDED]**: `R` restart, `P` pause/resume, `Esc` menutup lapisan UI teratas (9.8). Dapat di-rebind di Post-MVP.
 - Tombol HUD (Pause, Restart) diletakkan di **sudut atas**, jauh dari Control Safe Zone (9.1) yang berada di pojok bawah.
 
-### 9.4 Level Select [DECIDED]
+### 9.4 Level Select & Area Select Terpadu [DECIDED v0.37]
 
-**Bentuk: grid ubin bernomor**, bukan daftar vertikal.
+**Bentuk: Layar tunggal terpadu (LevelSelectScreen) berisi grid ubin bernomor per Area.**
 
-- **5 kolom x 3 baris = 15 level per halaman** pada layar referensi 1280 x 720. Ukuran awal ubin sekitar **140 x 140 px**, jarak sekitar **28 px**, margin sekitar **80 px**.
-- **Status ubin:** terkunci (ikon gembok), terbuka, selesai (tanda centang). Status **tidak hanya dibedakan lewat warna**.
-- **Halaman:** jika level > 15, gunakan **tombol panah halaman**, bukan scroll vertikal (scroll di web mobile atau iframe portal bisa bentrok dengan gestur halaman).
-- **Navigasi:** klik/tap; panah + `Enter` di PC; `Esc` untuk kembali. Level terkunci tidak bisa dipilih (beri umpan balik kecil).
-- Area sentuh setiap ubin sekitar **44 sampai 48 px atau lebih** pada ukuran layar HP.
-- Tombol **Back** ke Main Menu; Main Menu punya **Continue** agar pemain tidak wajib membuka grid.
-- **Mengapa grid:** layar landscape lebar, banyak level muat tanpa scroll, akses cepat ke level tertentu. Daftar vertikal lebih cocok untuk sedikit level dengan nama panjang, tetapi boros ruang di landscape dan butuh scroll.
+- **Struktur Berbasis Area (PRD v0.37):** Setiap Area memiliki **10 level**. Ditampilkan dalam grid **5 kolom x 2 baris** (10 ubin per Area). Format penomoran label ubin menggunakan format Area-Level (contoh: 1-1, 1-2, ... 1-10, 2-1, dst).
+- **Syarat Buka Area Berikutnya:** Menyelesaikan **minimal 8 level** di area saat ini. Dua level sisanya (level 9 dan 10) bersifat **opsional/bonus**.
+- **Navigasi Area (Pager):**
+  - Menampilkan nama area aktif (contoh: AREA 1).
+  - Tombol **Prev Area (<)**: Muncul saat berada di Area > 1 untuk kembali ke area sebelumnya.
+  - Tombol **Next Area (>)**: Hanya **muncul dan aktif** ketika pemain telah menyelesaikan minimal 8 level di area saat ini.
+- **Status Ubin:** Terkunci (ikon gembok), Terbuka, Selesai (tanda centang). Level 1 area terbuka otomatis jika area terbuka; level berikutnya terbuka jika level sebelumnya selesai.
+- **Alur Selesai Level Terakhir:** Menamatkan level terakhir di suatu area membawa pemain kembali ke layar Area/Level Select dengan area berikutnya terbuka.
+- **Navigasi:** Klik/tap; panah + Enter di PC; tombol **Back** ke Main Menu.
 
 ### 9.5 Prinsip UX dan Teknis UI
 
 - Restart ≤ ~1 detik; tidak ada teks panjang; level mengajar lewat desain.
 - **UI memakai uGUI** (Canvas Screen Space Overlay) dengan **Canvas Scaler**: Scale With Screen Size, reference **1280 x 720**, mode **Expand** **[DECIDED]**.
+- **Tipografi Seragam [DECIDED v0.37]:** Seluruh font teks UI dan scene menggunakan font vektor konsisten FredokaOne-Regular SDF.
+- **Juice Tombol Menu (MenuButtonJuice) [DECIDED v0.37]:** Tombol Main Menu (Play, Levels, Settings) merespon interaksi dengan efek ditekan turun (offset Y) + scale down, serta hover scale up + tilt rotasi acak halus.
+- **Popup Settings Terpadu (SettingsScreen) [DECIDED v0.37]:** Settings berupa modal popup di tengah layar dengan background dimmer gelap dan animasi popout (buka/tutup), slider volume berkendali tactile (SliderKnobJuice, knop pink lingkaran #FF2E8A, bar pill rounded #140A34).
+- **Multi-touch tombol kontrol wajib diuji di perangkat nyata** (Thrust dan Belok sekaligus).
 - **Multi-touch tombol kontrol wajib diuji di perangkat nyata** (Thrust dan Belok sekaligus).
 - Hanya UI dengan **status yang dipakai**: tidak ada layar tambahan tanpa persetujuan (lihat AGENTS).
 - Tampilan UI mengikuti gaya flat dan palet (`ART_GUIDELINES.md`); placeholder dulu.
@@ -692,11 +698,11 @@ Struktur folder proyek **[DECIDED]** didefinisikan di **`ARCHITECTURE.md` Bagian
 | OQ-19 | **Deteksi platform otomatis:** desktop tanpa tombol virtual, mobile langsung menampilkan tombol virtual; tutorial menyesuaikan (isi tutorial belum didefinisikan). Lihat 9.6. |
 | OQ-20 | Joint Box = **`SpringJoint2D`** (ada jarak dari roket, terasa memantul); parameter dituning lewat playtest. |
 | OQ-21 | **Tutorial pop-up** (9.7): animasi di tengah + penjelasan singkat, hanya saat mekanik baru, menyesuaikan Control Scheme; animasi urutan sprite (utama) atau transformasi (cadangan). |
-| OQ-22 | Fokus **vertical slice**: kontrol roket, win condition, puzzle Box → Switch Pad. Rencana setelah slice: Switch Pad butuh banyak Box (menghitung), dan area environment. |
+| OQ-22 | **Sistem Area & Konten Setelah Vertical Slice [DECIDED v0.37]:** Game distrukturkan berbasis Area. Setiap Area berisi **10 level**. Syarat membuka area berikutnya adalah menyelesaikan **minimal 8 level** di area aktif (level 9 dan 10 bersifat opsional/bonus). |
 | OQ-23 | **Tanpa layar win**: setelah win, roket mengendap lalu transisi langsung ke level berikutnya (gaya Conservation of Bass). |
 | OQ-24 | **Spawn dengan efek pop**; kontrol mati selama pop; tidak ada freeze menunggu input. Menggantikan OQ-6. |
 | OQ-25 | **Start Pad aman bagi Tip.** |
-| OQ-26 | Setelah level terakhir kembali ke **Level Select** (kelak Area Select). |
+| OQ-26 | **Area & Level Select Menyatu [DECIDED v0.37]:** Layar Level Select dan Area Select disatukan menjadi satu layar (LevelSelectScreen). Layar menampilkan nama Area aktif dan grid 10 level (1-1 s/d 1-10). Tombol Next Area aktif jika minimal 8 level di area saat ini selesai. Tombol Prev Area untuk kembali ke area sebelumnya. Menamatkan level terakhir di suatu area membawa pemain kembali ke layar Area/Level Select dengan area berikutnya terbuka. |
 | OQ-27 | Box yang dibawa **tidak bertabrakan sama sekali** dengan roket; Box yang tidak dibawa = Tip menyentuh adalah lose. |
 | OQ-28 | Sprite **per warna** untuk Box, Box Spawn Pad, dan Switch Pad; `BoxColorDefinition` hanya berisi **ID warna**. |
 | OQ-29 | Tip harus **kontras**, tidak harus pink; warnanya per area. |
@@ -758,7 +764,7 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | A-23 | Deteksi Touch/Keyboard | Disetujui; pindah ke Keyboard hanya oleh tombol keyboard | [x] |
 | A-24 | Deteksi sekali di Bootstrap | Disetujui | [x] |
 | A-25 | Objek Bootstrap + DontDestroyOnLoad | Dipahami dan disetujui (`PersistAcrossScenes` pada `AudioSystem`) | [x] |
-| A-26 | Warna Tip | **DIUBAH:** harus kontras, tidak harus pink, per area | [x] |
+| A-26 | Warna Tip | **DIUBAH v0.37:** Tetap sama di semua area (tidak berubah/tidak dimodulasi warna) karena Tip adalah bagian sprite asset. | [x] |
 | A-27 | Rasio non-16:9 | Opsi B; background mengikuti warna area | [x] |
 | A-28 | `devicePixelRatio` | Disetujui; dibatasi maksimal `1.5` di perangkat mobile lewat template `Responsive/index.html` (uji M10) | [x] |
 | A-29 | Hindari 2D Lights/post-processing | Disetujui | [x] |
@@ -872,3 +878,4 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | 0.34 | 2026-10-22 | **Polish Visual BoxSpawnPad Thruster & Simbol Buta Warna (3.5, 10.4):** Penyesuaian ukuran partikel thruster flame agar pas dengan corong thruster pad (startSize 0.45..0.70), penambahan siluet outline #140A34 (FlameLeftOutline/FlameRightOutline), penerapan 4-step cel-shaded color gradient (#FFE066 -> #F48C2A -> ModulateColor pad -> DarkShade), dan perlindungan sprite simbol aksesibilitas (PadSymbol) agar tetap berwarna putih murni (tanpa modulasi) demi aksesibilitas buta warna. |
 | 0.35 | 2026-10-22 | **Juicy Pop-out Efek Spawn Box dengan Variasi Acak (3.5, 10.2):** Menambahkan animasi 3-fase elastis (Stretch -> Impact Squash -> Settle) pada Box saat spawn dengan variasi tilt acak (±14°), offset gerak acak, dan semburan partikel spark bintang tajam ber-outline #140A34 (SpawnSpark/SpawnSparkOutline). |
 | 0.36 | 2026-10-28 | **LandingZone 2-Frame Animations, Pulse Signal Glow, Foliage Shaders & Background Ambient Particles (10.4):** Animasi 2-frame line-boil 4 FPS pada LandingZone (Root, Tower, Power, Signal), efek lampu sinyal redup-terang pelan (SignalLightPulse, #43FF62) via sprite glow tanpa komponen Light2D (mencegah blackout unlit fallback URP 2D), partikel debu ambient background berkedip melayang (BackgroundParticles, lingkaran halus CircleParticle.png, #FAC5F4 alpha 75%, sorting order -9), serta integrasi shader foliage (FoliageLit, sulur tanaman interaktif) dan garis siluet Tilemap (TilemapCompositeOutline). |
+| 0.37 | 2026-10-31 | **Sistem Area-Based Level, Popup Settings, Polish Slider & Tipografi FredokaOne (8.1, 9.2, 9.4, 9.5, 14):** Penyatuan Level & Area Select dalam satu layar terpadu (10 level per Area format 1-1 s/d 1-10, syarat buka area baru minimal 8 level selesai, 2 level opsional, tombol Next Area muncul dinamis). Settings dikonversi menjadi popup window dengan background dimmer gelap dan animasi popout show/hide. Visual polish slider: knop lingkaran pink #FF2E8A + animasi scale elastis (SliderKnobJuice), bar kapsul rounded #140A34 (SliderBarRounded.png). Efek juice tombol Main Menu (MenuButtonJuice) dan standarisasi font FredokaOne-Regular SDF di seluruh scene dan prefab. |

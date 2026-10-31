@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: LevelData_01
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.LevelData
   levelNumber: 1
-  levelDisplayName: Level 01
+  areaNumber: 1
+  levelInAreaNumber: 1
+  levelDisplayName: 1-1
   levelPrefab: {fileID: 2757200997822879360, guid: 1fd05be6c7b2035e2b373442dc9adbdd, type: 3}
   tutorials:
   - {fileID: 11400000, guid: d1caae1e03fe3cf40bf853e1eb80817c, type: 2}

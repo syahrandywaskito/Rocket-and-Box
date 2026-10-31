@@ -36,6 +36,7 @@ namespace ProjectRocket.Presentation.UI
 
         private readonly List<LevelTileView> activeTiles = new List<LevelTileView>(TilesPerPage);
         private int currentPageIndex;
+        private int currentAreaIndex;
         private IProgressReader progressReader;
 
         private void Awake()
@@ -57,12 +58,15 @@ namespace ProjectRocket.Presentation.UI
         private class DirectSaveDataFallback
         {
             public int highestCompletedLevelNumber;
+            public List<int> completedLevelNumbers;
+            public List<string> completedLevelKeys;
         }
 #pragma warning restore CS0649
 
         private void OnEnable()
         {
             ProgressReaderScope.OnCurrentChanged += RefreshGrid;
+            AutoSelectLatestUnlockedArea();
             RefreshGrid();
         }
 
@@ -81,6 +85,26 @@ namespace ProjectRocket.Presentation.UI
             }
         }
 
+        private void AutoSelectLatestUnlockedArea()
+        {
+            if (levelCatalog != null && levelCatalog.TotalAreas > 0)
+            {
+                int targetArea = 0;
+                for (int a = 0; a < levelCatalog.TotalAreas; a++)
+                {
+                    var area = levelCatalog.GetArea(a);
+                    if (area == null) break;
+                    targetArea = a;
+                    int completed = GetCompletedLevelCountInArea(area);
+                    if (!LevelProgression.CanUnlockNextArea(completed, area.RequiredLevelsToUnlockNext))
+                    {
+                        break;
+                    }
+                }
+                currentAreaIndex = targetArea;
+            }
+        }
+
         private void HandleBackClicked()
         {
             if (screenRouter != null)
@@ -91,6 +115,16 @@ namespace ProjectRocket.Presentation.UI
 
         private void HandlePrevPage()
         {
+            if (levelCatalog != null && levelCatalog.TotalAreas > 0)
+            {
+                if (currentAreaIndex > 0)
+                {
+                    currentAreaIndex--;
+                    RefreshGrid();
+                }
+                return;
+            }
+
             if (currentPageIndex > 0)
             {
                 currentPageIndex--;
@@ -100,6 +134,23 @@ namespace ProjectRocket.Presentation.UI
 
         private void HandleNextPage()
         {
+            if (levelCatalog != null && levelCatalog.TotalAreas > 0)
+            {
+                int totalAreas = levelCatalog.TotalAreas;
+                if (currentAreaIndex < totalAreas - 1)
+                {
+                    var area = levelCatalog.GetArea(currentAreaIndex);
+                    int completed = GetCompletedLevelCountInArea(area);
+                    int req = area != null ? area.RequiredLevelsToUnlockNext : LevelProgression.DefaultRequiredLevelsToUnlockNextArea;
+                    if (LevelProgression.CanUnlockNextArea(completed, req))
+                    {
+                        currentAreaIndex++;
+                        RefreshGrid();
+                    }
+                }
+                return;
+            }
+
             int totalLevels = levelCatalog != null ? levelCatalog.TotalLevels : 0;
             int totalPages = Mathf.CeilToInt((float)totalLevels / TilesPerPage);
             if (currentPageIndex < totalPages - 1)
@@ -117,6 +168,57 @@ namespace ProjectRocket.Presentation.UI
         {
             progressReader = reader;
             RefreshGrid();
+        }
+
+        private bool IsLevelCompleted(LevelData levelData)
+        {
+            if (levelData == null) return false;
+
+            IProgressReader reader = progressReader ?? ProgressReaderScope.Current;
+            if (reader != null)
+            {
+                if (reader.IsLevelKeyCompleted(levelData.FormattedLevelLabel)) return true;
+                if (reader.IsLevelCompleted(levelData.LevelNumber)) return true;
+            }
+
+            if (PlayerPrefs.HasKey("ProjectRocket_SaveData"))
+            {
+                try
+                {
+                    string json = PlayerPrefs.GetString("ProjectRocket_SaveData", string.Empty);
+                    if (!string.IsNullOrEmpty(json))
+                    {
+                        var data = JsonUtility.FromJson<DirectSaveDataFallback>(json);
+                        if (data != null)
+                        {
+                            if (data.completedLevelKeys != null && data.completedLevelKeys.Contains(levelData.FormattedLevelLabel)) return true;
+                            if (data.completedLevelNumbers != null && data.completedLevelNumbers.Contains(levelData.LevelNumber)) return true;
+                            if (levelData.LevelNumber <= data.highestCompletedLevelNumber && data.highestCompletedLevelNumber > 0) return true;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Fallback aman jika parsing gagal
+                }
+            }
+
+            int highestCompleted = GetHighestCompletedLevel();
+            return levelData.LevelNumber <= highestCompleted && highestCompleted > 0;
+        }
+
+        private int GetCompletedLevelCountInArea(AreaData area)
+        {
+            if (area == null) return 0;
+            int count = 0;
+            for (int i = 0; i < area.TotalLevels; i++)
+            {
+                if (IsLevelCompleted(area.GetLevelData(i)))
+                {
+                    count++;
+                }
+            }
+            return count;
         }
 
         private int GetHighestCompletedLevel()
@@ -151,11 +253,67 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Mengisi ubin-ubin grid sesuai halaman yang sedang aktif.
+        /// Mengisi ubin-ubin grid sesuai area/halaman yang sedang aktif.
         /// </summary>
         public void RefreshGrid()
         {
-            int totalLevels = levelCatalog != null ? levelCatalog.TotalLevels : 0;
+            if (tilesParent == null || tilePrefab == null || levelCatalog == null)
+            {
+                return;
+            }
+
+            // Mode 1: Struktur Area-Based (PRD v0.37)
+            if (levelCatalog.TotalAreas > 0)
+            {
+                AreaData area = levelCatalog.GetArea(currentAreaIndex);
+                if (area == null) return;
+
+                int completedCount = GetCompletedLevelCountInArea(area);
+                bool canUnlockNext = LevelProgression.CanUnlockNextArea(completedCount, area.RequiredLevelsToUnlockNext);
+
+                if (pager != null)
+                {
+                    pager.UpdateAreaInfo(currentAreaIndex, levelCatalog.TotalAreas, area.AreaDisplayName, canUnlockNext);
+                }
+
+                bool isAreaUnlocked = LevelProgression.IsAreaUnlocked(
+                    currentAreaIndex, 
+                    a => GetCompletedLevelCountInArea(levelCatalog.GetArea(a)), 
+                    area.RequiredLevelsToUnlockNext);
+
+                int totalTilesInArea = area.TotalLevels;
+
+                while (activeTiles.Count < totalTilesInArea)
+                {
+                    LevelTileView newTile = Instantiate(tilePrefab, tilesParent);
+                    activeTiles.Add(newTile);
+                }
+
+                for (int i = 0; i < activeTiles.Count; i++)
+                {
+                    LevelTileView tile = activeTiles[i];
+                    if (i < totalTilesInArea)
+                    {
+                        tile.gameObject.SetActive(true);
+                        LevelData data = area.GetLevelData(i);
+                        LevelTileStatus status = LevelProgression.GetLevelStatusInArea(
+                            i, 
+                            idx => IsLevelCompleted(area.GetLevelData(idx)), 
+                            isAreaUnlocked);
+
+                        string label = data != null ? data.FormattedLevelLabel : $"{currentAreaIndex + 1}-{i + 1}";
+                        tile.Bind(data, i, status, HandleTileSelected, label);
+                    }
+                    else
+                    {
+                        tile.gameObject.SetActive(false);
+                    }
+                }
+                return;
+            }
+
+            // Mode 2: Fallback Flat Pagination (Legacy)
+            int totalLevels = levelCatalog.TotalLevels;
             int totalPages = Mathf.Max(1, Mathf.CeilToInt((float)totalLevels / TilesPerPage));
 
             if (pager != null)
@@ -163,15 +321,9 @@ namespace ProjectRocket.Presentation.UI
                 pager.UpdatePageInfo(currentPageIndex, totalPages);
             }
 
-            if (tilesParent == null || tilePrefab == null || levelCatalog == null)
-            {
-                return;
-            }
-
             int startIndex = currentPageIndex * TilesPerPage;
             int endIndex = Mathf.Min(startIndex + TilesPerPage, totalLevels);
 
-            // Pastikan jumlah instance tile mencukupi
             while (activeTiles.Count < TilesPerPage)
             {
                 LevelTileView newTile = Instantiate(tilePrefab, tilesParent);
@@ -189,7 +341,6 @@ namespace ProjectRocket.Presentation.UI
                 {
                     tile.gameObject.SetActive(true);
                     LevelData data = levelCatalog.GetLevelData(levelIndex);
-
                     LevelTileStatus status = LevelProgression.GetLevelStatus(levelIndex, highestCompleted);
                     tile.Bind(data, levelIndex, status, HandleTileSelected);
                 }

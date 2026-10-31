@@ -126,6 +126,76 @@ namespace ProjectRocket.Core
             return ClampLevelIndex(targetIndex, totalLevels);
         }
 
+        /// <summary>Jumlah default level yang harus diselesaikan untuk membuka area berikutnya (PRD v0.37).</summary>
+        public const int DefaultRequiredLevelsToUnlockNextArea = 8;
+
+        /// <summary>
+        /// Memeriksa apakah syarat pembukaan area berikutnya terpenuhi (minimal 8 level selesai di area saat ini).
+        /// </summary>
+        /// <param name="completedInAreaCount">Jumlah level yang telah diselesaikan di area bersangkutan.</param>
+        /// <param name="requiredCount">Batas syarat minimal (default 8).</param>
+        /// <returns>True jika area berikutnya berhak dibuka.</returns>
+        public static bool CanUnlockNextArea(int completedInAreaCount, int requiredCount = DefaultRequiredLevelsToUnlockNextArea)
+        {
+            return completedInAreaCount >= requiredCount;
+        }
+
+        /// <summary>
+        /// Menentukan apakah area dengan indeks tertentu telah terbuka.
+        /// Area 0 (Area 1) selalu terbuka. Area N terbuka jika area sebelumnya memenuhi syarat unlock.
+        /// </summary>
+        public static bool IsAreaUnlocked(int areaIndex, System.Func<int, int> getCompletedCountForArea, int requiredCount = DefaultRequiredLevelsToUnlockNextArea)
+        {
+            if (areaIndex <= 0)
+            {
+                return true;
+            }
+
+            if (getCompletedCountForArea == null)
+            {
+                return false;
+            }
+
+            for (int a = 0; a < areaIndex; a++)
+            {
+                if (getCompletedCountForArea(a) < requiredCount)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Menentukan status penyelesaian suatu level di dalam Area tertentu.
+        /// Level 1 terbuka otomatis jika area terbuka. Level berikutnya terbuka jika level sebelumnya selesai.
+        /// </summary>
+        public static LevelTileStatus GetLevelStatusInArea(int levelIndexInArea, System.Func<int, bool> isLevelCompleted, bool isAreaUnlocked)
+        {
+            if (!isAreaUnlocked || levelIndexInArea < 0)
+            {
+                return LevelTileStatus.Locked;
+            }
+
+            if (isLevelCompleted != null && isLevelCompleted(levelIndexInArea))
+            {
+                return LevelTileStatus.Completed;
+            }
+
+            if (levelIndexInArea == 0)
+            {
+                return LevelTileStatus.Unlocked;
+            }
+
+            if (isLevelCompleted != null && isLevelCompleted(levelIndexInArea - 1))
+            {
+                return LevelTileStatus.Unlocked;
+            }
+
+            return LevelTileStatus.Locked;
+        }
+
         /// <summary>
         /// Menentukan status penyelesaian suatu level (Locked, Unlocked, Completed) berdasarkan progress pemain (ARCHITECTURE 7.3).
         /// </summary>

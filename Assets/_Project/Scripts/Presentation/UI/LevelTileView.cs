@@ -41,7 +41,7 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>
         /// Mengikat data level dan status ubin.
         /// </summary>
-        public void Bind(LevelData levelData, int levelIndex, LevelTileStatus status, Action<LevelData> onSelected)
+        public void Bind(LevelData levelData, int levelIndex, LevelTileStatus status, Action<LevelData> onSelected, string customLabel = null)
         {
             boundLevelData = levelData;
             currentStatus = status;
@@ -49,7 +49,19 @@ namespace ProjectRocket.Presentation.UI
 
             if (levelNumberText != null)
             {
-                levelNumberText.text = (levelIndex + 1).ToString();
+                if (!string.IsNullOrEmpty(customLabel))
+                {
+                    levelNumberText.text = customLabel;
+                }
+                else if (levelData != null)
+                {
+                    levelNumberText.text = levelData.FormattedLevelLabel;
+                }
+                else
+                {
+                    levelNumberText.text = (levelIndex + 1).ToString();
+                }
+
                 levelNumberText.gameObject.SetActive(status != LevelTileStatus.Locked);
             }
 
