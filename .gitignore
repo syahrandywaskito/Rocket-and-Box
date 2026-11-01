@@ -57,6 +57,8 @@ sysinfo.txt
 mono_crash.*
 
 # Builds
+Build/
+Builds/
 *.apk
 *.aab
 *.unitypackage
