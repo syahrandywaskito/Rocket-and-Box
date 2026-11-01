@@ -1,4 +1,4 @@
-# Project Rocket — Architecture & Code Guidelines (v0.37)
+# Project Rocket — Architecture & Code Guidelines (v0.38)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -488,9 +488,11 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `PersistAcrossScenes` | Menjaga GameObject sistem (seperti `AudioSystem` dan `SceneTransitionScreen`) bertahan antar perpindahan scene (`DontDestroyOnLoad`) dan mencegah duplikasi saat kembali ke scene asal, tanpa singleton |
 | `TouchButtonsUI` | Menampilkan tiga tombol touch (Thrust di kiri-bawah; Belok Kiri dan Belok Kanan di kanan-bawah) dan mengirim input ke `InputReader`. **Tampil hanya saat `ControlScheme` = Touch** |
 | `VirtualTouchButton` | Komponen tombol sentuh multi-touch yang melacak `activePointerId` pada `OnPointerDown`/`OnPointerUp` (tanpa pembatalan `OnPointerExit` saat jari bergeser sedikit) |
-| `ScreenRouter` | Menampilkan/menyembunyikan layar berdasarkan permintaan navigasi (satu tugas: navigasi panel) |
+| `ScreenRouter` | Menampilkan/menyembunyikan layar berdasarkan permintaan navigasi (satu tugas: navigasi panel). Dilengkapi enum `MainMenuEditorScreen` dan `ScreenRouterEditor` di layer Editor untuk kemudahan pengalihan layar aktif 1-klik di Scene View saat edit mode |
 | `MainMenuScreen` | Judul, tombol utama **Play** atau **Continue** (label dari `IProgressReader`: Play jika belum ada level selesai, Continue jika ada), Level Select, Settings |
-| `LevelSelectScreen`, `LevelTileView`, `LevelSelectPager` | Grid level 5 x 3, satu ubin per `LevelTileView` (status terkunci/terbuka/selesai), pindah halaman |
+| `LevelSelectScreen`, `LevelTileView`, `LevelSelectPager` | Layar Level & Area Select terpadu: ubin bernomor urut polos 1, 2, 3... 10 per area, mendukung 3 status visual (`LevelTileView`: Completed dengan bintang shader highlight GPU, Unlocked dengan teks `#140A34`, Locked dengan ikon gembok), adopsi placeholder tile runtime, dan pembaruan tema modular visual per area (`AreaData`: background, planet, partikel) |
+| `MenuWipeTransition` | Transisi sapuan tirai hitam dari bawah ke atas (~0,35 detik, unscaled time) saat berpindah antara `MainMenuScreen` dan `LevelSelectScreen` |
+| `UIRotator` | Memutar visual Transform/RectTransform secara konstan dan terus-menerus (`-15 deg/s`, unscaled delta time) pada elemen UI dekoratif seperti `Planet` |
 | `SettingsScreen` | Dua slider sederhana: volume Musik dan volume SFX (tanpa pengaturan grafis). Mengirim perubahan lewat event/`SaveService`. Bagian rebinding (Post-MVP) hanya tampil saat `ControlScheme` = Keyboard |
 | `HudScreen` | Nomor level, tombol Pause dan Restart |
 | `PauseMenuScreen` | Resume, Restart, Settings, Level Select (tanpa Main Menu) |
@@ -524,6 +526,13 @@ Detail layar dan alur ada di PRD 9.2 sampai 9.5. Ringkasan struktur:
   - `MainMenu` (`MainMenu.unity`): `MainMenuScreen`, `LevelSelectScreen`, `SettingsScreen`, `RotateDevicePrompt`, `ControlSchemeDetector`, `SceneLoader`, serta objek persisten antar scene (`AudioSystem` dan `SceneTransitionScreen` dengan `PersistAcrossScenes`) **[DECIDED: DontDestroyOnLoad]**.
   - `Game` (`Game.unity`): `HudScreen`, `PauseMenuScreen`, `SettingsScreen`, `TutorialPopupScreen`, `LevelTransitionScreen` (cutout posisi roket), `TouchButtonsUI`, `RotateDevicePrompt`.
 - **Satu kelas per layar** (SRP). `ScreenRouter` hanya mengatur layar mana yang tampil.
+- **Urutan Layering Canvas (Sorting Order) di `MainMenu.unity` [DECIDED v0.38]:**
+  - `Order -2`: `OffsiteBackground` (Canvas override)
+  - `Order -1`: `LevelSelectBackground` (Canvas override)
+  - `Order  0`: UI Buttons, Grid Level, dan `StarParticles` latar belakang
+  - `Order  1`: Partikel outline roket thruster
+  - `Order  2`: Partikel api roket thruster
+  - `Order  3`: `SelectLevelRocket` (Canvas override agar bodi roket berada di depan semburan partikel)
 - **UI tidak berisi logika game.** UI mengirim event (`OnPauseRequested`, `OnLevelSelected`, ...) dan mendengarkan event/state (`OnGameStateChanged`, `OnLevelCompleted`). Ini mengikuti aturan layer: Presentation tidak memanggil Gameplay.
 - **Alur level terpilih:** `LevelSelectScreen` / `MainMenuScreen` me-raise `OnLevelSelected` → `SceneLoader` mencatat level ke `GameSession` dan memuat scene `Game` → `LevelLoader` membaca `GameSession`.
 - **Progress dan pengaturan** disimpan lewat `SaveService` (penyimpanan browser).
@@ -891,3 +900,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.35 | 2026-10-22 | **Juicy Pop-out Efek Spawn Box dengan Variasi Acak (5.4, 9.4):** Implementasi animasi elastis 3 fase (melenting vertikal, squash melebar saat mendarat, pantulan settle) disertai micro-tilt acak organik (±14°), offset gerak horizontal, serta semburan partikel bintang tajam ber-outline #140A34 pada prefab Box. |
 | 0.36 | 2026-10-28 | **LandingZone 2-Frame Animations, Signal Light Glow, Ambient Background Particles & Foliage Integration (5.2, 5.4, 9.4):** Animasi 2-frame line-boil 4 FPS pada LandingZone, lampu sinyal redup-terang via sprite glow SignalLightPulse, partikel debu ambient background berkedip melayang BackgroundParticles dengan sorting order -9 dan ketahanan restart via PreserveOnLevelRestart, shader foliage interaktif (FoliageLit, InteractiveVine), serta siluet outline Tilemap via TilemapCompositeOutline. |
 | 0.37 | 2026-10-31 | **Sistem Area-Based Level, Popup Settings, Slider Juice & Tipografi FredokaOne (4, 7.3, 8.1, 9.2, 9.4, 9.5):** Penyatuan Level & Area Select (LevelSelectScreen & LevelSelectPager) dengan grid 10 level per Area (5x2, label 1-1 s/d 1-10), syarat buka area baru minimal 8 level selesai (2 opsional), tombol Next Area muncul dinamis. Penambahan AreaData (Data), pembaruan LevelCatalog hierarkis, SaveData skema v2, dan logika unlock di LevelProgression. Restrukturisasi SettingsScreen menjadi modal popup window beranimasi popout dengan dimmer overlay, visual slider dengan knop pink lingkaran #FF2E8A + SliderKnobJuice, bar kapsul rounded #140A34. Penerapan MenuButtonJuice dan standardisasi font FredokaOne-Regular SDF. |
+| 0.38 | 2026-11-01 | **Tema Visual Level Select, Shader Highlight Bintang, Transisi Menu & Toggle Pause (4, 9.2, 9.4, 9.5, 9.6):** Implementasi MenuWipeTransition (sapuan tirai hitam bawah-ke-atas), ScreenRouterEditor (toolbar switcher Scene View 1-klik), ubin level 3 state (Completed dengan bintang shader highlight GPU UISpriteHighlight.shader, Unlocked, Locked), AreaData visual modular (areaBackgroundSprite, planetSprite, backgroundParticleColors), rotasi konstan UIRotator pada Planet, bobbing UIFloatingBobber pada SelectLevelRocket, keyboard toggle 'P' pada PauseMenuScreen, serta standarisasi hierarki sorting order Canvas. |

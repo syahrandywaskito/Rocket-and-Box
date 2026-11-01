@@ -1,4 +1,4 @@
-# Project Rocket — PRD / GDD / System Design (v0.37)
+# Project Rocket — PRD / GDD / System Design (v0.38)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -450,6 +450,7 @@ Alur: `Bootstrap / MainMenu → Main Menu → Level Select → Gameplay (Scene G
 | **Settings** | **Slider Musik** dan **slider SFX** (volume), tampilan sederhana tanpa pengaturan visual. Post-MVP: rebinding tombol PC, reset progress, toggle fullscreen | Ya (minimal) |
 | **Peringatan rotasi** | Overlay "putar perangkat ke landscape" saat orientasi portrait di perangkat touch | Ya (web mobile) |
 | **Transisi Antar Scene** | Sapuan (wipe) tirai dari **kiri ke kanan** khusus saat berpindah `MainMenu` ⇄ `Game` (mendukung slot sprite `1280x720`) | Ya |
+| **Transisi Antar Menu** | Sapuan tirai hitam dari **bawah ke atas** (`MenuWipeTransition`) saat berpindah `MainMenu` ⇄ `LevelSelect` | Ya |
 | **Credits** | Daftar kredit | Opsional |
 
 ### 9.3 UI Dalam Game
@@ -463,14 +464,27 @@ Alur: `Bootstrap / MainMenu → Main Menu → Level Select → Gameplay (Scene G
 | **Lose** | **Tanpa layar penuh.** Restart otomatis cepat (≤ ~1 detik) dengan umpan balik singkat (efek hancur) | Ya |
 | **Setelah level terakhir** | Kembali ke Level Select memakai **Transisi Antar Scene** (wipe kiri-ke-kanan) sebagai penanda seluruh level telah tamat **[DECIDED OQ-26, OQ-39]** | Ya |
 
-- Shortcut PC **[DECIDED]**: `R` restart, `P` pause/resume, `Esc` menutup lapisan UI teratas (9.8). Dapat di-rebind di Post-MVP.
+- Shortcut PC **[DECIDED]**: `R` restart, `P` toggle pause/resume, `Esc` menutup lapisan UI teratas (9.8). Dapat di-rebind di Post-MVP.
 - Tombol HUD (Pause, Restart) diletakkan di **sudut atas**, jauh dari Control Safe Zone (9.1) yang berada di pojok bawah.
 
-### 9.4 Level Select & Area Select Terpadu [DECIDED v0.37]
+### 9.4 Level Select & Area Select Terpadu [DECIDED v0.38]
 
-**Bentuk: Layar tunggal terpadu (LevelSelectScreen) berisi grid ubin bernomor per Area.**
+**Bentuk: Layar tunggal terpadu (`LevelSelectScreen`) berisi grid ubin bernomor per Area dengan tema visual modular.**
 
-- **Struktur Berbasis Area (PRD v0.37):** Setiap Area memiliki **10 level**. Ditampilkan dalam grid **5 kolom x 2 baris** (10 ubin per Area). Format penomoran label ubin menggunakan format Area-Level (contoh: 1-1, 1-2, ... 1-10, 2-1, dst).
+- **Struktur Berbasis Area:** Setiap Area memiliki **10 level**. Ditampilkan dalam grid **5 kolom x 2 baris** (10 ubin per Area).
+- **Penomoran Ubin Level [DECIDED v0.38]:** Menggunakan nomor urut polos **`1, 2, 3, 4, 5... 10`** di setiap area (bukan format `1-1`).
+- **Tiga State Visual Ubin Level (`LevelTileView`) [DECIDED v0.38]:**
+  - **Completed (Level Selesai):** Sprite tombol `PlayButton_Solid.png` + ikon bintang `LevelCompletedStar.png` di sudut kanan bawah dengan shader highlight sapuan diagonal GPU (`UISpriteHighlight.shader`).
+  - **Unlocked (Level Terbuka):** Sprite tombol `OtherButton_Solid.png` + teks nomor berwarna gelap `#140A34`.
+  - **Locked (Level Terkunci):** Sprite tombol abu-abu `DisabledButton_Solid.png` + ikon gembok `LeveLockIcon.png` di tengah; teks angka disembunyikan.
+- **Bingkai Frame:** Menggunakan bingkai 9-slice `SelectLevelFrame.png`.
+- **Tema Visual Modular per Area (`AreaData`) [DECIDED v0.38]:**
+  - Setiap Area dapat mengonfigurasi sprite background (`areaBackgroundSprite`), sprite planet (`planetSprite`), dan skema warna partikel latar (`backgroundParticleColors`: minimal 1, maksimal 3 warna).
+  - Area 1 (Purpleous): Background `Planet One Background.png`, Planet `PlanetOne.png`, warna partikel `#F386FF`, `#A251D5`, `#4D339C`.
+- **Dekorasi dan Animasi UI [DECIDED v0.38]:**
+  - **Partikel Bintang (`StarParticles`):** Melayang acak di latar belakang dengan gradien 3 warna modular area aktif (`sortingOrder = 0`).
+  - **Planet:** Berotasi konstan terus-menerus (`UIRotator`, kecepatan `-15 deg/s`, unscaled time).
+  - **Roket (`SelectLevelRocket`):** Melayang naik-turun (`UIFloatingBobber`, amplitudo 10 px, frekuensi 1,8 Hz) dengan semburan api partikel thruster flat cel-shaded di belakang bodi roket (`sortingOrder = 3` di depan partikel `sortingOrder = 2`).
 - **Syarat Buka Area Berikutnya:** Menyelesaikan **minimal 8 level** di area saat ini. Dua level sisanya (level 9 dan 10) bersifat **opsional/bonus**.
 - **Navigasi Area (Pager):**
   - Menampilkan nama area aktif (contoh: AREA 1).
@@ -879,3 +893,4 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | 0.35 | 2026-10-22 | **Juicy Pop-out Efek Spawn Box dengan Variasi Acak (3.5, 10.2):** Menambahkan animasi 3-fase elastis (Stretch -> Impact Squash -> Settle) pada Box saat spawn dengan variasi tilt acak (±14°), offset gerak acak, dan semburan partikel spark bintang tajam ber-outline #140A34 (SpawnSpark/SpawnSparkOutline). |
 | 0.36 | 2026-10-28 | **LandingZone 2-Frame Animations, Pulse Signal Glow, Foliage Shaders & Background Ambient Particles (10.4):** Animasi 2-frame line-boil 4 FPS pada LandingZone (Root, Tower, Power, Signal), efek lampu sinyal redup-terang pelan (SignalLightPulse, #43FF62) via sprite glow tanpa komponen Light2D (mencegah blackout unlit fallback URP 2D), partikel debu ambient background berkedip melayang (BackgroundParticles, lingkaran halus CircleParticle.png, #FAC5F4 alpha 75%, sorting order -9), serta integrasi shader foliage (FoliageLit, sulur tanaman interaktif) dan garis siluet Tilemap (TilemapCompositeOutline). |
 | 0.37 | 2026-10-31 | **Sistem Area-Based Level, Popup Settings, Polish Slider & Tipografi FredokaOne (8.1, 9.2, 9.4, 9.5, 14):** Penyatuan Level & Area Select dalam satu layar terpadu (10 level per Area format 1-1 s/d 1-10, syarat buka area baru minimal 8 level selesai, 2 level opsional, tombol Next Area muncul dinamis). Settings dikonversi menjadi popup window dengan background dimmer gelap dan animasi popout show/hide. Visual polish slider: knop lingkaran pink #FF2E8A + animasi scale elastis (SliderKnobJuice), bar kapsul rounded #140A34 (SliderBarRounded.png). Efek juice tombol Main Menu (MenuButtonJuice) dan standarisasi font FredokaOne-Regular SDF di seluruh scene dan prefab. |
+| 0.38 | 2026-11-01 | **Tema Visual Level Select, Shader Highlight Bintang, Transisi Menu & Toggle Pause (9.2, 9.3, 9.4, 9.8):** Penomoran ubin level polos (1, 2, 3...), 3 state visual ubin (Completed + bintang shader highlight GPU, Unlocked, Locked), bingkai 9-slice SelectLevelFrame, tema modular AreaData (background, planet, 1-3 warna partikel), latar belakang StarParticles modular, rotasi konstan planet via UIRotator, efek melayang naik-turun SelectLevelRocket via UIFloatingBobber dengan partikel thruster di belakang bodi, transisi sapuan bawah-ke-atas MenuWipeTransition antara MainMenu dan LevelSelect, serta toggle pause/unpause tombol keyboard 'P'. |
