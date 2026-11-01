@@ -30,6 +30,17 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private LevelSelectPager pager;
         [SerializeField] private Button backButton;
 
+        [Header("Area Visual Elements")]
+
+        [Tooltip("Image latar belakang layar Level Select untuk area ini (misal LevelSelectBackground).")]
+        [SerializeField] private Image areaBackgroundImage;
+
+        [Tooltip("Image planet di layar Level Select untuk area ini (misal Planet).")]
+        [SerializeField] private Image planetImage;
+
+        [Tooltip("Particle System latar belakang bintang melayang untuk Level Select.")]
+        [SerializeField] private ParticleSystem backgroundParticles;
+
         [Header("Router Reference")]
 
         [SerializeField] private ScreenRouter screenRouter;
@@ -102,6 +113,14 @@ namespace ProjectRocket.Presentation.UI
                     }
                 }
                 currentAreaIndex = targetArea;
+            }
+        }
+
+        private void Update()
+        {
+            if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                HandleBackClicked();
             }
         }
 
@@ -262,11 +281,25 @@ namespace ProjectRocket.Presentation.UI
                 return;
             }
 
+            if (activeTiles.Count == 0)
+            {
+                for (int c = 0; c < tilesParent.childCount; c++)
+                {
+                    LevelTileView tile = tilesParent.GetChild(c).GetComponent<LevelTileView>();
+                    if (tile != null && !activeTiles.Contains(tile))
+                    {
+                        activeTiles.Add(tile);
+                    }
+                }
+            }
+
             // Mode 1: Struktur Area-Based (PRD v0.37)
             if (levelCatalog.TotalAreas > 0)
             {
                 AreaData area = levelCatalog.GetArea(currentAreaIndex);
                 if (area == null) return;
+
+                UpdateAreaVisuals(area);
 
                 int completedCount = GetCompletedLevelCountInArea(area);
                 bool canUnlockNext = LevelProgression.CanUnlockNextArea(completedCount, area.RequiredLevelsToUnlockNext);
@@ -301,7 +334,7 @@ namespace ProjectRocket.Presentation.UI
                             idx => IsLevelCompleted(area.GetLevelData(idx)), 
                             isAreaUnlocked);
 
-                        string label = data != null ? data.FormattedLevelLabel : $"{currentAreaIndex + 1}-{i + 1}";
+                        string label = (i + 1).ToString();
                         tile.Bind(data, i, status, HandleTileSelected, label);
                     }
                     else
@@ -342,12 +375,77 @@ namespace ProjectRocket.Presentation.UI
                     tile.gameObject.SetActive(true);
                     LevelData data = levelCatalog.GetLevelData(levelIndex);
                     LevelTileStatus status = LevelProgression.GetLevelStatus(levelIndex, highestCompleted);
-                    tile.Bind(data, levelIndex, status, HandleTileSelected);
+                    string label = (levelIndex + 1).ToString();
+                    tile.Bind(data, levelIndex, status, HandleTileSelected, label);
                 }
                 else
                 {
                     tile.gameObject.SetActive(false);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Menerapkan aset visual modular untuk area yang sedang aktif (Background, Planet, dan Warna Partikel).
+        /// </summary>
+        /// <param name="area">Data area aktif.</param>
+        private void UpdateAreaVisuals(AreaData area)
+        {
+            if (area == null) return;
+
+            if (areaBackgroundImage != null && area.AreaBackgroundSprite != null)
+            {
+                areaBackgroundImage.sprite = area.AreaBackgroundSprite;
+            }
+
+            if (planetImage != null && area.PlanetSprite != null)
+            {
+                planetImage.sprite = area.PlanetSprite;
+            }
+
+            if (backgroundParticles != null && area.BackgroundParticleColors != null && area.BackgroundParticleColors.Count > 0)
+            {
+                ApplyParticleColors(backgroundParticles, area.BackgroundParticleColors);
+            }
+        }
+
+        /// <summary>
+        /// Menerapkan skema warna modular ke ParticleSystem (min 1 warna, max 3 warna).
+        /// </summary>
+        private static void ApplyParticleColors(ParticleSystem ps, IReadOnlyList<Color> colors)
+        {
+            if (ps == null || colors == null || colors.Count == 0) return;
+
+            var main = ps.main;
+            int count = Mathf.Clamp(colors.Count, 1, 3);
+
+            if (count == 1)
+            {
+                main.startColor = new ParticleSystem.MinMaxGradient(colors[0]);
+            }
+            else
+            {
+                var grad = new Gradient();
+                grad.mode = GradientMode.Fixed;
+
+                var colorKeys = new GradientColorKey[count];
+                var alphaKeys = new GradientAlphaKey[]
+                {
+                    new GradientAlphaKey(1f, 0f),
+                    new GradientAlphaKey(1f, 1f)
+                };
+
+                for (int i = 0; i < count; i++)
+                {
+                    float time = (float)(i + 1) / count;
+                    colorKeys[i] = new GradientColorKey(colors[i], time);
+                }
+
+                grad.SetKeys(colorKeys, alphaKeys);
+                main.startColor = new ParticleSystem.MinMaxGradient(grad)
+                {
+                    mode = ParticleSystemGradientMode.RandomColor
+                };
             }
         }
 

@@ -1365,128 +1365,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.UI.MenuButtonJuice
   hoverScale: 1.05
   maxTiltAngle: 2.5
-  tiltProbability: 0.65
   pressScale: 0.95
-  pressDownDistance: 6
   transitionDuration: 0.12
   useUnscaledTime: 1
---- !u!1001 &1018904202
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1706495892}
-    m_Modifications:
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_Pivot.x
-      value: 0.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_Pivot.y
-      value: 0.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_AnchorMin.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_SizeDelta.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_SizeDelta.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1714026698991103033, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: screenRouter
-      value: 
-      objectReference: {fileID: 1706495893}
-    - target: {fileID: 2915468626404983778, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-      propertyPath: m_Name
-      value: SettingsScreen
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
---- !u!114 &1018904203 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1714026698991103033, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-  m_PrefabInstance: {fileID: 1018904202}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a8cd879be4ff2524db48064875f11f89, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.UI.SettingsScreen
---- !u!224 &1018904204 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 924602827468600860, guid: 58fbe16b6cc502147b9ecd0f58d569ec, type: 3}
-  m_PrefabInstance: {fileID: 1018904202}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1068259420
 GameObject:
   m_ObjectHideFlags: 0
@@ -2102,6 +1983,26 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4566264228214080710, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4566264228214080710, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4824814374326280568, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4824814374326280568, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4824814374326280568, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6312667261010574744, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
       propertyPath: m_Name
       value: PauseMenuScreen
@@ -2124,6 +2025,18 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6552870619700329574, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
       propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7603137028339072967, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7603137028339072967, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7603137028339072967, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMin.x
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7657739310545444775, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
@@ -2150,6 +2063,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8338352436846382237, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8338352436846382237, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2171,6 +2092,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 1640707459985822157, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
   m_PrefabInstance: {fileID: 1387452051}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1387452054 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5168124664728176184, guid: 228bcdab5ea9e064785c3a365acf3003, type: 3}
+  m_PrefabInstance: {fileID: 1387452051}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8cd879be4ff2524db48064875f11f89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.UI.SettingsScreen
 --- !u!1 &1411191072
 GameObject:
   m_ObjectHideFlags: 0
@@ -2495,7 +2427,6 @@ RectTransform:
   - {fileID: 2300000001}
   - {fileID: 2200000001}
   - {fileID: 1387452053}
-  - {fileID: 1018904204}
   - {fileID: 788948052}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2522,7 +2453,7 @@ MonoBehaviour:
   gameSession: {fileID: 11400000, guid: 53696453022046269cea7b754d86b677, type: 2}
   mainMenuScreen: {fileID: 0}
   levelSelectScreen: {fileID: 0}
-  settingsScreen: {fileID: 1018904203}
+  settingsScreen: {fileID: 1387452054}
   hudScreen: {fileID: 2100000004}
   pauseMenuScreen: {fileID: 1387452052}
   mainMenuOnlyObjects: []
@@ -3466,9 +3397,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.UI.MenuButtonJuice
   hoverScale: 1.05
   maxTiltAngle: 2.5
-  tiltProbability: 0.65
   pressScale: 0.95
-  pressDownDistance: 6
   transitionDuration: 0.12
   useUnscaledTime: 1
 --- !u!1 &2200000000

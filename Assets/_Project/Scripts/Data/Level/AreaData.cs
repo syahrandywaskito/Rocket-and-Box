@@ -22,11 +22,35 @@ namespace ProjectRocket.Data
         [Tooltip("Daftar level di dalam area ini.")]
         [SerializeField] private List<LevelData> levels = new List<LevelData>();
 
+        [Header("Area Visuals (Level Select)")]
+        [Tooltip("Sprite background layar Level Select untuk area ini (misal Planet One Background).")]
+        [SerializeField] private Sprite areaBackgroundSprite;
+
+        [Tooltip("Sprite planet untuk area ini (misal PlanetOne).")]
+        [SerializeField] private Sprite planetSprite;
+
+        [Tooltip("Warna partikel latar belakang untuk area ini (minimal 1 warna, maksimal 3 warna).")]
+        [SerializeField] private Color[] backgroundParticleColors = new Color[]
+        {
+            new Color(0.953f, 0.525f, 1.000f, 1f), // #F386FF
+            new Color(0.635f, 0.318f, 0.835f, 1f), // #A251D5
+            new Color(0.302f, 0.200f, 0.612f, 1f)  // #4D339C
+        };
+
         /// <summary>Nomor urutan area (1-indexed).</summary>
         public int AreaNumber => areaNumber;
 
         /// <summary>Nama tampilan area untuk UI.</summary>
         public string AreaDisplayName => areaDisplayName;
+
+        /// <summary>Sprite background layar Level Select khusus area ini.</summary>
+        public Sprite AreaBackgroundSprite => areaBackgroundSprite;
+
+        /// <summary>Sprite planet khusus area ini.</summary>
+        public Sprite PlanetSprite => planetSprite;
+
+        /// <summary>Warna partikel latar belakang untuk area ini (min 1, max 3 warna).</summary>
+        public IReadOnlyList<Color> BackgroundParticleColors => backgroundParticleColors;
 
         /// <summary>Jumlah level minimal yang harus selesai untuk membuka area berikutnya.</summary>
         public int RequiredLevelsToUnlockNext => requiredLevelsToUnlockNext;

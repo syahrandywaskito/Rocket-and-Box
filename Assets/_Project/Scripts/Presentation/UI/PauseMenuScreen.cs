@@ -29,6 +29,9 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Wadah panel menu jeda (opsional, jika ingin mengontrol visibilitas child container).</summary>
         [SerializeField] private GameObject menuContainer;
 
+        /// <summary>Layar popup Settings terintegrasi di dalam menu pause.</summary>
+        [SerializeField] private SettingsScreen settingsScreen;
+
         [Header("UI Buttons")]
 
         [SerializeField] private Button resumeButton;
@@ -73,6 +76,12 @@ namespace ProjectRocket.Presentation.UI
             UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.pKey.wasPressedThisFrame))
             {
+                // Jika popup Settings sedang terbuka, biarkan SettingsScreen yang menangani tombol Esc/Back
+                if (settingsScreen != null && settingsScreen.gameObject.activeSelf)
+                {
+                    return;
+                }
+
                 if (resumeButton != null)
                 {
                     MenuButtonJuice juice = resumeButton.GetComponent<MenuButtonJuice>();
@@ -153,7 +162,11 @@ namespace ProjectRocket.Presentation.UI
 
         private void HandleSettingsClicked()
         {
-            if (screenRouter != null)
+            if (settingsScreen != null)
+            {
+                settingsScreen.gameObject.SetActive(true);
+            }
+            else if (screenRouter != null)
             {
                 screenRouter.ShowSettings(this);
             }

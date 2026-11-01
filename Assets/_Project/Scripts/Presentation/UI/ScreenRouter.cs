@@ -5,10 +5,27 @@ using UnityEngine;
 namespace ProjectRocket.Presentation.UI
 {
     /// <summary>
+    /// Pilihan screen yang ingin ditampilkan di Scene View saat editing di Unity Editor.
+    /// </summary>
+    public enum MainMenuEditorScreen
+    {
+        MainMenu = 0,
+        SelectLevel = 1
+    }
+
+    /// <summary>
     /// Mengelola navigasi dan perpindahan antar panel layar (Screen) di UI (SRP: hanya mengurus routing tampilan).
     /// </summary>
     public class ScreenRouter : MonoBehaviour
     {
+        [Header("Editor Screen Switcher")]
+
+        /// <summary>Pilihan screen yang aktif di Scene View saat proses editing di Unity Editor.</summary>
+        [SerializeField] private MainMenuEditorScreen activeEditorScreen = MainMenuEditorScreen.MainMenu;
+
+        /// <summary>Mendapatkan screen yang sedang aktif untuk editor view.</summary>
+        public MainMenuEditorScreen ActiveEditorScreen => activeEditorScreen;
+
         [Header("Event Channels")]
 
         /// <summary>Event channel untuk mendengarkan perubahan status permainan (Ready, Playing, Paused, Won, Lost).</summary>
@@ -32,6 +49,11 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private SettingsScreen settingsScreen;
         [SerializeField] private HudScreen hudScreen;
         [SerializeField] private PauseMenuScreen pauseMenuScreen;
+
+        [Header("Menu Transitions")]
+
+        /// <summary>Transisi sapuan panel hitam dari bawah ke atas antara MainMenu dan LevelSelect.</summary>
+        [SerializeField] private MenuWipeTransition menuWipeTransition;
 
         [Header("External Objects")]
 
@@ -62,11 +84,11 @@ namespace ProjectRocket.Presentation.UI
             if (gameSession != null && gameSession.OpenLevelSelectOnLoad)
             {
                 gameSession.OpenLevelSelectOnLoad = false;
-                ShowLevelSelect();
+                ShowLevelSelect(animate: false);
             }
             else
             {
-                ShowMainMenu();
+                ShowMainMenu(animate: false);
             }
         }
 
@@ -137,10 +159,23 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Menampilkan Main Menu.
+        /// Menampilkan Main Menu dengan opsi animasi sapuan panel hitam dari bawah ke atas.
         /// </summary>
-        public void ShowMainMenu()
+        public void ShowMainMenu(bool animate = true)
         {
+            if (animate && menuWipeTransition != null && levelSelectScreen != null && levelSelectScreen.gameObject.activeSelf)
+            {
+                menuWipeTransition.PlayTransition(onCovered: () =>
+                {
+                    SetActiveScreen(mainMenuScreen);
+                    if (mainMenuScreen != null)
+                    {
+                        mainMenuScreen.UpdatePlayButtonLabel();
+                    }
+                });
+                return;
+            }
+
             SetActiveScreen(mainMenuScreen);
             if (mainMenuScreen != null)
             {
@@ -149,10 +184,19 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Menampilkan grid Level Select.
+        /// Menampilkan grid Level Select dengan opsi animasi sapuan panel hitam dari bawah ke atas.
         /// </summary>
-        public void ShowLevelSelect()
+        public void ShowLevelSelect(bool animate = true)
         {
+            if (animate && menuWipeTransition != null && mainMenuScreen != null && mainMenuScreen.gameObject.activeSelf)
+            {
+                menuWipeTransition.PlayTransition(onCovered: () =>
+                {
+                    SetActiveScreen(levelSelectScreen);
+                });
+                return;
+            }
+
             SetActiveScreen(levelSelectScreen);
         }
 
@@ -252,5 +296,30 @@ namespace ProjectRocket.Presentation.UI
 
             UpdateMainMenuOnlyObjects(false);
         }
+
+        /// <summary>
+        /// Menerapkan visibilitas screen dan objek terkait langsung di Editor sesuai pilihan Inspector (seperti BoxSpawnPad).
+        /// </summary>
+        public void ApplyEditorScreen(MainMenuEditorScreen screen)
+        {
+            activeEditorScreen = screen;
+            bool isMainMenu = screen == MainMenuEditorScreen.MainMenu;
+
+            if (mainMenuScreen != null) mainMenuScreen.gameObject.SetActive(isMainMenu);
+            if (levelSelectScreen != null) levelSelectScreen.gameObject.SetActive(!isMainMenu);
+            if (settingsScreen != null) settingsScreen.gameObject.SetActive(false);
+            if (hudScreen != null) hudScreen.gameObject.SetActive(false);
+            if (pauseMenuScreen != null) pauseMenuScreen.gameObject.SetActive(false);
+
+            UpdateMainMenuOnlyObjects(isMainMenu);
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            if (Application.isPlaying) return;
+            ApplyEditorScreen(activeEditorScreen);
+        }
+#endif
     }
 }
