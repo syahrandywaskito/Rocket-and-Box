@@ -20,6 +20,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 63548c190482e0b788cb85a55345a20a, type: 2}
   - {fileID: 11400000, guid: 25e41ad59368b7544a669946937e8381, type: 2}
   - {fileID: 11400000, guid: 323ae48c8167cf74e80242bec191ca66, type: 2}
+  - {fileID: 11400000, guid: 35b8371bebbbfc14fa552ec5567776d7, type: 2}
+  - {fileID: 11400000, guid: 8737573e9191dfd46a8106a95d0e07c1, type: 2}
+  - {fileID: 11400000, guid: 4acab9dcf77129b4c98e8c65e1f515ee, type: 2}
+  - {fileID: 11400000, guid: 38d7a40878d2be64c845c263f08eaf32, type: 2}
+  - {fileID: 11400000, guid: cb26c89f90170a0449be8c8f312c57c2, type: 2}
+  - {fileID: 11400000, guid: e280a3dffe69e814fb809767d2e5699b, type: 2}
   areaBackgroundSprite: {fileID: 1738691425983530440, guid: 4b7145788790afd4eb0f85080199594c, type: 3}
   planetSprite: {fileID: -6857944509754761312, guid: 6414d7fd8963e3b4bbe3b8d520ae0674, type: 3}
   backgroundParticleColors:

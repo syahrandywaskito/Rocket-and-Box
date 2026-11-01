@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de0cd26f578d57072a148e4bb0874da2, type: 3}
+  m_Name: LevelData_17
+  m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.LevelData
+  levelNumber: 17
+  areaNumber: 2
+  levelInAreaNumber: 7
+  levelDisplayName: 2-7
+  levelPrefab: {fileID: 2757200997822879360, guid: b3880eb295b790c45a94f185136f3844, type: 3}
+  tutorials: []

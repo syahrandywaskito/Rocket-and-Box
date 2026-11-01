@@ -15,4 +15,20 @@ MonoBehaviour:
   areaNumber: 2
   areaDisplayName: Area 2
   requiredLevelsToUnlockNext: 8
-  levels: []
+  levels:
+  - {fileID: 11400000, guid: 7cb744564ee179b41979d56228cb0ebc, type: 2}
+  - {fileID: 11400000, guid: c016c677b5079994ebdf9d299c028dba, type: 2}
+  - {fileID: 11400000, guid: f6f18c63b4a670848b14f850d11c318a, type: 2}
+  - {fileID: 11400000, guid: 030f9022e25126b4bbfd447898b3e1da, type: 2}
+  - {fileID: 11400000, guid: 0c7c6fbca3d51074d9b5f4ea7bbdb1dd, type: 2}
+  - {fileID: 11400000, guid: 7f57bf391a2dc5e4cac0f1eab15b95b4, type: 2}
+  - {fileID: 11400000, guid: c5e1d64b4008f9640a7b52554465913d, type: 2}
+  - {fileID: 11400000, guid: f9eced602d5842a45b13bbdca8a5892c, type: 2}
+  - {fileID: 11400000, guid: 5a7764911487e35439bccc81e36fbe6f, type: 2}
+  - {fileID: 11400000, guid: a6ac560a5436c92469cadf2ad2b89586, type: 2}
+  areaBackgroundSprite: {fileID: 1738691425983530440, guid: 4b7145788790afd4eb0f85080199594c, type: 3}
+  planetSprite: {fileID: -6857944509754761312, guid: 6414d7fd8963e3b4bbe3b8d520ae0674, type: 3}
+  backgroundParticleColors:
+  - {r: 0.3372549, g: 0.8, b: 0.9490196, a: 1}
+  - {r: 0.18431373, g: 0.5019608, b: 0.92941177, a: 1}
+  - {r: 0.105882354, g: 0.16470589, b: 0.2901961, a: 1}
