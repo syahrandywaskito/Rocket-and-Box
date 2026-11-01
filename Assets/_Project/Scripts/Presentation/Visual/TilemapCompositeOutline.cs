@@ -59,14 +59,25 @@ namespace ProjectRocket.Presentation.Visual
             GenerateOutlines();
         }
 
+#if UNITY_EDITOR
         private void OnValidate()
         {
             if (compositeCollider == null)
             {
                 compositeCollider = GetComponent<CompositeCollider2D>();
             }
+
+            // Jangan panggil AddComponent/Instantiate secara synchronous di OnValidate karena dilarang saat scene serialization & build
+            UnityEditor.EditorApplication.delayCall -= OnEditorValidateDelayed;
+            UnityEditor.EditorApplication.delayCall += OnEditorValidateDelayed;
+        }
+
+        private void OnEditorValidateDelayed()
+        {
+            if (this == null) return;
             GenerateOutlines();
         }
+#endif
 
         /// <summary>
         /// Menghasilkan atau memperbarui LineRenderer untuk setiap loop path di CompositeCollider2D.
