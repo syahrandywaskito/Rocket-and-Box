@@ -112,6 +112,7 @@ namespace ProjectRocket.Presentation
         private void Start()
         {
             FitCameraToFrame();
+            FitBackgroundToCamera();
         }
 
         /// <summary>
@@ -125,6 +126,7 @@ namespace ProjectRocket.Presentation
             if (currentWidth != lastScreenWidth || currentHeight != lastScreenHeight)
             {
                 FitCameraToFrame();
+                FitBackgroundToCamera();
             }
 
             UpdateScreenShake();
@@ -138,6 +140,7 @@ namespace ProjectRocket.Presentation
         {
             ResetCameraTransform();
             FitCameraToFrame();
+            FitBackgroundToCamera();
         }
 
         /// <summary>
@@ -238,6 +241,40 @@ namespace ProjectRocket.Presentation
 
             targetCamera.orthographic = true;
             targetCamera.orthographicSize = Mathf.Max(requiredSizeByHeight, requiredSizeByWidth);
+        }
+
+        /// <summary>
+        /// Menyesuaikan skala background sprite level agar menutup seluruh lebar kamera pada rasio ultra-wide (misal 20:9 atau 21:9) tanpa meninggalkan celah kosong.
+        /// </summary>
+        public void FitBackgroundToCamera()
+        {
+            if (targetCamera == null)
+            {
+                return;
+            }
+
+            float screenAspect = (float)lastScreenWidth / Mathf.Max(1, lastScreenHeight);
+            float cameraHeight = targetCamera.orthographicSize * 2f;
+            float cameraWidth = cameraHeight * screenAspect;
+
+            var renderers = Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                SpriteRenderer sr = renderers[i];
+                if (sr != null && sr.gameObject.name.IndexOf("Background", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    if (sr.sprite != null)
+                    {
+                        float baseWidth = sr.sprite.rect.width / sr.sprite.pixelsPerUnit;
+                        if (baseWidth > 0f && cameraWidth > baseWidth)
+                        {
+                            float factor = (cameraWidth / baseWidth) * 1.05f;
+                            Vector3 s = sr.transform.localScale;
+                            sr.transform.localScale = new Vector3(factor, factor, s.z);
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>
