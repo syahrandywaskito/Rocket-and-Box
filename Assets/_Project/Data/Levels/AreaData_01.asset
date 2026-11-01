@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: AreaData_01
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.AreaData
   areaNumber: 1
-  areaDisplayName: Area 1
+  areaDisplayName: PURPLEOUS
   requiredLevelsToUnlockNext: 8
   levels:
   - {fileID: 11400000, guid: 48f488d402b7e1d44bc822aa71927166, type: 2}

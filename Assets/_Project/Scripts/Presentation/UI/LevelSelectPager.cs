@@ -15,13 +15,43 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private Button nextButton;
         [SerializeField] private TextMeshProUGUI pageIndicatorText;
 
+        [Header("Next Button Visual States")]
+        [Tooltip("Sprite tombol Next saat status normal/terbuka.")]
+        [SerializeField] private Sprite unlockedButtonSprite;
+
+        [Tooltip("Sprite tombol Next saat ditekan.")]
+        [SerializeField] private Sprite unlockedPressedSprite;
+
+        [Tooltip("Sprite tombol Next saat terkunci.")]
+        [SerializeField] private Sprite lockedButtonSprite;
+
+        [Tooltip("Ikon gembok di tombol Next jika terkunci.")]
+        [SerializeField] private GameObject nextLockIcon;
+
+        [Tooltip("Teks panah '>' di dalam NextButton yang disembunyikan saat terkunci.")]
+        [SerializeField] private TextMeshProUGUI nextArrowText;
+
         public event Action OnPrevClicked;
         public event Action OnNextClicked;
 
         private void Awake()
         {
             if (prevButton != null) prevButton.onClick.AddListener(() => OnPrevClicked?.Invoke());
-            if (nextButton != null) nextButton.onClick.AddListener(() => OnNextClicked?.Invoke());
+            if (nextButton != null)
+            {
+                nextButton.onClick.AddListener(() => OnNextClicked?.Invoke());
+
+                if (nextArrowText == null)
+                {
+                    nextArrowText = nextButton.GetComponentInChildren<TextMeshProUGUI>(true);
+                }
+
+                if (nextLockIcon == null)
+                {
+                    var lockChild = nextButton.transform.Find("LockIcon");
+                    if (lockChild != null) nextLockIcon = lockChild.gameObject;
+                }
+            }
         }
 
         private void OnDestroy()
@@ -31,33 +61,70 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Memperbarui tampilan navigasi berbasis Area (PRD v0.37).
-        /// Tombol Next muncul saat syarat minimal level area aktif terpenuhi.
+        /// Memperbarui tampilan navigasi berbasis Area (PRD v0.37, v0.38).
+        /// Tombol Next selalu muncul jika area berikutnya ada; status aktif/terkunci mengikuti syarat minimal level.
         /// </summary>
         public void UpdateAreaInfo(int currentArea, int totalAreas, string areaDisplayName, bool canUnlockNextArea)
         {
             if (pageIndicatorText != null)
             {
-                pageIndicatorText.text = !string.IsNullOrEmpty(areaDisplayName) 
-                    ? areaDisplayName.ToUpper() 
-                    : $"AREA {currentArea + 1}";
+                pageIndicatorText.text = $"{currentArea + 1} / {Math.Max(1, totalAreas)}";
             }
 
             if (prevButton != null)
             {
-                prevButton.gameObject.SetActive(currentArea > 0);
-                prevButton.interactable = currentArea > 0;
+                bool hasPrevArea = currentArea > 0;
+                prevButton.gameObject.SetActive(hasPrevArea);
+                prevButton.interactable = hasPrevArea;
             }
 
             if (nextButton != null)
             {
                 bool hasNextArea = currentArea < totalAreas - 1;
-                // Tombol Next muncul dan aktif jika masih ada area berikutnya dan syarat level telah terpenuhi
-                nextButton.gameObject.SetActive(hasNextArea && canUnlockNextArea);
-                nextButton.interactable = hasNextArea && canUnlockNextArea;
+                // Tombol Next selalu muncul jika ada area berikutnya untuk memicu rasa penasaran pemain
+                nextButton.gameObject.SetActive(hasNextArea);
+
+                ApplyNextButtonVisual(canUnlockNextArea);
             }
 
             gameObject.SetActive(true);
+        }
+
+        private void ApplyNextButtonVisual(bool isUnlocked)
+        {
+            if (nextButton == null) return;
+
+            nextButton.interactable = isUnlocked;
+
+            var btnImage = nextButton.GetComponent<Image>();
+            if (btnImage != null)
+            {
+                if (isUnlocked)
+                {
+                    if (unlockedButtonSprite != null) btnImage.sprite = unlockedButtonSprite;
+                    btnImage.color = Color.white;
+                    nextButton.transition = Selectable.Transition.SpriteSwap;
+                    var ss = nextButton.spriteState;
+                    if (unlockedPressedSprite != null) ss.pressedSprite = unlockedPressedSprite;
+                    nextButton.spriteState = ss;
+                }
+                else
+                {
+                    if (lockedButtonSprite != null) btnImage.sprite = lockedButtonSprite;
+                    btnImage.color = Color.white;
+                    nextButton.transition = Selectable.Transition.None;
+                }
+            }
+
+            if (nextLockIcon != null)
+            {
+                nextLockIcon.SetActive(!isUnlocked);
+            }
+
+            if (nextArrowText != null)
+            {
+                nextArrowText.gameObject.SetActive(isUnlocked);
+            }
         }
 
         /// <summary>

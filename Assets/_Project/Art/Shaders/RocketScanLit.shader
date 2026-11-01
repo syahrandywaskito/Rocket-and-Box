@@ -163,6 +163,8 @@ Shader "ProjectRocket/RocketScanLit"
                 float worldY       : TEXCOORD4;
             };
 
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/2DCommon.hlsl"
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 float _ScanProgress;

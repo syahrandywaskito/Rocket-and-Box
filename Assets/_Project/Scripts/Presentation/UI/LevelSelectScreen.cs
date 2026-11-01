@@ -32,6 +32,9 @@ namespace ProjectRocket.Presentation.UI
 
         [Header("Area Visual Elements")]
 
+        [Tooltip("Teks nama area yang sedang aktif (misal AreaName di atas ubin).")]
+        [SerializeField] private TMPro.TextMeshProUGUI areaNameText;
+
         [Tooltip("Image latar belakang layar Level Select untuk area ini (misal LevelSelectBackground).")]
         [SerializeField] private Image areaBackgroundImage;
 
@@ -52,6 +55,12 @@ namespace ProjectRocket.Presentation.UI
 
         private void Awake()
         {
+            if (areaNameText == null)
+            {
+                var areaObj = transform.Find("AreaName");
+                if (areaObj != null) areaNameText = areaObj.GetComponent<TMPro.TextMeshProUGUI>();
+            }
+
             if (backButton != null)
             {
                 backButton.onClick.AddListener(HandleBackClicked);
@@ -447,6 +456,11 @@ namespace ProjectRocket.Presentation.UI
         private void UpdateAreaVisuals(AreaData area)
         {
             if (area == null) return;
+
+            if (areaNameText != null)
+            {
+                areaNameText.text = !string.IsNullOrEmpty(area.AreaDisplayName) ? area.AreaDisplayName.ToUpper() : $"AREA {area.AreaNumber}";
+            }
 
             if (areaBackgroundImage != null && area.AreaBackgroundSprite != null)
             {
