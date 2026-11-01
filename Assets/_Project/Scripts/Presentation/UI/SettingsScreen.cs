@@ -110,8 +110,54 @@ namespace ProjectRocket.Presentation.UI
                 onControlSchemeChangedChannel.OnEventRaised += HandleControlSchemeChanged;
             }
 
+            SetupExplicitNavigation();
             isClosing = false;
             PlayOpenAnimation();
+            StartCoroutine(FocusDefaultNextFrame());
+        }
+
+        /// <summary>
+        /// Mengisolasi navigasi keyboard/gamepad di dalam popup Settings agar tidak bocor ke tombol di belakangnya.
+        /// </summary>
+        public void SetupExplicitNavigation()
+        {
+            if (musicVolumeSlider != null && sfxVolumeSlider != null && backButton != null)
+            {
+                Navigation musicNav = new Navigation { mode = Navigation.Mode.Explicit };
+                musicNav.selectOnDown = sfxVolumeSlider;
+                musicNav.selectOnUp = backButton;
+                musicVolumeSlider.navigation = musicNav;
+
+                Navigation sfxNav = new Navigation { mode = Navigation.Mode.Explicit };
+                sfxNav.selectOnUp = musicVolumeSlider;
+                sfxNav.selectOnDown = backButton;
+                sfxVolumeSlider.navigation = sfxNav;
+
+                Navigation backNav = new Navigation { mode = Navigation.Mode.Explicit };
+                backNav.selectOnUp = sfxVolumeSlider;
+                backNav.selectOnDown = musicVolumeSlider;
+                backButton.navigation = backNav;
+            }
+        }
+
+        /// <summary>
+        /// Memfokuskan elemen interaktif utama saat layar Settings aktif.
+        /// </summary>
+        public void FocusDefaultSelectable()
+        {
+            if (UnityEngine.EventSystems.EventSystem.current == null) return;
+
+            GameObject target = musicVolumeSlider != null ? musicVolumeSlider.gameObject : (backButton != null ? backButton.gameObject : null);
+            if (target != null && target.activeInHierarchy)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(target);
+            }
+        }
+
+        private IEnumerator FocusDefaultNextFrame()
+        {
+            yield return null;
+            FocusDefaultSelectable();
         }
 
         private void OnDisable()

@@ -19,7 +19,9 @@ namespace ProjectRocket.Presentation.UI
         IPointerDownHandler, 
         IPointerUpHandler, 
         IDragHandler, 
-        IInitializePotentialDragHandler
+        IInitializePotentialDragHandler,
+        ISelectHandler,
+        IDeselectHandler
     {
         [Header("References")]
         [SerializeField] private Slider parentSlider;
@@ -37,6 +39,7 @@ namespace ProjectRocket.Presentation.UI
         private Vector3 baseScale;
         private bool isHovered;
         private bool isPressed;
+        private bool isSelected;
         private bool isInitialized;
         private Coroutine scaleRoutine;
 
@@ -51,6 +54,7 @@ namespace ProjectRocket.Presentation.UI
             transform.localScale = baseScale;
             isHovered = false;
             isPressed = false;
+            isSelected = false;
         }
 
         private void OnDisable()
@@ -72,8 +76,19 @@ namespace ProjectRocket.Presentation.UI
             baseScale = transform.localScale;
             if (parentSlider == null)
             {
-                parentSlider = GetComponentInParent<Slider>();
+                parentSlider = GetComponentInParent<Slider>(true);
             }
+
+            if (parentSlider != null)
+            {
+                var forwarder = parentSlider.GetComponent<SliderSelectForwarder>();
+                if (forwarder == null)
+                {
+                    forwarder = parentSlider.gameObject.AddComponent<SliderSelectForwarder>();
+                }
+                forwarder.target = this;
+            }
+
             isInitialized = true;
         }
 
@@ -86,6 +101,18 @@ namespace ProjectRocket.Presentation.UI
         public void OnPointerExit(PointerEventData eventData)
         {
             isHovered = false;
+            UpdateScaleState();
+        }
+
+        public void OnSelect(BaseEventData eventData)
+        {
+            isSelected = true;
+            UpdateScaleState();
+        }
+
+        public void OnDeselect(BaseEventData eventData)
+        {
+            isSelected = false;
             UpdateScaleState();
         }
 
@@ -131,7 +158,7 @@ namespace ProjectRocket.Presentation.UI
         {
             if (!gameObject.activeInHierarchy) return;
 
-            bool isActive = isHovered || isPressed;
+            bool isActive = isHovered || isPressed || isSelected;
             Vector3 targetScale = isActive ? baseScale * activeScale : baseScale;
 
             if (scaleRoutine != null)
@@ -160,6 +187,25 @@ namespace ProjectRocket.Presentation.UI
 
             transform.localScale = target;
             scaleRoutine = null;
+        }
+    }
+
+    /// <summary>
+    /// Meneruskan event OnSelect dan OnDeselect dari parent Slider ke <see cref="SliderKnobJuice"/>
+    /// agar knob/handle slider merespon saat dinavigasi via keyboard/gamepad.
+    /// </summary>
+    public class SliderSelectForwarder : MonoBehaviour, ISelectHandler, IDeselectHandler
+    {
+        public SliderKnobJuice target;
+
+        public void OnSelect(BaseEventData eventData)
+        {
+            if (target != null) target.OnSelect(eventData);
+        }
+
+        public void OnDeselect(BaseEventData eventData)
+        {
+            if (target != null) target.OnDeselect(eventData);
         }
     }
 }

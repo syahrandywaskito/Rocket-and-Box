@@ -12,7 +12,10 @@ namespace ProjectRocket.Presentation.UI
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
-    public class MenuButtonJuice : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
+    public class MenuButtonJuice : MonoBehaviour, 
+        IPointerEnterHandler, IPointerExitHandler, 
+        IPointerDownHandler, IPointerUpHandler,
+        ISelectHandler, IDeselectHandler, ISubmitHandler
     {
         [Header("Hover Tuning")]
         [Tooltip("Skala membesar saat kursor/pointer berada di atas tombol.")]
@@ -39,6 +42,7 @@ namespace ProjectRocket.Presentation.UI
         private bool isInitialized;
 
         private bool isHovered;
+        private bool isSelected;
         private bool isPressed;
         private float currentTargetTilt;
         private Coroutine transitionRoutine;
@@ -86,6 +90,7 @@ namespace ProjectRocket.Presentation.UI
             if (!isInitialized || rectTransform == null) return;
 
             isHovered = false;
+            isSelected = false;
             isPressed = false;
             currentTargetTilt = 0f;
             rectTransform.localScale = baseScale;
@@ -143,9 +148,12 @@ namespace ProjectRocket.Presentation.UI
         {
             isHovered = true;
 
-            // Selalu tilt acak saat kursor masuk (kiri atau kanan)
-            float sign = Random.value < 0.5f ? -1f : 1f;
-            currentTargetTilt = sign * Random.Range(Mathf.Max(1.0f, maxTiltAngle * 0.5f), maxTiltAngle);
+            // Selalu tilt acak saat kursor masuk (kiri atau kanan) jika belum ada tilt aktif
+            if (Mathf.Approximately(currentTargetTilt, 0f))
+            {
+                float sign = Random.value < 0.5f ? -1f : 1f;
+                currentTargetTilt = sign * Random.Range(Mathf.Max(1.0f, maxTiltAngle * 0.5f), maxTiltAngle);
+            }
 
             AnimateToState();
         }
@@ -153,8 +161,40 @@ namespace ProjectRocket.Presentation.UI
         public void OnPointerExit(PointerEventData eventData)
         {
             isHovered = false;
-            currentTargetTilt = 0f;
+            if (!isSelected)
+            {
+                currentTargetTilt = 0f;
+            }
             AnimateToState();
+        }
+
+        public void OnSelect(BaseEventData eventData)
+        {
+            isSelected = true;
+
+            // Memicu tilt rotasi saat terpilih via keyboard/gamepad jika belum aktif
+            if (Mathf.Approximately(currentTargetTilt, 0f))
+            {
+                float sign = Random.value < 0.5f ? -1f : 1f;
+                currentTargetTilt = sign * Random.Range(Mathf.Max(1.0f, maxTiltAngle * 0.5f), maxTiltAngle);
+            }
+
+            AnimateToState();
+        }
+
+        public void OnDeselect(BaseEventData eventData)
+        {
+            isSelected = false;
+            if (!isHovered)
+            {
+                currentTargetTilt = 0f;
+            }
+            AnimateToState();
+        }
+
+        public void OnSubmit(BaseEventData eventData)
+        {
+            TriggerPressFeedback();
         }
 
         public void OnPointerDown(PointerEventData eventData)
@@ -182,9 +222,9 @@ namespace ProjectRocket.Presentation.UI
                 targetScale = baseScale * pressScale;
                 targetRot = baseRotation;
             }
-            else if (isHovered)
+            else if (isHovered || isSelected)
             {
-                // Saat di-hover: scale up, tilt acak (tanpa geser posisi)
+                // Saat di-hover pointer atau di-select navigasi keyboard: scale up, tilt acak
                 targetScale = baseScale * hoverScale;
                 targetRot = Quaternion.Euler(0f, 0f, currentTargetTilt);
             }

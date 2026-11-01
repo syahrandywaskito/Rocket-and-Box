@@ -60,6 +60,30 @@ namespace ProjectRocket.Presentation.UI
 
             // Saat komponen/objek ini diaktifkan (misal oleh ScreenRouter), pastikan menuContainer juga aktif
             SetMenuActive(true);
+            StartCoroutine(FocusDefaultNextFrame());
+        }
+
+        /// <summary>
+        /// Memfokuskan tombol utama (Resume) saat menu Pause aktif.
+        /// </summary>
+        public void FocusDefaultSelectable()
+        {
+            if (UnityEngine.EventSystems.EventSystem.current == null) return;
+
+            if (resumeButton != null && resumeButton.gameObject.activeInHierarchy && resumeButton.interactable)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(resumeButton.gameObject);
+            }
+            else if (restartButton != null && restartButton.gameObject.activeInHierarchy && restartButton.interactable)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(restartButton.gameObject);
+            }
+        }
+
+        private System.Collections.IEnumerator FocusDefaultNextFrame()
+        {
+            yield return null;
+            FocusDefaultSelectable();
         }
 
         private void OnDisable()

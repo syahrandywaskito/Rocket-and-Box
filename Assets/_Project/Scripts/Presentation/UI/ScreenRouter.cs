@@ -63,6 +63,9 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Layar yang sebelumnya aktif sebelum membuka layar sementara (seperti Settings).</summary>
         private MonoBehaviour previousScreen;
 
+        /// <summary>GameObject UI yang sebelumnya terpilih sebelum membuka layar sementara.</summary>
+        private GameObject previousSelectedObject;
+
         private void Awake()
         {
             if (pauseMenuScreen != null)
@@ -207,6 +210,11 @@ namespace ProjectRocket.Presentation.UI
         public void ShowSettings(MonoBehaviour returnScreen = null)
         {
             previousScreen = returnScreen;
+            if (UnityEngine.EventSystems.EventSystem.current != null)
+            {
+                previousSelectedObject = UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject;
+            }
+
             if (settingsScreen != null)
             {
                 settingsScreen.gameObject.SetActive(true);
@@ -223,12 +231,86 @@ namespace ProjectRocket.Presentation.UI
                 settingsScreen.CloseWithPopout(() =>
                 {
                     settingsScreen.gameObject.SetActive(false);
+                    RestorePreviousFocus();
                     previousScreen = null;
                 });
             }
             else
             {
+                RestorePreviousFocus();
                 previousScreen = null;
+            }
+        }
+
+        private void RestorePreviousFocus()
+        {
+            if (UnityEngine.EventSystems.EventSystem.current == null) return;
+
+            if (previousSelectedObject != null && previousSelectedObject.activeInHierarchy)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(previousSelectedObject);
+            }
+            else
+            {
+                FocusActiveScreenDefault();
+            }
+            previousSelectedObject = null;
+        }
+
+        /// <summary>
+        /// Memfokuskan elemen interaktif default pada layar yang sedang aktif untuk navigasi keyboard.
+        /// </summary>
+        public void FocusActiveScreenDefault()
+        {
+            if (UnityEngine.EventSystems.EventSystem.current == null) return;
+
+            if (settingsScreen != null && settingsScreen.gameObject.activeInHierarchy)
+            {
+                settingsScreen.FocusDefaultSelectable();
+            }
+            else if (pauseMenuScreen != null && pauseMenuScreen.gameObject.activeInHierarchy)
+            {
+                pauseMenuScreen.FocusDefaultSelectable();
+            }
+            else if (levelSelectScreen != null && levelSelectScreen.gameObject.activeInHierarchy)
+            {
+                levelSelectScreen.FocusDefaultSelectable();
+            }
+            else if (mainMenuScreen != null && mainMenuScreen.gameObject.activeInHierarchy)
+            {
+                mainMenuScreen.FocusDefaultSelectable();
+            }
+        }
+
+        private void Update()
+        {
+            // Jangan lakukan auto-focus jika sedang di gameplay HUD murni tanpa pause menu
+            if (hudScreen != null && hudScreen.gameObject.activeInHierarchy && (pauseMenuScreen == null || !pauseMenuScreen.gameObject.activeInHierarchy))
+            {
+                return;
+            }
+
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            if (es == null) return;
+
+            // Jika fokus hilang (misal akibat klik pointer pada area kosong) dan pemain menekan tombol navigasi keyboard
+            if (es.currentSelectedGameObject == null)
+            {
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (kb != null)
+                {
+                    bool navPressed = kb.wKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame ||
+                                      kb.aKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame ||
+                                      kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame ||
+                                      kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame ||
+                                      kb.tabKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame ||
+                                      kb.spaceKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
+
+                    if (navPressed)
+                    {
+                        FocusActiveScreenDefault();
+                    }
+                }
             }
         }
 

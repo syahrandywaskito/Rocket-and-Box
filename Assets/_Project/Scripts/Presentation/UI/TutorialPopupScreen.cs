@@ -101,6 +101,11 @@ namespace ProjectRocket.Presentation.UI
                 popupContainer.SetActive(true);
             }
 
+            if (confirmButton != null && confirmButton.gameObject.activeInHierarchy && UnityEngine.EventSystems.EventSystem.current != null)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(confirmButton.gameObject);
+            }
+
             StartAnimation();
         }
 
@@ -193,6 +198,11 @@ namespace ProjectRocket.Presentation.UI
             if (popupContainer != null)
             {
                 popupContainer.SetActive(false);
+            }
+
+            if (UnityEngine.EventSystems.EventSystem.current != null)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
             }
 
             StopAnimation();

@@ -67,6 +67,30 @@ namespace ProjectRocket.Presentation.UI
         {
             ProgressReaderScope.OnCurrentChanged += UpdatePlayButtonLabel;
             UpdatePlayButtonLabel();
+            StartCoroutine(FocusDefaultNextFrame());
+        }
+
+        /// <summary>
+        /// Memfokuskan tombol utama (Play/Continue) untuk navigasi keyboard/gamepad.
+        /// </summary>
+        public void FocusDefaultSelectable()
+        {
+            if (UnityEngine.EventSystems.EventSystem.current == null) return;
+
+            if (playButton != null && playButton.gameObject.activeInHierarchy && playButton.interactable)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(playButton.gameObject);
+            }
+            else if (levelSelectButton != null && levelSelectButton.gameObject.activeInHierarchy && levelSelectButton.interactable)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(levelSelectButton.gameObject);
+            }
+        }
+
+        private System.Collections.IEnumerator FocusDefaultNextFrame()
+        {
+            yield return null;
+            FocusDefaultSelectable();
         }
 
         private void OnDisable()

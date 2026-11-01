@@ -79,6 +79,7 @@ namespace ProjectRocket.Presentation.UI
             ProgressReaderScope.OnCurrentChanged += RefreshGrid;
             AutoSelectLatestUnlockedArea();
             RefreshGrid();
+            StartCoroutine(FocusDefaultNextFrame());
         }
 
         private void OnDisable()
@@ -118,10 +119,60 @@ namespace ProjectRocket.Presentation.UI
 
         private void Update()
         {
-            if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null)
             {
-                HandleBackClicked();
+                if (keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    HandleBackClicked();
+                }
+                else if (keyboard.qKey.wasPressedThisFrame || keyboard.pageUpKey.wasPressedThisFrame)
+                {
+                    HandlePrevPage();
+                }
+                else if (keyboard.eKey.wasPressedThisFrame || keyboard.pageDownKey.wasPressedThisFrame)
+                {
+                    HandleNextPage();
+                }
             }
+        }
+
+        /// <summary>
+        /// Memfokuskan ubin level aktif terakhir (atau tombol Back) untuk navigasi keyboard/gamepad.
+        /// </summary>
+        public void FocusDefaultSelectable()
+        {
+            if (UnityEngine.EventSystems.EventSystem.current == null) return;
+
+            LevelTileView targetTile = null;
+            for (int i = activeTiles.Count - 1; i >= 0; i--)
+            {
+                var tile = activeTiles[i];
+                if (tile != null && tile.gameObject.activeInHierarchy)
+                {
+                    var btn = tile.GetComponent<Button>();
+                    if (btn != null && btn.interactable)
+                    {
+                        targetTile = tile;
+                        break;
+                    }
+                }
+            }
+
+            if (targetTile != null)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(targetTile.gameObject);
+            }
+            else if (backButton != null && backButton.gameObject.activeInHierarchy)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(backButton.gameObject);
+            }
+        }
+
+        private System.Collections.IEnumerator FocusDefaultNextFrame()
+        {
+            yield return null;
+            FocusDefaultSelectable();
         }
 
         private void HandleBackClicked()
@@ -140,6 +191,7 @@ namespace ProjectRocket.Presentation.UI
                 {
                     currentAreaIndex--;
                     RefreshGrid();
+                    StartCoroutine(FocusDefaultNextFrame());
                 }
                 return;
             }
@@ -148,6 +200,7 @@ namespace ProjectRocket.Presentation.UI
             {
                 currentPageIndex--;
                 RefreshGrid();
+                StartCoroutine(FocusDefaultNextFrame());
             }
         }
 
@@ -165,6 +218,7 @@ namespace ProjectRocket.Presentation.UI
                     {
                         currentAreaIndex++;
                         RefreshGrid();
+                        StartCoroutine(FocusDefaultNextFrame());
                     }
                 }
                 return;
@@ -176,6 +230,7 @@ namespace ProjectRocket.Presentation.UI
             {
                 currentPageIndex++;
                 RefreshGrid();
+                StartCoroutine(FocusDefaultNextFrame());
             }
         }
 

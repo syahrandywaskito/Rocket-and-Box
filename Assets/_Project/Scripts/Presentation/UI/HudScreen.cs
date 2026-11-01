@@ -73,6 +73,12 @@ namespace ProjectRocket.Presentation.UI
             {
                 gameStateChannel.OnEventRaised += HandleGameStateChanged;
             }
+
+            // Pastikan tidak ada tombol UI yang terpilih saat gameplay aktif agar kontrol roket (Space, WASD, Arrow) tidak bentrok
+            if (UnityEngine.EventSystems.EventSystem.current != null)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+            }
         }
 
         private void OnDisable()
