@@ -170,6 +170,8 @@ namespace ProjectRocket.Presentation.UI
 
         public void OnSelect(BaseEventData eventData)
         {
+            if (MobileNavigationUtility.IsMobile) return;
+
             isSelected = true;
 
             // Memicu tilt rotasi saat terpilih via keyboard/gamepad jika belum aktif
@@ -194,6 +196,7 @@ namespace ProjectRocket.Presentation.UI
 
         public void OnSubmit(BaseEventData eventData)
         {
+            if (MobileNavigationUtility.IsMobile) return;
             TriggerPressFeedback();
         }
 
@@ -207,6 +210,14 @@ namespace ProjectRocket.Presentation.UI
         {
             isPressed = false;
             AnimateToState();
+
+            if (MobileNavigationUtility.IsMobile && EventSystem.current != null)
+            {
+                if (EventSystem.current.currentSelectedGameObject == gameObject)
+                {
+                    EventSystem.current.SetSelectedGameObject(null);
+                }
+            }
         }
 
         private void AnimateToState()

@@ -57,6 +57,11 @@ namespace ProjectRocket.Presentation.UI
             {
                 onControlSchemeChangedChannel.OnEventRaised += HandleControlSchemeChanged;
             }
+
+            if (MobileNavigationUtility.IsMobile)
+            {
+                MobileNavigationUtility.ApplyMobileNavigation();
+            }
         }
 
         private void OnDisable()
@@ -101,7 +106,7 @@ namespace ProjectRocket.Presentation.UI
                 popupContainer.SetActive(true);
             }
 
-            if (confirmButton != null && confirmButton.gameObject.activeInHierarchy && UnityEngine.EventSystems.EventSystem.current != null)
+            if (!MobileNavigationUtility.IsMobile && confirmButton != null && confirmButton.gameObject.activeInHierarchy && UnityEngine.EventSystems.EventSystem.current != null)
             {
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(confirmButton.gameObject);
             }
@@ -170,7 +175,7 @@ namespace ProjectRocket.Presentation.UI
 
         private void CheckKeyboardDismiss()
         {
-            if (popupContainer == null || !popupContainer.activeSelf)
+            if (MobileNavigationUtility.IsMobile || popupContainer == null || !popupContainer.activeSelf)
             {
                 return;
             }

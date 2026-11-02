@@ -88,6 +88,12 @@ namespace ProjectRocket.Presentation.UI
             ProgressReaderScope.OnCurrentChanged += RefreshGrid;
             AutoSelectLatestUnlockedArea();
             RefreshGrid();
+
+            if (MobileNavigationUtility.IsMobile)
+            {
+                MobileNavigationUtility.ApplyMobileNavigation();
+            }
+
             StartCoroutine(FocusDefaultNextFrame());
         }
 
@@ -128,6 +134,8 @@ namespace ProjectRocket.Presentation.UI
 
         private void Update()
         {
+            if (MobileNavigationUtility.IsMobile) return;
+
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null)
             {
@@ -147,10 +155,11 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Memfokuskan ubin level aktif terakhir (atau tombol Back) untuk navigasi keyboard/gamepad.
+        /// Memfokuskan ubin level aktif terakhir (atau tombol Back) untuk navigasi keyboard/gamepad. Nonaktif pada mobile.
         /// </summary>
         public void FocusDefaultSelectable()
         {
+            if (MobileNavigationUtility.IsMobile) return;
             if (UnityEngine.EventSystems.EventSystem.current == null) return;
 
             LevelTileView targetTile = null;

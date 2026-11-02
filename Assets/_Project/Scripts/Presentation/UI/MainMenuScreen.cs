@@ -67,14 +67,21 @@ namespace ProjectRocket.Presentation.UI
         {
             ProgressReaderScope.OnCurrentChanged += UpdatePlayButtonLabel;
             UpdatePlayButtonLabel();
+
+            if (MobileNavigationUtility.IsMobile)
+            {
+                MobileNavigationUtility.ApplyMobileNavigation();
+            }
+
             StartCoroutine(FocusDefaultNextFrame());
         }
 
         /// <summary>
-        /// Memfokuskan tombol utama (Play/Continue) untuk navigasi keyboard/gamepad.
+        /// Memfokuskan tombol utama (Play/Continue) untuk navigasi keyboard/gamepad. Nonaktif pada mobile.
         /// </summary>
         public void FocusDefaultSelectable()
         {
+            if (MobileNavigationUtility.IsMobile) return;
             if (UnityEngine.EventSystems.EventSystem.current == null) return;
 
             if (playButton != null && playButton.gameObject.activeInHierarchy && playButton.interactable)

@@ -1726,8 +1726,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22
-  m_fontSizeBase: 22
+  m_fontSize: 30
+  m_fontSizeBase: 30
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 0
@@ -2165,12 +2165,14 @@ MonoBehaviour:
   onResumeRequestedChannel: {fileID: 11400000, guid: 14d67b5299f05bc46b9eea4174d7b8b3, type: 2}
   onRestartRequestedChannel: {fileID: 11400000, guid: 005b06611c4b46268e5aa2b696b50b71, type: 2}
   onLevelSelectRequestedChannel: {fileID: 11400000, guid: cd94fd5e14d141e884a6da54227e9969, type: 2}
+  onControlSchemeChangedChannel: {fileID: 11400000, guid: b5e6b389b0d5cbd45ab234855a9f4815, type: 2}
   menuContainer: {fileID: 5163318796369440473}
   settingsScreen: {fileID: 5168124664728176184}
   resumeButton: {fileID: 706954032131728972}
   restartButton: {fileID: 0}
   settingsButton: {fileID: 1992051776454021902}
   levelSelectButton: {fileID: 9036840446943576826}
+  shortcutCues: []
   screenRouter: {fileID: 0}
 --- !u!1 &6373512872865024898
 GameObject:
@@ -2875,7 +2877,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: -125}
-  m_SizeDelta: {x: 180, y: 52}
+  m_SizeDelta: {x: 144, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1182829495278726806
 CanvasRenderer:

@@ -24,6 +24,9 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Event channel untuk meminta kembali ke layar Level Select (PRD 9.8, A-48).</summary>
         [SerializeField] private VoidEventChannel onLevelSelectRequestedChannel;
 
+        /// <summary>Event channel untuk mendengarkan perubahan skema kontrol (Keyboard vs Touch).</summary>
+        [SerializeField] private ControlSchemeEventChannel onControlSchemeChangedChannel;
+
         [Header("UI Panels")]
 
         /// <summary>Wadah panel menu jeda (opsional, jika ingin mengontrol visibilitas child container).</summary>
@@ -39,6 +42,10 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button levelSelectButton;
 
+        [Header("Shortcut Cues (PC Only)")]
+        [Tooltip("Petunjuk tombol pintas (cue) pada menu Pause (jika ada). Nonaktif di mobile.")]
+        [SerializeField] private GameObject[] shortcutCues;
+
         [Header("Router Reference")]
 
         [SerializeField] private ScreenRouter screenRouter;
@@ -49,6 +56,21 @@ namespace ProjectRocket.Presentation.UI
             if (restartButton != null) restartButton.onClick.AddListener(HandleRestartClicked);
             if (settingsButton != null) settingsButton.onClick.AddListener(HandleSettingsClicked);
             if (levelSelectButton != null) levelSelectButton.onClick.AddListener(HandleLevelSelectClicked);
+
+            if (shortcutCues == null || shortcutCues.Length == 0)
+            {
+                var list = new System.Collections.Generic.List<GameObject>();
+                foreach (var t in GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name.Equals("Cue", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        list.Add(t.gameObject);
+                    }
+                }
+                shortcutCues = list.ToArray();
+            }
+
+            UpdateCueVisibility(MobileNavigationUtility.IsMobile ? ControlScheme.Touch : ControlScheme.Keyboard);
         }
 
         private void OnEnable()
@@ -58,16 +80,29 @@ namespace ProjectRocket.Presentation.UI
                 gameStateChannel.OnEventRaised += HandleGameStateChanged;
             }
 
+            if (onControlSchemeChangedChannel != null)
+            {
+                onControlSchemeChangedChannel.OnEventRaised += HandleControlSchemeChanged;
+            }
+
+            UpdateCueVisibility(MobileNavigationUtility.IsMobile ? ControlScheme.Touch : ControlScheme.Keyboard);
+
+            if (MobileNavigationUtility.IsMobile)
+            {
+                MobileNavigationUtility.ApplyMobileNavigation();
+            }
+
             // Saat komponen/objek ini diaktifkan (misal oleh ScreenRouter), pastikan menuContainer juga aktif
             SetMenuActive(true);
             StartCoroutine(FocusDefaultNextFrame());
         }
 
         /// <summary>
-        /// Memfokuskan tombol utama (Resume) saat menu Pause aktif.
+        /// Memfokuskan tombol utama (Resume) saat menu Pause aktif. Nonaktif pada mobile.
         /// </summary>
         public void FocusDefaultSelectable()
         {
+            if (MobileNavigationUtility.IsMobile) return;
             if (UnityEngine.EventSystems.EventSystem.current == null) return;
 
             if (resumeButton != null && resumeButton.gameObject.activeInHierarchy && resumeButton.interactable)
@@ -92,10 +127,17 @@ namespace ProjectRocket.Presentation.UI
             {
                 gameStateChannel.OnEventRaised -= HandleGameStateChanged;
             }
+
+            if (onControlSchemeChangedChannel != null)
+            {
+                onControlSchemeChangedChannel.OnEventRaised -= HandleControlSchemeChanged;
+            }
         }
 
         private void Update()
         {
+            if (MobileNavigationUtility.IsMobile) return;
+
             // Tombol Esc atau P menutup Pause Menu dan melanjutkan permainan (toggle unpause) (PRD 9.8, A-46)
             UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.pKey.wasPressedThisFrame))
@@ -115,6 +157,27 @@ namespace ProjectRocket.Presentation.UI
                     }
                 }
                 HandleResumeClicked();
+            }
+        }
+
+        private void HandleControlSchemeChanged(ControlScheme scheme)
+        {
+            UpdateCueVisibility(scheme);
+            if (MobileNavigationUtility.IsMobile)
+            {
+                MobileNavigationUtility.ApplyMobileNavigation();
+            }
+        }
+
+        private void UpdateCueVisibility(ControlScheme scheme)
+        {
+            bool isPc = (scheme == ControlScheme.Keyboard) && !MobileNavigationUtility.IsMobile;
+            if (shortcutCues != null)
+            {
+                for (int i = 0; i < shortcutCues.Length; i++)
+                {
+                    if (shortcutCues[i] != null) shortcutCues[i].SetActive(isPc);
+                }
             }
         }
 

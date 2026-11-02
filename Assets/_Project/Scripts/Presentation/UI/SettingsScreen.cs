@@ -110,6 +110,11 @@ namespace ProjectRocket.Presentation.UI
                 onControlSchemeChangedChannel.OnEventRaised += HandleControlSchemeChanged;
             }
 
+            if (MobileNavigationUtility.IsMobile)
+            {
+                MobileNavigationUtility.ApplyMobileNavigation();
+            }
+
             SetupExplicitNavigation();
             isClosing = false;
             PlayOpenAnimation();
@@ -117,10 +122,19 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Mengisolasi navigasi keyboard/gamepad di dalam popup Settings agar tidak bocor ke tombol di belakangnya.
+        /// Mengisolasi navigasi keyboard/gamepad di dalam popup Settings agar tidak bocor ke tombol di belakangnya. Nonaktif pada mobile.
         /// </summary>
         public void SetupExplicitNavigation()
         {
+            if (MobileNavigationUtility.IsMobile)
+            {
+                Navigation noneNav = new Navigation { mode = Navigation.Mode.None };
+                if (musicVolumeSlider != null) musicVolumeSlider.navigation = noneNav;
+                if (sfxVolumeSlider != null) sfxVolumeSlider.navigation = noneNav;
+                if (backButton != null) backButton.navigation = noneNav;
+                return;
+            }
+
             if (musicVolumeSlider != null && sfxVolumeSlider != null && backButton != null)
             {
                 Navigation musicNav = new Navigation { mode = Navigation.Mode.Explicit };
@@ -141,10 +155,11 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Memfokuskan elemen interaktif utama saat layar Settings aktif.
+        /// Memfokuskan elemen interaktif utama saat layar Settings aktif. Nonaktif pada mobile.
         /// </summary>
         public void FocusDefaultSelectable()
         {
+            if (MobileNavigationUtility.IsMobile) return;
             if (UnityEngine.EventSystems.EventSystem.current == null) return;
 
             GameObject target = musicVolumeSlider != null ? musicVolumeSlider.gameObject : (backButton != null ? backButton.gameObject : null);
@@ -183,6 +198,8 @@ namespace ProjectRocket.Presentation.UI
 
         private void Update()
         {
+            if (MobileNavigationUtility.IsMobile) return;
+
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 HandleBackClicked();

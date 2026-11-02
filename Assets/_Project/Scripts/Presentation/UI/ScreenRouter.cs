@@ -244,6 +244,7 @@ namespace ProjectRocket.Presentation.UI
 
         private void RestorePreviousFocus()
         {
+            if (MobileNavigationUtility.IsMobile) return;
             if (UnityEngine.EventSystems.EventSystem.current == null) return;
 
             if (previousSelectedObject != null && previousSelectedObject.activeInHierarchy)
@@ -258,10 +259,11 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Memfokuskan elemen interaktif default pada layar yang sedang aktif untuk navigasi keyboard.
+        /// Memfokuskan elemen interaktif default pada layar yang sedang aktif untuk navigasi keyboard. Nonaktif pada mobile.
         /// </summary>
         public void FocusActiveScreenDefault()
         {
+            if (MobileNavigationUtility.IsMobile) return;
             if (UnityEngine.EventSystems.EventSystem.current == null) return;
 
             if (settingsScreen != null && settingsScreen.gameObject.activeInHierarchy)
@@ -284,6 +286,8 @@ namespace ProjectRocket.Presentation.UI
 
         private void Update()
         {
+            if (MobileNavigationUtility.IsMobile) return;
+
             // Jangan lakukan auto-focus jika sedang di gameplay HUD murni tanpa pause menu
             if (hudScreen != null && hudScreen.gameObject.activeInHierarchy && (pauseMenuScreen == null || !pauseMenuScreen.gameObject.activeInHierarchy))
             {
@@ -348,6 +352,11 @@ namespace ProjectRocket.Presentation.UI
 
             // Tutup popup settings saat berpindah screen utama
             if (settingsScreen != null) settingsScreen.gameObject.SetActive(false);
+
+            if (MobileNavigationUtility.IsMobile)
+            {
+                MobileNavigationUtility.ApplyMobileNavigation();
+            }
 
             UpdateMainMenuOnlyObjects(isMainMenu);
         }

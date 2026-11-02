@@ -2965,9 +2965,12 @@ MonoBehaviour:
   onRestartRequestedChannel: {fileID: 11400000, guid: 005b06611c4b46268e5aa2b696b50b71, type: 2}
   onLevelLoadedChannel: {fileID: 11400000, guid: 13166a8fffe84f9b994db05d40f68793, type: 2}
   gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
+  onControlSchemeChangedChannel: {fileID: 11400000, guid: b5e6b389b0d5cbd45ab234855a9f4815, type: 2}
   levelTitleText: {fileID: 2100000013}
   pauseButton: {fileID: 2100000024}
   restartButton: {fileID: 2100000034}
+  pauseCue: {fileID: 1244519699}
+  restartCue: {fileID: 172466991}
   pauseButtonJuice: {fileID: 937979828}
   restartButtonJuice: {fileID: 2100000040}
 --- !u!1 &2100000010

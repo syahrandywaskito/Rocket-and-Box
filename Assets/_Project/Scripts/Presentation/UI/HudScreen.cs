@@ -29,11 +29,21 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Event channel untuk mendengarkan status GameState.</summary>
         [SerializeField] private GameStateEventChannel gameStateChannel;
 
+        /// <summary>Event channel untuk mendengarkan perubahan skema kontrol (Keyboard vs Touch).</summary>
+        [SerializeField] private ControlSchemeEventChannel onControlSchemeChangedChannel;
+
         [Header("UI Elements")]
 
         [SerializeField] private TextMeshProUGUI levelTitleText;
         [SerializeField] private Button pauseButton;
         [SerializeField] private Button restartButton;
+
+        [Header("Shortcut Cues (PC Only)")]
+        [Tooltip("Petunjuk tombol pintas (cue) pada tombol Pause (misal [P] / [Esc]). Nonaktif di mobile.")]
+        [SerializeField] private GameObject pauseCue;
+
+        [Tooltip("Petunjuk tombol pintas (cue) pada tombol Restart (misal [R]). Nonaktif di mobile.")]
+        [SerializeField] private GameObject restartCue;
 
         [Header("Button Juice References (Optional)")]
         [SerializeField] private MenuButtonJuice pauseButtonJuice;
@@ -60,6 +70,20 @@ namespace ProjectRocket.Presentation.UI
                     restartButtonJuice = restartButton.GetComponent<MenuButtonJuice>();
                 }
             }
+
+            if (pauseCue == null && pauseButton != null)
+            {
+                Transform cueT = pauseButton.transform.Find("Cue");
+                if (cueT != null) pauseCue = cueT.gameObject;
+            }
+
+            if (restartCue == null && restartButton != null)
+            {
+                Transform cueT = restartButton.transform.Find("Cue");
+                if (cueT != null) restartCue = cueT.gameObject;
+            }
+
+            UpdateCueVisibility(MobileNavigationUtility.IsMobile ? ControlScheme.Touch : ControlScheme.Keyboard);
         }
 
         private void OnEnable()
@@ -72,6 +96,17 @@ namespace ProjectRocket.Presentation.UI
             if (gameStateChannel != null)
             {
                 gameStateChannel.OnEventRaised += HandleGameStateChanged;
+            }
+
+            if (onControlSchemeChangedChannel != null)
+            {
+                onControlSchemeChangedChannel.OnEventRaised += HandleControlSchemeChanged;
+            }
+
+            UpdateCueVisibility(MobileNavigationUtility.IsMobile ? ControlScheme.Touch : ControlScheme.Keyboard);
+            if (MobileNavigationUtility.IsMobile)
+            {
+                MobileNavigationUtility.ApplyMobileNavigation();
             }
 
             // Pastikan tidak ada tombol UI yang terpilih saat gameplay aktif agar kontrol roket (Space, WASD, Arrow) tidak bentrok
@@ -92,6 +127,11 @@ namespace ProjectRocket.Presentation.UI
             {
                 gameStateChannel.OnEventRaised -= HandleGameStateChanged;
             }
+
+            if (onControlSchemeChangedChannel != null)
+            {
+                onControlSchemeChangedChannel.OnEventRaised -= HandleControlSchemeChanged;
+            }
         }
 
         private void OnDestroy()
@@ -106,10 +146,15 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Mengecek shortcut keyboard PC: R untuk restart, Esc atau P untuk pause (PRD 9.3).
+        /// Mengecek shortcut keyboard PC: R untuk restart, Esc atau P untuk pause (PRD 9.3). Nonaktif pada mobile.
         /// </summary>
         private void CheckKeyboardShortcuts()
         {
+            if (MobileNavigationUtility.IsMobile)
+            {
+                return;
+            }
+
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
             {
@@ -144,6 +189,18 @@ namespace ProjectRocket.Presentation.UI
                     RequestResume();
                 }
             }
+        }
+
+        private void HandleControlSchemeChanged(ControlScheme scheme)
+        {
+            UpdateCueVisibility(scheme);
+        }
+
+        private void UpdateCueVisibility(ControlScheme scheme)
+        {
+            bool isPc = (scheme == ControlScheme.Keyboard) && !MobileNavigationUtility.IsMobile;
+            if (pauseCue != null) pauseCue.SetActive(isPc);
+            if (restartCue != null) restartCue.SetActive(isPc);
         }
 
         private void HandleLevelLoaded(LevelData levelData)
