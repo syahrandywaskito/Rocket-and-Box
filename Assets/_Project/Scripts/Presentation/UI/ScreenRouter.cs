@@ -18,6 +18,9 @@ namespace ProjectRocket.Presentation.UI
     /// </summary>
     public class ScreenRouter : MonoBehaviour
     {
+        /// <summary>Referensi singleton aktif ScreenRouter pada scene saat ini.</summary>
+        public static ScreenRouter Instance { get; private set; }
+
         [Header("Editor Screen Switcher")]
 
         /// <summary>Pilihan screen yang aktif di Scene View saat proses editing di Unity Editor.</summary>
@@ -68,6 +71,8 @@ namespace ProjectRocket.Presentation.UI
 
         private void Awake()
         {
+            Instance = this;
+
             if (pauseMenuScreen != null)
             {
                 pauseMenuScreen.gameObject.SetActive(false);
@@ -128,6 +133,14 @@ namespace ProjectRocket.Presentation.UI
             if (onLevelSelectRequestedChannel != null)
             {
                 onLevelSelectRequestedChannel.OnEventRaised -= HandleLevelSelectRequested;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
             }
         }
 

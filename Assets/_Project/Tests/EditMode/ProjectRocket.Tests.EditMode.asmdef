@@ -5,6 +5,8 @@
         "ProjectRocket.Data",
         "ProjectRocket.Core",
         "ProjectRocket.App",
+        "ProjectRocket.Presentation",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

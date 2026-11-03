@@ -1,4 +1,4 @@
-# Project Rocket — Art Guidelines (v0.16)
+# Project Rocket — Art Guidelines (v0.17)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan seluruh arah art sebelumnya**: pencil vector (PRD lama), gambar level penuh di Krita, dan pixel art + smoothing shader (eksperimen tile 16/32/64 px, **dibatalkan**).
@@ -282,6 +282,8 @@ Aset memakai pola **`Kategori_Nama_Keadaan_Frame`** (PascalCase dipisah undersco
 | `Box_<Warna>.png` | Box per warna, dengan simbol pembeda |
 | `Pad_Switch_<Warna>.png`, `SpawnPad.png / Pad_Home_<Warna>.png` | Pad per warna, dengan simbol pembeda |
 | `Icon_Thrust.png`, `Icon_TurnLeft.png`, `Icon_TurnRight.png` | Ikon tombol untuk tutorial varian Touch |
+| `AreaButtonUnpressed_Open.png`, `AreaButtonPressed_Open.png` | Tombol navigasi Area level select berstatus terbuka (unpressed & pressed) dengan panah terintegrasi |
+| `AreaButton_Locked.png`, `LeveLockIcon_Light.png` | Tombol navigasi Area level select berstatus terkunci dan ikon gembok pelengkap |
 | `Door.png` | Pintu (satu gambar) |
 
 Lokasi di repo:
@@ -379,3 +381,4 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 | 0.11 | 2026-10-22 | **Sistem 4 Warna Puzzle, Simbol Aksesibilitas & Animasi StartPad/Flag (7, 9):** Dokumentasi 4 warna modulasi Box & Pad (Merah `#FF2E8A`, Hijau `#3CFFAE`, Biru `#759CEA`, Orange `#FFB49E`), simbol aksesibilitas di child `BoxSymbol` (`BoxSymbol_Rectangle 1`, `Triangle 1`, `Circle 1`, `Star 1`), shader bendera berkibar `FlagWaveLit.shader`, serta animasi line-boil 4 FPS pada child Pole dan Flag di StartPad. |
 | 0.12 | 2026-10-28 | **LandingZone 2-Frame Animations, Signal Glow, Circle Particle & Background Resolution Sync (7, 8, 9):** Dokumentasi folder `Art/LevelComponent/Landing Pad/` (F1/F2 untuk Root, Tower, Power, Signal) dengan animasi 2-frame line-boil 4 FPS di `Art/Animation/LandingPad/`; lampu sinyal hijau `#43FF62` via sprite glow `FlameParticleCircle` + `SignalLightPulse`; partikel lingkaran halus anti-aliased `CircleParticle.png` dan material `M_BackgroundDustParticle.mat`; serta panduan PPU background level (`1280x720` px membutuhkan PPU 40 untuk mencakup kamera 32x18 unit, atau PPU 100 dengan scale Transform 2.5). |
 | 0.16 | 2026-11-01 | **Level Select UI Assets, Shader Highlight Bintang & Modular Visual (1.2, 8, 9):** Dokumentasi aset baru UI Level Select (`DisabledButton_Solid.png`, `LeveLockIcon.png`, `LevelCompletedStar.png`, `Planet One Background.png`, `PlanetOne.png`, `SelectLevelFrame.png`, `SelectLevelRocket.png`), shader highlight GPU `UISpriteHighlight.shader` dan material `M_LevelCompletedStarHighlight.mat` (sapuan diagonal glint pada bintang), serta modulasi skema 3 warna partikel latar belakang per area. |
+| 0.17 | 2026-11-03 | **Sprite Navigasi Area Level Select & UI Asset Update (9):** Penambahan aset tombol navigasi area terpadu AreaButtonUnpressed_Open.png, AreaButtonPressed_Open.png, AreaButton_Locked.png, dan LeveLockIcon_Light.png (menggantikan teks TMP dengan panah grafis terintegrasi). |

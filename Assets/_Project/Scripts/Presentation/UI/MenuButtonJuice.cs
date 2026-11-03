@@ -223,6 +223,7 @@ namespace ProjectRocket.Presentation.UI
         private void AnimateToState()
         {
             if (!gameObject.activeInHierarchy) return;
+            InitializeIfNeeded();
 
             Vector3 targetScale = baseScale;
             Quaternion targetRot = baseRotation;

@@ -6,7 +6,8 @@ using UnityEngine.UI;
 namespace ProjectRocket.Presentation.UI
 {
     /// <summary>
-    /// Navigasi pergantian halaman pada grid Level Select (tombol Previous dan Next).
+    /// Navigasi pergantian halaman / area pada grid Level Select (tombol Previous dan Next).
+    /// Mendukung visual khusus berbasis sprite terpadu (unpressed, pressed, locked, dan lock icon).
     /// </summary>
     public class LevelSelectPager : MonoBehaviour
     {
@@ -15,28 +16,54 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private Button nextButton;
         [SerializeField] private TextMeshProUGUI pageIndicatorText;
 
-        [Header("Next Button Visual States")]
-        [Tooltip("Sprite tombol Next saat status normal/terbuka.")]
+        [Header("Navigation Button Visual States")]
+        [Tooltip("Sprite tombol saat status normal/terbuka.")]
         [SerializeField] private Sprite unlockedButtonSprite;
 
-        [Tooltip("Sprite tombol Next saat ditekan.")]
+        [Tooltip("Sprite tombol saat ditekan.")]
         [SerializeField] private Sprite unlockedPressedSprite;
 
-        [Tooltip("Sprite tombol Next saat terkunci.")]
+        [Tooltip("Sprite tombol saat terkunci.")]
         [SerializeField] private Sprite lockedButtonSprite;
 
         [Tooltip("Ikon gembok di tombol Next jika terkunci.")]
         [SerializeField] private GameObject nextLockIcon;
 
-        [Tooltip("Teks panah '>' di dalam NextButton yang disembunyikan saat terkunci.")]
+        [Tooltip("Ikon gembok di tombol Prev jika terkunci.")]
+        [SerializeField] private GameObject prevLockIcon;
+
+        [Tooltip("Teks panah '>' di dalam NextButton (disembunyikan karena sudah diwakilkan asset tombol).")]
         [SerializeField] private TextMeshProUGUI nextArrowText;
+
+        [Tooltip("Teks panah '<' di dalam PrevButton (disembunyikan karena sudah diwakilkan asset tombol).")]
+        [SerializeField] private TextMeshProUGUI prevArrowText;
 
         public event Action OnPrevClicked;
         public event Action OnNextClicked;
 
         private void Awake()
         {
-            if (prevButton != null) prevButton.onClick.AddListener(() => OnPrevClicked?.Invoke());
+            if (prevButton != null)
+            {
+                prevButton.onClick.AddListener(() => OnPrevClicked?.Invoke());
+
+                if (prevArrowText == null)
+                {
+                    prevArrowText = prevButton.GetComponentInChildren<TextMeshProUGUI>(true);
+                }
+
+                if (prevLockIcon == null)
+                {
+                    var lockChild = prevButton.transform.Find("LockIcon");
+                    if (lockChild != null) prevLockIcon = lockChild.gameObject;
+                }
+
+                if (prevArrowText != null)
+                {
+                    prevArrowText.gameObject.SetActive(false);
+                }
+            }
+
             if (nextButton != null)
             {
                 nextButton.onClick.AddListener(() => OnNextClicked?.Invoke());
@@ -51,6 +78,11 @@ namespace ProjectRocket.Presentation.UI
                     var lockChild = nextButton.transform.Find("LockIcon");
                     if (lockChild != null) nextLockIcon = lockChild.gameObject;
                 }
+
+                if (nextArrowText != null)
+                {
+                    nextArrowText.gameObject.SetActive(false);
+                }
             }
         }
 
@@ -63,6 +95,7 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>
         /// Memperbarui tampilan navigasi berbasis Area (PRD v0.37, v0.38).
         /// Tombol Next selalu muncul jika area berikutnya ada; status aktif/terkunci mengikuti syarat minimal level.
+        /// Tombol Prev muncul jika area sebelumnya ada.
         /// </summary>
         public void UpdateAreaInfo(int currentArea, int totalAreas, string areaDisplayName, bool canUnlockNextArea)
         {
@@ -75,7 +108,7 @@ namespace ProjectRocket.Presentation.UI
             {
                 bool hasPrevArea = currentArea > 0;
                 prevButton.gameObject.SetActive(hasPrevArea);
-                prevButton.interactable = hasPrevArea;
+                ApplyButtonVisual(prevButton, prevLockIcon, prevArrowText, isUnlocked: true);
             }
 
             if (nextButton != null)
@@ -83,48 +116,55 @@ namespace ProjectRocket.Presentation.UI
                 bool hasNextArea = currentArea < totalAreas - 1;
                 // Tombol Next selalu muncul jika ada area berikutnya untuk memicu rasa penasaran pemain
                 nextButton.gameObject.SetActive(hasNextArea);
-
-                ApplyNextButtonVisual(canUnlockNextArea);
+                ApplyButtonVisual(nextButton, nextLockIcon, nextArrowText, canUnlockNextArea);
             }
 
             gameObject.SetActive(true);
         }
 
-        private void ApplyNextButtonVisual(bool isUnlocked)
+        /// <summary>
+        /// Menerapkan status visual pada tombol navigasi (Unlocked/Locked, SpriteSwap, dan LockIcon).
+        /// </summary>
+        public void ApplyButtonVisual(Button button, GameObject lockIcon, TextMeshProUGUI arrowText, bool isUnlocked)
         {
-            if (nextButton == null) return;
+            if (button == null) return;
 
-            nextButton.interactable = isUnlocked;
+            button.interactable = isUnlocked;
 
-            var btnImage = nextButton.GetComponent<Image>();
+            var btnImage = button.GetComponent<Image>();
             if (btnImage != null)
             {
                 if (isUnlocked)
                 {
                     if (unlockedButtonSprite != null) btnImage.sprite = unlockedButtonSprite;
                     btnImage.color = Color.white;
-                    nextButton.transition = Selectable.Transition.SpriteSwap;
-                    var ss = nextButton.spriteState;
+                    button.transition = Selectable.Transition.SpriteSwap;
+                    var ss = button.spriteState;
                     if (unlockedPressedSprite != null) ss.pressedSprite = unlockedPressedSprite;
-                    nextButton.spriteState = ss;
+                    button.spriteState = ss;
                 }
                 else
                 {
                     if (lockedButtonSprite != null) btnImage.sprite = lockedButtonSprite;
                     btnImage.color = Color.white;
-                    nextButton.transition = Selectable.Transition.None;
+                    button.transition = Selectable.Transition.None;
                 }
             }
 
-            if (nextLockIcon != null)
+            if (lockIcon != null)
             {
-                nextLockIcon.SetActive(!isUnlocked);
+                lockIcon.SetActive(!isUnlocked);
             }
 
-            if (nextArrowText != null)
+            if (arrowText != null)
             {
-                nextArrowText.gameObject.SetActive(isUnlocked);
+                arrowText.gameObject.SetActive(false);
             }
+        }
+
+        private void ApplyNextButtonVisual(bool isUnlocked)
+        {
+            ApplyButtonVisual(nextButton, nextLockIcon, nextArrowText, isUnlocked);
         }
 
         /// <summary>
@@ -139,12 +179,14 @@ namespace ProjectRocket.Presentation.UI
 
             if (prevButton != null)
             {
-                prevButton.interactable = currentPage > 0;
+                bool hasPrev = currentPage > 0;
+                ApplyButtonVisual(prevButton, prevLockIcon, prevArrowText, hasPrev);
             }
 
             if (nextButton != null)
             {
-                nextButton.interactable = currentPage < totalPages - 1;
+                bool hasNext = currentPage < totalPages - 1;
+                ApplyButtonVisual(nextButton, nextLockIcon, nextArrowText, hasNext);
             }
 
             // Sembunyikan kontrol jika hanya ada 1 halaman

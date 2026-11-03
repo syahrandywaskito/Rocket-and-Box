@@ -14,10 +14,10 @@ mergeInto(LibraryManager.library, {
     },
 
     WebGL_IsMobileUserAgent: function() {
-        if (typeof navigator !== 'undefined' && navigator.userAgent) {
-            var ua = navigator.userAgent;
+        if (typeof navigator !== 'undefined') {
+            var ua = navigator.userAgent || '';
             var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-            if (!isMobile && /Macintosh/i.test(ua) && (navigator.maxTouchPoints && navigator.maxTouchPoints > 1)) {
+            if (!isMobile && (/Macintosh/i.test(ua) || navigator.platform === 'MacIntel') && (navigator.maxTouchPoints && navigator.maxTouchPoints > 1)) {
                 isMobile = true;
             }
             return isMobile ? 1 : 0;

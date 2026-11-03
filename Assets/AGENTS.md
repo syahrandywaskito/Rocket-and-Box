@@ -1,4 +1,4 @@
-# AGENTS.md — Project Rocket (v0.38)
+# AGENTS.md — Project Rocket (v0.39)
 
 Panduan untuk AI agent yang bekerja di repo ini. File ini terletak di **`Assets/AGENTS.md`**.
 Baca seluruhnya sebelum mengerjakan tugas apa pun.
@@ -171,6 +171,11 @@ Centang item saat selesai. Satu milestone per sesi.
   - [x] e. Tema visual modular `AreaData` (`areaBackgroundSprite`, `planetSprite`, dan 1-3 `backgroundParticleColors`) dengan gradien acak `StarParticles`
   - [x] f. Animasi rotasi planet konstan (`UIRotator`) dan gerakan melayang roket (`UIFloatingBobber` + `MenuRocketThruster` thruster flames)
   - [x] g. Toggle pause/unpause tombol keyboard `P` dan polish hover/press juice pada `PauseMenuScreen`
+- [x] **M15 Easter Egg Level Select, Focus Detector Web PC & Kompatibilitas Safari WebGL:**
+  - [x] a. Easter egg roket (`LevelSelectRocketInteraction`, klik 7x meluncur & meledak) dan planet (`LevelSelectPlanetInteraction`, 10% shrink per klik dengan squash, hilang di klik ke-5)
+  - [x] b. Tombol navigasi Area Next/Prev berbasis sprite (`AreaButtonUnpressed_Open`, `AreaButtonPressed_Open`, `AreaButton_Locked`, `LeveLockIcon_Light`) tanpa teks TMP
+  - [x] c. Focus detector `WebPCNavigationFocusDetector` untuk WebGL Desktop (clear focus saat mouse aktif, restore saat navigasi keyboard)
+  - [x] d. Kompatibilitas Safari WebGL iOS/iPad: WebGL memory tuning 256MB/512MB & `#orientation-overlay` responsif di template HTML
 
 ---
 
@@ -207,3 +212,4 @@ Format pertanyaan (jika memang blocker): jelaskan singkat masalahnya, beri 2–3
 | 0.36 | 2026-10-28 | **Sinkronisasi Milestone M12 & M13:** Menambahkan M12 (Lingkungan, Foliage & Tilemap Area 1) dan M13 (Animasi LandingZone, Sinyal Lampu Berkedip Pelan, & Partikel Background Ambient). Penyelarasan aturan pencahayaan URP 2D (menghindari komponen `Light2D` di prefab agar mempertahankan unlit fallback di seluruh level). |
 | 0.37 | 2026-10-31 | **Sistem Area-Based Level & UI Polish:** Penyatuan Level & Area Select format 10 level per area (5x2), modal popup SettingsScreen, visual slider rounded + SliderKnobJuice, MenuButtonJuice, dan standardisasi font FredokaOne-Regular SDF. |
 | 0.38 | 2026-11-01 | **Level Select Visual Theme, Star Shader, Menu Transition & Pause Toggle (M14):** Transisi sapuan bawah-ke-atas MenuWipeTransition, Inspector switcher ScreenRouterEditor, visual tile 3 state (Completed + GPU sweep highlight shader, Unlocked, Locked), tema modular AreaData (background, planet, 1-3 warna partikel), rotasi planet UIRotator, bobbing SelectLevelRocket, toggle tombol pause 'P', serta sinkronisasi layer rendering UI. |
+| 0.39 | 2026-11-03 | **Easter Egg Level Select, Navigasi Area Sprite, Focus Detector Web PC & Kompatibilitas Safari (M15):** Menambahkan milestone M15 mencakup interaksi easter egg roket/planet Level Select, tombol navigasi area sprite-based, detector navigasi mouse/keyboard Web PC, serta konfigurasi memori & orientasi responsif Safari iOS/iPad WebGL. |
