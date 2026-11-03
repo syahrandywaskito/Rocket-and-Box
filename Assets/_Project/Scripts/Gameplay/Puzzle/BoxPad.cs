@@ -1,4 +1,4 @@
-using ProjectRocket.Core;
+﻿using ProjectRocket.Core;
 using ProjectRocket.Data;
 using UnityEngine;
 
@@ -44,6 +44,9 @@ namespace ProjectRocket.Gameplay
         /// Mendapatkan enum tipe warna yang diterima.
         /// </summary>
         public BoxColorType AcceptedColorType => acceptedColorType;
+
+        /// <summary>Implementasi antarmuka IPuzzleColorEntity.</summary>
+        public BoxColorType ColorType => acceptedColorType;
 
         /// <summary>Kargo Box berwarna cocok yang saat ini sedang berada di atas pad (salah satu, untuk kompatibilitas).</summary>
         private Box currentOccupyingBox;
@@ -147,12 +150,26 @@ namespace ProjectRocket.Gameplay
         /// <returns>True jika warna identitas cocok sempurna.</returns>
         public bool IsColorMatching(Box box)
         {
-            if (box == null || box.ColorDefinition == null || acceptedColor == null)
+            if (box == null)
             {
                 return false;
             }
 
-            return box.ColorDefinition == acceptedColor;
+            if (acceptedColorType == BoxColorType.Any)
+            {
+                return true;
+            }
+
+            if (acceptedColor != null)
+            {
+                if (box.ColorDefinition != null)
+                {
+                    return box.ColorDefinition == acceptedColor || box.ColorDefinition.ColorType == acceptedColorType;
+                }
+                return box.ColorType == acceptedColorType;
+            }
+
+            return box.ColorType == acceptedColorType;
         }
 
         /// <summary>

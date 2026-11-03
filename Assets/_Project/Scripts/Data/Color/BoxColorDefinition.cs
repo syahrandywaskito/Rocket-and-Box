@@ -49,6 +49,7 @@ namespace ProjectRocket.Data
         /// Hijau:  #3CFFAE
         /// Biru:   #759CEA
         /// Orange: #FFB49E
+        /// Any:    #FDF1FF
         /// </summary>
         public static Color GetDefaultColor(BoxColorType type)
         {
@@ -66,6 +67,9 @@ namespace ProjectRocket.Data
                 case BoxColorType.Orange:
                     ColorUtility.TryParseHtmlString("#FFB49E", out Color orange);
                     return orange;
+                case BoxColorType.Any:
+                    ColorUtility.TryParseHtmlString("#FDF1FF", out Color any);
+                    return any;
                 default:
                     return Color.white;
             }
@@ -73,7 +77,7 @@ namespace ProjectRocket.Data
 
         private void OnValidate()
         {
-            if (string.IsNullOrEmpty(colorName) || colorName == "Red" || colorName == "Green" || colorName == "Blue" || colorName == "Orange")
+            if (string.IsNullOrEmpty(colorName) || colorName == "Red" || colorName == "Green" || colorName == "Blue" || colorName == "Orange" || colorName == "Any")
             {
                 colorName = colorType.ToString();
             }

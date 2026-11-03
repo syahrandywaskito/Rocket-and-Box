@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -109,6 +109,13 @@ namespace ProjectRocket.Presentation.UI
             {
                 currentInputMode = NavigationInputMode.Keyboard;
 
+                // Jangan kembalikan fokus jika sedang di in-game gameplay (agar WASD dan tombol panah roket tidak bertabrakan dengan tombol HUD)
+                if (IsInGameplayHud())
+                {
+                    ClearSelectionFocus();
+                    return;
+                }
+
                 var es = EventSystem.current;
                 if (es != null && es.currentSelectedGameObject == null)
                 {
@@ -121,8 +128,8 @@ namespace ProjectRocket.Presentation.UI
         {
             if (!IsActivePlatform) return;
 
-            // Jika dalam mode mouse atau mouse berinteraksi pada frame ini, pastikan fokus tombol tidak tertinggal sticky
-            if (currentInputMode == NavigationInputMode.Mouse || mouseActivityThisFrame)
+            // Jika dalam mode mouse atau sedang di gameplay HUD aktif, pastikan fokus tombol tidak tertinggal sticky
+            if (currentInputMode == NavigationInputMode.Mouse || mouseActivityThisFrame || IsInGameplayHud())
             {
                 ClearSelectionFocus();
             }
@@ -195,29 +202,44 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>
         /// Mengembalikan fokus ke tombol default pada screen/scene yang sedang aktif.
         /// </summary>
-        public void RestoreNavigationFocus(EventSystem customEventSystem = null)
+        public void RestoreNavigationFocus(EventSystem customEventSystem = null, System.Collections.Generic.IReadOnlyList<Selectable> targetSelectables = null)
         {
             var es = customEventSystem != null ? customEventSystem : EventSystem.current;
             if (es == null) return;
 
-            // 1. Prioritaskan ScreenRouter aktif jika tersedia
-            if (ScreenRouter.Instance != null)
+            // Jika sedang di gameplay HUD murni tanpa pause menu, jangan fokuskan tombol apapun
+            if (IsInGameplayHud())
+            {
+                ClearSelectionFocus(es);
+                return;
+            }
+
+            // 1. Prioritaskan ScreenRouter aktif jika tersedia (hanya saat runtime normal tanpa custom EventSystem)
+            if (ScreenRouter.Instance != null && customEventSystem == null)
             {
                 ScreenRouter.Instance.FocusActiveScreenDefault();
                 if (es.currentSelectedGameObject != null) return;
             }
 
-            // 2. Fallback: cari elemen Selectable aktif pertama di hierarchy scene
-            var allSelectables = Selectable.allSelectablesArray;
-            for (int i = 0; i < allSelectables.Length; i++)
+            // 2. Fallback: cari elemen Selectable aktif pertama di hierarchy scene yang mengizinkan navigasi (bukan None)
+            var allSelectables = targetSelectables != null ? targetSelectables : (System.Collections.Generic.IReadOnlyList<Selectable>)Selectable.allSelectablesArray;
+            for (int i = 0; i < allSelectables.Count; i++)
             {
                 var s = allSelectables[i];
-                if (s != null && s.isActiveAndEnabled && s.IsInteractable() && s.gameObject.activeInHierarchy)
+                if (s != null && s.isActiveAndEnabled && s.IsInteractable() && s.gameObject.activeInHierarchy && s.navigation.mode != Navigation.Mode.None)
                 {
                     es.SetSelectedGameObject(s.gameObject);
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// Mengecek apakah sedang berada di gameplay HUD tanpa pause menu aktif.
+        /// </summary>
+        public bool IsInGameplayHud()
+        {
+            return ScreenRouter.Instance != null && ScreenRouter.Instance.IsGameplayHudActive;
         }
 
         /// <summary>

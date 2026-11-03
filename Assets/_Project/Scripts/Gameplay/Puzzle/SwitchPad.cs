@@ -1,4 +1,4 @@
-using ProjectRocket.Core;
+﻿using ProjectRocket.Core;
 using UnityEngine;
 
 namespace ProjectRocket.Gameplay

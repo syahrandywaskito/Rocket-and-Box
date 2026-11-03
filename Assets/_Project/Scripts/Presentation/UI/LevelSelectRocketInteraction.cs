@@ -183,32 +183,41 @@ namespace ProjectRocket.Presentation.UI
             // 3. Tunggu durasi ledakan di luar layar sebelum muncul kembali
             yield return new WaitForSecondsRealtime(respawnDelay);
 
-            // 4. Reset posisi ke awal tapi mulai dari skala 0 untuk efek elastis popout
+            // 4. Reset posisi ke awal tapi mulai dari skala 0 pada bidang 2D (X, Y) untuk efek elastis popout.
+            // Sumbu Z dipertahankan konstan (initialScale.z) agar child Thruster/ParticleSystem tidak terdorong
+            // ke belakang kamera (Z < -10) akibat offset localPosition.z yang besar pada Canvas.
             rectTransform.anchoredPosition = initialAnchoredPosition;
             rectTransform.localRotation = initialRotation;
-            rectTransform.localScale = Vector3.zero;
+            rectTransform.localScale = new Vector3(0f, 0f, initialScale.z);
 
             SetVisualsActive(true);
 
             // 5. Animasi Popout: dari 0 -> membesar (overshoot) -> elastis kembali ke normal
             elapsed = 0f;
-            Vector3 overshoot = initialScale * popoutOvershootScale;
+            float targetOvershoot = popoutOvershootScale;
 
             while (elapsed < popoutDuration)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / popoutDuration);
 
+                float currentScaleXY;
                 if (t < 0.6f)
                 {
                     float factor = t / 0.6f;
-                    rectTransform.localScale = Vector3.Lerp(Vector3.zero, overshoot, Mathf.SmoothStep(0f, 1f, factor));
+                    currentScaleXY = Mathf.Lerp(0f, targetOvershoot, Mathf.SmoothStep(0f, 1f, factor));
                 }
                 else
                 {
                     float factor = (t - 0.6f) / 0.4f;
-                    rectTransform.localScale = Vector3.Lerp(overshoot, initialScale, Mathf.SmoothStep(0f, 1f, factor));
+                    currentScaleXY = Mathf.Lerp(targetOvershoot, 1f, Mathf.SmoothStep(0f, 1f, factor));
                 }
+
+                rectTransform.localScale = new Vector3(
+                    initialScale.x * currentScaleXY,
+                    initialScale.y * currentScaleXY,
+                    initialScale.z
+                );
 
                 yield return null;
             }

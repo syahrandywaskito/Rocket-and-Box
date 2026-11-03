@@ -1,4 +1,4 @@
-# AGENTS.md — Project Rocket (v0.39)
+﻿# AGENTS.md — Project Rocket (v0.40)
 
 Panduan untuk AI agent yang bekerja di repo ini. File ini terletak di **`Assets/AGENTS.md`**.
 Baca seluruhnya sebelum mengerjakan tugas apa pun.

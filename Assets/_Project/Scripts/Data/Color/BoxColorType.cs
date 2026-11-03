@@ -8,6 +8,7 @@ namespace ProjectRocket.Data
         Red,
         Green,
         Blue,
-        Orange
+        Orange,
+        Any
     }
 }

@@ -1,4 +1,4 @@
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using ProjectRocket.Presentation.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -62,12 +62,23 @@ namespace ProjectRocket.Tests.EditMode
             eventSystem.SetSelectedGameObject(null);
             Assert.IsNull(eventSystem.currentSelectedGameObject);
 
-            detector.RestoreNavigationFocus(eventSystem);
+            detector.RestoreNavigationFocus(eventSystem, new[] { button });
 
             Assert.IsNotNull(eventSystem.currentSelectedGameObject);
             var selectable = eventSystem.currentSelectedGameObject.GetComponent<Selectable>();
             Assert.IsNotNull(selectable);
             Assert.IsTrue(selectable.IsInteractable());
+        }
+
+        [Test]
+        public void Detector_RestoreNavigationFocus_IgnoresSelectableWithNavigationModeNone()
+        {
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            eventSystem.SetSelectedGameObject(null);
+
+            detector.RestoreNavigationFocus(eventSystem, new[] { button });
+
+            Assert.IsNull(eventSystem.currentSelectedGameObject, "Tombol dengan Navigation.Mode.None tidak boleh terpilih otomatis");
         }
 
         [Test]

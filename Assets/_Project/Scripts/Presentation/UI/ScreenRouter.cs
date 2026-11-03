@@ -29,6 +29,12 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Mendapatkan screen yang sedang aktif untuk editor view.</summary>
         public MainMenuEditorScreen ActiveEditorScreen => activeEditorScreen;
 
+        /// <summary>
+        /// Menunjukkan apakah gameplay HUD sedang aktif dan permainan tidak sedang dalam menu jeda (pause).
+        /// Saat bernilai true, navigasi keyboard tombol UI diabaikan agar kontrol roket (WASD / Panah) tidak bertabrakan.
+        /// </summary>
+        public bool IsGameplayHudActive => hudScreen != null && hudScreen.gameObject.activeInHierarchy && (pauseMenuScreen == null || !pauseMenuScreen.gameObject.activeInHierarchy);
+
         [Header("Event Channels")]
 
         /// <summary>Event channel untuk mendengarkan perubahan status permainan (Ready, Playing, Paused, Won, Lost).</summary>

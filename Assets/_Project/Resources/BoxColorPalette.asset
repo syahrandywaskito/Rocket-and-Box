@@ -21,3 +21,5 @@ MonoBehaviour:
     definition: {fileID: 11400000, guid: 4a594503fb79eb72f9782fdee1325f8c, type: 2}
   - colorType: 3
     definition: {fileID: 11400000, guid: 72ce2619063e87a4790fa4514103cd14, type: 2}
+  - colorType: 4
+    definition: {fileID: 11400000, guid: 2c645532ebad4095b47af3f21c841b19, type: 2}

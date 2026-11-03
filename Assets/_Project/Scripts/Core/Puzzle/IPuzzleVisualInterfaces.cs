@@ -48,6 +48,7 @@ namespace ProjectRocket.Core
     public interface IPuzzleColorEntity
     {
         event Action OnColorChanged;
+        ProjectRocket.Data.BoxColorType ColorType { get; }
         Color GetCurrentModulateColor();
         Sprite GetCurrentSymbolSprite();
     }

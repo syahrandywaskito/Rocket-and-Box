@@ -55,6 +55,7 @@ namespace ProjectRocket.Presentation.UI
         {
             if (pauseButton != null)
             {
+                pauseButton.navigation = new Navigation { mode = Navigation.Mode.None };
                 pauseButton.onClick.AddListener(RequestPause);
                 if (pauseButtonJuice == null)
                 {
@@ -64,6 +65,7 @@ namespace ProjectRocket.Presentation.UI
 
             if (restartButton != null)
             {
+                restartButton.navigation = new Navigation { mode = Navigation.Mode.None };
                 restartButton.onClick.AddListener(RequestRestart);
                 if (restartButtonJuice == null)
                 {
@@ -107,6 +109,15 @@ namespace ProjectRocket.Presentation.UI
             if (MobileNavigationUtility.IsMobile)
             {
                 MobileNavigationUtility.ApplyMobileNavigation();
+            }
+
+            if (pauseButton != null)
+            {
+                pauseButton.navigation = new Navigation { mode = Navigation.Mode.None };
+            }
+            if (restartButton != null)
+            {
+                restartButton.navigation = new Navigation { mode = Navigation.Mode.None };
             }
 
             // Pastikan tidak ada tombol UI yang terpilih saat gameplay aktif agar kontrol roket (Space, WASD, Arrow) tidak bentrok
