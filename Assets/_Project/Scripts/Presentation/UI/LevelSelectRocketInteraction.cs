@@ -44,6 +44,7 @@ namespace ProjectRocket.Presentation.UI
         private RectTransform rectTransform;
         private UIFloatingBobber bobber;
         private Graphic[] graphics;
+        private Renderer[] renderers;
         private ParticleSystem[] particles;
         private Vector2 initialAnchoredPosition;
         private Vector3 initialScale;
@@ -93,6 +94,7 @@ namespace ProjectRocket.Presentation.UI
             }
 
             graphics = GetComponentsInChildren<Graphic>(true);
+            renderers = GetComponentsInChildren<Renderer>(true);
             particles = GetComponentsInChildren<ParticleSystem>(true);
 
             initialAnchoredPosition = rectTransform.anchoredPosition;
@@ -252,26 +254,33 @@ namespace ProjectRocket.Presentation.UI
                 }
             }
 
-            if (particles != null)
+            if (renderers != null)
+            {
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    if (renderers[i] != null)
+                    {
+                        renderers[i].enabled = active;
+                    }
+                }
+            }
+
+            if (active && particles != null)
             {
                 for (int i = 0; i < particles.Length; i++)
                 {
-                    if (particles[i] != null)
+                    if (particles[i] != null && !particles[i].isPlaying)
                     {
-                        if (active)
-                        {
-                            particles[i].Play(true);
-                        }
-                        else
-                        {
-                            particles[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                        }
+                        particles[i].Play(true);
                     }
                 }
             }
         }
 
-        private void ResetRocketState()
+        /// <summary>
+        /// Mengembalikan status roket ke kondisi awal.
+        /// </summary>
+        public void ResetRocketState()
         {
             InitializeIfNeeded();
             isBusy = false;

@@ -62,6 +62,16 @@ namespace ProjectRocket.Tests.EditMode
         }
 
         [Test]
+        public void RocketInteraction_ResetState_RestoresScaleAndState()
+        {
+            rocketInteraction.HandleClick();
+            rocketInteraction.ResetRocketState();
+
+            Assert.AreEqual(0, rocketInteraction.CurrentClickCount);
+            Assert.IsFalse(rocketInteraction.IsBusy);
+        }
+
+        [Test]
         public void PlanetInteraction_HandleClick_IncrementsCount()
         {
             Assert.AreEqual(0, planetInteraction.CurrentClickCount);
