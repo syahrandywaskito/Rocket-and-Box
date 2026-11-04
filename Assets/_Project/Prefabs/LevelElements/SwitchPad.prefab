@@ -186,6 +186,20 @@ MonoBehaviour:
   dropZoneBlue: {fileID: 6395142154196062812, guid: 0d867fae7b7dfba42b07dd0208de5cfb, type: 3}
   dropZoneOrange: {fileID: 4890934703334218172, guid: 4c238aa528253614bb862499ec0213ea, type: 3}
   dropZoneAny: {fileID: -3143490785599857978, guid: cd1227981f1cdbd4da37cf758c2cd6c2, type: 3}
+  thrusterLeftRenderer: {fileID: 6868273932060163925}
+  thrusterRightRenderer: {fileID: 2023696703750147925}
+  flameLeft: {fileID: 0}
+  flameRight: {fileID: 3781241305941040314}
+  flameLeftOutline: {fileID: 0}
+  flameRightOutline: {fileID: 1006108275592823985}
+  flameOutlineColor:
+    serializedVersion: 2
+    rgba: 4281600532
+  flameOutlineThickness: 0.08
+  enableHover: 1
+  hoverFrequency: 2.5
+  hoverAmplitude: 0.04
+  thrusterPushAmount: 0.02
 --- !u!60 &3080192799627817380
 PolygonCollider2D:
   m_ObjectHideFlags: 0

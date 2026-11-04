@@ -80,8 +80,21 @@ namespace ProjectRocket.Presentation.UI
 
             rectTransform = GetComponent<RectTransform>();
             button = GetComponent<UnityEngine.UI.Button>();
-            baseScale = rectTransform.localScale;
-            baseRotation = rectTransform.localRotation;
+
+            // Pastikan base rotation selalu tegak lurus (0 derajat) di kanvas UI
+            baseRotation = Quaternion.Euler(0f, 0f, 0f);
+
+            // Normalisasi skala awal jika tersimpan dalam kondisi ter-hover (1.05x) atau tertekan (0.95x) di scene
+            Vector3 rawScale = rectTransform.localScale;
+            float absX = Mathf.Abs(rawScale.x);
+            float absY = Mathf.Abs(rawScale.y);
+            float absZ = Mathf.Abs(rawScale.z);
+
+            if (Mathf.Approximately(absX, hoverScale) || Mathf.Approximately(absX, pressScale)) absX = 1f;
+            if (Mathf.Approximately(absY, hoverScale) || Mathf.Approximately(absY, pressScale)) absY = 1f;
+            if (Mathf.Approximately(absZ, hoverScale) || Mathf.Approximately(absZ, pressScale)) absZ = 1f;
+
+            baseScale = new Vector3(Mathf.Sign(rawScale.x) * absX, absY, absZ);
             isInitialized = true;
         }
 
@@ -161,10 +174,7 @@ namespace ProjectRocket.Presentation.UI
         public void OnPointerExit(PointerEventData eventData)
         {
             isHovered = false;
-            if (!isSelected)
-            {
-                currentTargetTilt = 0f;
-            }
+            currentTargetTilt = 0f;
             AnimateToState();
         }
 
@@ -173,24 +183,12 @@ namespace ProjectRocket.Presentation.UI
             if (MobileNavigationUtility.IsMobile) return;
 
             isSelected = true;
-
-            // Memicu tilt rotasi saat terpilih via keyboard/gamepad jika belum aktif
-            if (Mathf.Approximately(currentTargetTilt, 0f))
-            {
-                float sign = Random.value < 0.5f ? -1f : 1f;
-                currentTargetTilt = sign * Random.Range(Mathf.Max(1.0f, maxTiltAngle * 0.5f), maxTiltAngle);
-            }
-
             AnimateToState();
         }
 
         public void OnDeselect(BaseEventData eventData)
         {
             isSelected = false;
-            if (!isHovered)
-            {
-                currentTargetTilt = 0f;
-            }
             AnimateToState();
         }
 
@@ -234,11 +232,17 @@ namespace ProjectRocket.Presentation.UI
                 targetScale = baseScale * pressScale;
                 targetRot = baseRotation;
             }
-            else if (isHovered || isSelected)
+            else if (isHovered)
             {
-                // Saat di-hover pointer atau di-select navigasi keyboard: scale up, tilt acak
+                // Saat di-hover kursor mouse: scale up, tilt acak
                 targetScale = baseScale * hoverScale;
                 targetRot = Quaternion.Euler(0f, 0f, currentTargetTilt);
+            }
+            else if (isSelected)
+            {
+                // Saat terpilih navigasi keyboard/gamepad: scale up sebagai penanda fokus, rotasi tetap tegak lurus
+                targetScale = baseScale * hoverScale;
+                targetRot = baseRotation;
             }
 
             if (transitionRoutine != null)
