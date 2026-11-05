@@ -2447,6 +2447,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 041be514d65370c42a0f6bdb571c83bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.UI.ScreenRouter
+  activeEditorScreen: 0
   gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
   onMainMenuRequestedChannel: {fileID: 0}
   onLevelSelectRequestedChannel: {fileID: 11400000, guid: cd94fd5e14d141e884a6da54227e9969, type: 2}
@@ -2456,6 +2457,7 @@ MonoBehaviour:
   settingsScreen: {fileID: 1387452054}
   hudScreen: {fileID: 2100000004}
   pauseMenuScreen: {fileID: 1387452052}
+  menuWipeTransition: {fileID: 0}
   mainMenuOnlyObjects: []
 --- !u!114 &1706495894
 MonoBehaviour:
@@ -2925,7 +2927,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2100000001
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3872,7 +3874,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Tutorial Description
+  m_text: 'Approach the <color=#FF2E8A>Box</color> to attach the rope.
+
+    Deliver the <color=#FF2E8A>Box</color> to the matching <color=#FF2E8A>Switch Pad</color> to open the <color=#FF2E8A>Door</color>!'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f80ce3a17e5119042a7791925dfb9aab, type: 2}
   m_sharedMaterial: {fileID: 5655499299118739185, guid: f80ce3a17e5119042a7791925dfb9aab, type: 2}
