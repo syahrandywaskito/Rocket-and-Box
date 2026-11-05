@@ -40,6 +40,9 @@ namespace ProjectRocket.Gameplay
         /// <summary>Status apakah kemenangan pendaratan telah berhasil dilaporkan pada ronde ini.</summary>
         private bool hasReportedLanding;
 
+        /// <summary>Cache collider trigger area pendaratan agar tidak lookup di FixedUpdate.</summary>
+        private Collider2D areaCollider;
+
         /// <summary>Nilai progres hold saat ini (0.0 sampai 1.0) untuk kebutuhan umpan balik visual.</summary>
         public float HoldProgress => holdTimer?.HoldProgress ?? 0f;
 
@@ -56,10 +59,10 @@ namespace ProjectRocket.Gameplay
         {
             holdTimer = new LandingHoldTimer(holdDurationSeconds, exitGraceSeconds);
 
-            Collider2D col = GetComponent<Collider2D>();
-            if (col != null)
+            areaCollider = GetComponent<Collider2D>();
+            if (areaCollider != null)
             {
-                col.isTrigger = true;
+                areaCollider.isTrigger = true;
             }
         }
 
@@ -136,7 +139,7 @@ namespace ProjectRocket.Gameplay
             bool hasThrusterLeft = false;
             bool hasThrusterRight = false;
 
-            Collider2D areaCollider = GetComponent<Collider2D>();
+            if (areaCollider == null) areaCollider = GetComponent<Collider2D>();
             Bounds areaBounds = areaCollider != null ? areaCollider.bounds : default;
 
             foreach (Collider2D col in activeRocketColliders)

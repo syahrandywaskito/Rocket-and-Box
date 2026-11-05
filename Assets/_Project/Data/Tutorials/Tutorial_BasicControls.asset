@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: Tutorial_BasicControls
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.TutorialData
   mechanicId: RocketControlsAndGoal
-  keyboardDescription: 'Tujuan: Mendarat di Landing Zone (Pad Biru).
+  keyboardDescription: 'Goal: Land on the <color=#FF2E8A>Landing Zone</color> (Blue Pad).
 
-    Kontrol: [W] / [Spasi] untuk Thrust. [A] / [D] untuk Belok.
+    Controls: <sprite name="IconButton_W"> / <sprite name="IconButton_ArrowUp"> to <color=#FF2E8A>Thrust</color>. <sprite name="IconButton_A"> / <sprite name="IconButton_D"> or <sprite name="IconButton_ArrowLeft"> / <sprite name="IconButton_ArrowRight"> to <color=#FF2E8A>Steer</color>.
 
-    Perhatian: Lindungi Tip (ujung atas) roket dari benturan!'
-  touchDescription: 'Tujuan: Mendarat di Landing Zone (Pad Biru).
+    Warning: Protect the rocket <color=#FF2E8A>Tip</color> from impact!'
+  touchDescription: 'Goal: Land on the <color=#FF2E8A>Landing Zone</color> (Blue Pad).
 
-    Kontrol: Tombol Kiri untuk Thrust. Tombol Kanan untuk Belok.
+    Controls: <color=#FF2E8A>[Left Button]</color> to <color=#FF2E8A>Thrust</color>. <color=#FF2E8A>[Right Buttons]</color> to <color=#FF2E8A>Steer</color>.
 
-    Perhatian: Lindungi Tip (ujung atas) roket dari benturan!'
+    Warning: Protect the rocket <color=#FF2E8A>Tip</color> from impact!'
   animationFrames: []
   framesPerSecond: 8
   transformAnimationPreset: 

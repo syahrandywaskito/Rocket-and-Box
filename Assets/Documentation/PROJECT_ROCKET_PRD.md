@@ -1,4 +1,4 @@
-﻿# Project Rocket — PRD / GDD / System Design (v0.38)
+# Project Rocket — PRD / GDD / System Design (v0.41)
 
 > Dokumen ini adalah **sumber kebenaran tingkat tinggi** untuk Project Rocket.
 > Ditujukan untuk developer dan AI agent yang bekerja di dalam repo ini.
@@ -535,15 +535,26 @@ Aturan awal: **Touch** jika (flag mobile Unity) atau (user agent mobile) atau (p
 
 **Tutorial:** konten dipilih berdasarkan Control Scheme. Konsep dan struktur ada di 9.7.
 
-### 9.7 Tutorial Pop-up [DECIDED: konsep; detail: A-33 s/d A-35]
+### 9.7 Tutorial Pop-up [DECIDED; detail: A-33 s/d A-35]
 
-- **Bentuk:** jendela pop-up di tengah layar. **Animasi di tengah**, dan di bawahnya **penjelasan singkat** tentang mekanik dan tujuannya.
+- **Bentuk:** jendela pop-up di tengah layar dengan frame dialog panel 9-sliced `MainMenuButtonFrame_Solid.png` berukuran diperlebar **860 x 520 px**.
+- **Struktur Konten:**
+  - **Animasi/Ilustrasi:** di area atas panel, memutar urutan sprite per frame atau animasi transform engine berulang.
+  - **Jarak Antar Elemen:** padding vertikal sebesar **20 px** antara ilustrasi dan teks deskripsi di bawahnya.
+  - **Deskripsi & Lokalisasi:** Seluruh isi teks tutorial dilokalisasi ke **Bahasa Inggris (English)**. Frasa tindakan, kontrol, atau objek krusial (seperti *Landing Zone*, *Tip*, *Thrust*, *Steer*, *Box*, *Switch Pad*, *Door*) ditonjolkan lewat highlight TextMeshPro warna merah/magenta roket (`#FF2E8A`) via tag `<color=#FF2E8A>`.
+  - **Integrasi Ikon Tombol PC:** Simbol kontrol tombol keyboard (`W`, `A`, `D`, tombol Panah Atas/Kiri/Kanan) ditampilkan dalam bentuk grafis ikon tombol presisi melalui TMPro Sprite Asset (`PCButtonIcons_Atlas.asset` via tag `<sprite name="IconButton_W">`, dsb.).
+  - **Varian Touch:** Menampilkan panduan kontrol sentuh roket (`[Left Button]`, `[Right Buttons]`) dengan konsistensi penekanan highlight warna.
+  - **Tombol Konfirmasi (Continue):** Menggunakan sprite `PlayButton_Solid.png` berukuran **280 x 78 px** dengan font TextMeshPro ukuran **30 px** (label "Continue").
+- **Animasi Transisi Jendela [DECIDED v0.41]:**
+  - **Pop-In:** Animasi pembukaan jendela dengan kurva overshoot *Back-Ease-Out* (`popInDuration = 0.28s`).
+  - **Pop-Out:** Animasi penutupan jendela dengan kurva akselerasi *quadratic ease-in* (`popOutDuration = 0.18s`).
+  - Transisi dijalankan berbasis *unscaled time* (`Time.unscaledDeltaTime`) di `TutorialPopupScreen.cs` agar tetap berjalan responsif dan mulus saat game dijeda (`timeScale = 0`).
 - **Kapan muncul:** hanya saat level memperkenalkan **mekanik baru**. Level tanpa mekanik baru tidak menampilkan pop-up. Status "sudah dilihat" disimpan per mekanik.
 - **Game dijeda** selama pop-up tampil.
 - **Animasi:** utamanya **urutan sprite per frame** yang diputar berulang (animasi sederhana buatan developer). Jika tidak memungkinkan, pakai **animasi transformasi di engine**. Sistem harus mendukung **kedua mode** sejak awal. Unity tidak memutar file GIF langsung.
 - **Menyesuaikan perangkat (`ControlScheme`):** Keyboard menampilkan **huruf tombol**; Touch menampilkan **ikon** tombol Thrust, Belok Kiri, dan Belok Kanan.
-- **Menutup:** Touch: tombol **silang (X) di atas** atau tombol **OK di bawah** penjelasan. Keyboard: navigasi harus tetap lewat keyboard (A-34).
-- **Belum ditulis:** isi teks dan animasi per mekanik. **Jangan dikarang** oleh agent; hanya struktur dan sistemnya yang dibuat.
+- **Navigasi & Menutup:** Keyboard memakai tombol `Enter`, `Space`, atau `Esc` (didukung delay pengabaian input awal 0.25 detik). Touch memakai tombol **Continue** di bawah teks.
+- **Status Mekanik:** Status "sudah dilihat" disimpan di `SaveService` (`TutorialData`). Konten tutorial dasar (kontrol roket `Tutorial_BasicControls` dan mekanisme cargo box `Tutorial_CargoBox`) telah ditulis dan terintegrasi penuh.
 
 ### 9.8 Pause [DECIDED; detail: A-44 s/d A-50]
 
@@ -608,7 +619,8 @@ Sebagian besar elemen permainan kini telah memiliki aset seni vektor final denga
 | Switch Pad | Sprite vektor final dengan modulasi warna pad, simbol aksesibilitas di child BoxSymbol, dan penampil counter angka TextMeshPro multi-box |
 | Pintu | Sprite pintu berwarna sesuai mekanisme puzzle; terbuka saat Box diletakkan di Switch Pad |
 | Background Level & Ambient | Background sprite (Background Area 1.1.png dengan PPU diselaraskan ke frame kamera) + partikel ambient debu melayang berkedip pelan (BackgroundParticles dengan bentuk lingkaran halus CircleParticle.png, warna #FAC5F4 alpha 75%, sorting order -9) |
-| Foliage & Lingkungan | Tanaman dan sulur interaktif Area 1 dengan shader foliage bergerak (FoliageLit.shader, VineHangingLit.shader, VineLineLit.shader) serta fisika ayunan saat tersentuh fisik (InteractiveVine) |
+| Foliage & Lingkungan | Tanaman dan sulur interaktif Area 1 dengan shader foliage bergerak (FoliageLit.shader, VineLineLit.shader) serta fisika ayunan saat tersentuh fisik (VineRopeVisual) |
+| Tutorial Pop-up | Panel solid 860x520 (MainMenuButtonFrame_Solid.png), tombol Continue 280x78 (PlayButton_Solid.png, font 30px), padding 20px antara ilustrasi dan teks, konten bahasa Inggris dengan highlight TMPro #FF2E8A, integrasi ikon tombol PC via TMPro Sprite Asset (PCButtonIcons_Atlas.asset), serta transisi jendela pop-in Back-Ease-Out dan pop-out unscaled time (TutorialPopupScreen.cs) |
 
 Aturan:
 - **Tip harus selalu mudah dibedakan** dari bagian roket lain (warna menonjol), karena Tip adalah bahaya utama.
@@ -895,5 +907,5 @@ Status: `[x]` sudah dikonfirmasi/diterapkan developer; `[ ]` menunggu konfirmasi
 | 0.37 | 2026-10-31 | **Sistem Area-Based Level, Popup Settings, Polish Slider & Tipografi FredokaOne (8.1, 9.2, 9.4, 9.5, 14):** Penyatuan Level & Area Select dalam satu layar terpadu (10 level per Area format 1-1 s/d 1-10, syarat buka area baru minimal 8 level selesai, 2 level opsional, tombol Next Area muncul dinamis). Settings dikonversi menjadi popup window dengan background dimmer gelap dan animasi popout show/hide. Visual polish slider: knop lingkaran pink #FF2E8A + animasi scale elastis (SliderKnobJuice), bar kapsul rounded #140A34 (SliderBarRounded.png). Efek juice tombol Main Menu (MenuButtonJuice) dan standarisasi font FredokaOne-Regular SDF di seluruh scene dan prefab. |
 | 0.38 | 2026-11-01 | **Tema Visual Level Select, Shader Highlight Bintang, Transisi Menu & Toggle Pause (9.2, 9.3, 9.4, 9.8):** Penomoran ubin level polos (1, 2, 3...), 3 state visual ubin (Completed + bintang shader highlight GPU, Unlocked, Locked), bingkai 9-slice SelectLevelFrame, tema modular AreaData (background, planet, 1-3 warna partikel), latar belakang StarParticles modular, rotasi konstan planet via UIRotator, efek melayang naik-turun SelectLevelRocket via UIFloatingBobber dengan partikel thruster di belakang bodi, transisi sapuan bawah-ke-atas MenuWipeTransition antara MainMenu dan LevelSelect, serta toggle pause/unpause tombol keyboard 'P'. |
 | 0.39 | 2026-11-03 | **Easter Egg Level Select, Navigasi Area Sprite-Based, Detector Fokus Web PC & Kompatibilitas Safari (9.2, 9.6, 11):** Penambahan interaksi easter egg pada roket Level Select (`LevelSelectRocketInteraction`, klik 7x meluncur ke pojok kiri atas + ledakan screen shake & audio + respawn elastis) dan Planet (`LevelSelectPlanetInteraction`, pengecilan 10% per klik dengan squash & stretch, klik ke-5 lenyap dan respawn elastis, rotasi konstan via `UIRotator`). Tombol Next/Prev navigasi area menggunakan sprite terpadu (`AreaButtonUnpressed_Open.png`, `AreaButtonPressed_Open.png`, `AreaButton_Locked.png`, `LeveLockIcon_Light.png`) tanpa teks TMP, dan tombol Prev dicerminkan horizontal. Pembersihan navigasi keyboard pada mobile (`MobileNavigationUtility`, nonaktifkan keyboard shortcut cue `[P]` dan `[R]` di HUD mobile). Singleton `WebPCNavigationFocusDetector` (`DontDestroyOnLoad`) untuk otomatis melepas fokus UI saat ada aktivitas mouse (gerakan >=1px / klik) dan mengembalikan fokus saat navigasi keyboard. Optimasi memori WebGL Safari iPad (alokasi awal 256 MB) dan penambahan `#orientation-overlay` responsif di template HTML WebGL untuk meminta pemain memutar perangkat ke landscape saat di mode portrait. |
-| 0.40 | 2026-11-04 | **SwitchPad Universal 'Any', Hover Bobbing, Sharpness UI & Isolasi Navigasi Ingame (3.2, 3.5, 9.1, 9.6, 10.4):** Penambahan tipe warna puzzle BoxColorType.Any (#FDF1FF) pada SwitchPad yang menerima semua jenis Box (Merah, Hijau, Biru, Orange). Sinkronisasi visual DropZone dinamis (DropZone_Red, DropZone_Green, DropZone_Blue, DropZone_Orange, DropZone_Any 1) dan simbol aksesibilitas (hidden untuk Any). Eliminasi deformasi squash/scale pada SwitchPad saat Box mendarat dengan ukuran skala paten 0.3. Penambahan efek melayang (hover bobbing 2.5 Hz, amplitudo 0.04) dan thruster push serasi dengan BoxSpawnPad. Isolasi tombol Pause & Restart di HUD ingame (
-avigation.mode = None) agar tidak bentrok dengan tombol gerak WASD / Panah roket pada Web PC. Pengaktifan MipMap & Trilinear filtering serta padding 2-4px pada seluruh sprite button UI untuk mencegah artefak pixelated saat hover/tilt. Perbaikan partikel thruster SelectLevelRocket agar terus menyala mulus saat respawn pop setelah easter egg meledak. |
+| 0.40 | 2026-11-04 | **SwitchPad Universal 'Any', Hover Bobbing, Sharpness UI & Isolasi Navigasi Ingame (3.2, 3.5, 9.1, 9.6, 10.4):** Penambahan tipe warna puzzle BoxColorType.Any (#FDF1FF) pada SwitchPad yang menerima semua jenis Box (Merah, Hijau, Biru, Orange). Sinkronisasi visual DropZone dinamis (DropZone_Red, DropZone_Green, DropZone_Blue, DropZone_Orange, DropZone_Any 1) dan simbol aksesibilitas (hidden untuk Any). Eliminasi deformasi squash/scale pada SwitchPad saat Box mendarat dengan ukuran skala paten 0.3. Penambahan efek melayang (hover bobbing 2.5 Hz, amplitudo 0.04) dan thruster push serasi dengan BoxSpawnPad. Isolasi tombol Pause & Restart di HUD ingame (Navigation.mode = None) agar tidak bentrok dengan tombol gerak WASD / Panah roket pada Web PC. Pengaktifan MipMap & Trilinear filtering serta padding 2-4px pada seluruh sprite button UI untuk mencegah artefak pixelated saat hover/tilt. Perbaikan partikel thruster SelectLevelRocket agar terus menyala mulus saat respawn pop setelah easter egg meledak. |
+| 0.41 | 2026-11-05 | **Polish Tutorial Popup, Lokalisasi English, Pembersihan Foliage & Tooling/Juice Fix (9.7, 10.4, 16):** Desain ulang visual Tutorial Popup (panel 860x520 MainMenuButtonFrame_Solid, tombol Continue 280x78 PlayButton_Solid font 30px, padding 20px antara gambar dan teks, lokalisasi Bahasa Inggris dengan highlight TMPro #FF2E8A, integrasi ikon tombol PC via TMPro Sprite Asset PCButtonIcons_Atlas, dan transisi pop-in Back-Ease-Out serta pop-out unscaled time). Pembersihan total InteractiveVine (skrip, prefab, material, dan shader VineHangingLit). Guard IsPrefabDiskAsset() pada TilemapCompositeOutline mencegah instansiasi yatim di scene. Pembatasan tilt rotasi MenuButtonJuice hanya saat hover mouse fisik. |

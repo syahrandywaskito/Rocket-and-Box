@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: Tutorial_CargoBox
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.TutorialData
   mechanicId: CargoBoxAndSwitch
-  keyboardDescription: 'Dekati Box untuk mengaitkannya dengan tali.
+  keyboardDescription: 'Approach the <color=#FF2E8A>Box</color> to attach the rope.
 
-    Bawa dan letakkan Box ke Switch Pad yang warnanya cocok untuk membuka Pintu!'
-  touchDescription: 'Dekati Box untuk mengaitkannya dengan tali.
+    Deliver the <color=#FF2E8A>Box</color> to the matching <color=#FF2E8A>Switch Pad</color> to open the <color=#FF2E8A>Door</color>!'
+  touchDescription: 'Approach the <color=#FF2E8A>Box</color> to attach the rope.
 
-    Bawa dan letakkan Box ke Switch Pad yang warnanya cocok untuk membuka Pintu!'
+    Deliver the <color=#FF2E8A>Box</color> to the matching <color=#FF2E8A>Switch Pad</color> to open the <color=#FF2E8A>Door</color>!'
   animationFrames: []
   framesPerSecond: 8
   transformAnimationPreset: 

@@ -1,0 +1,145 @@
+using NUnit.Framework;
+using ProjectRocket.Data;
+using ProjectRocket.Presentation.UI;
+using System.Reflection;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ProjectRocket.Tests.EditMode
+{
+    [TestFixture]
+    public class TutorialPopupScreenTests
+    {
+        [Test]
+        public void PCButtonIconsAtlas_ContainsAllRequiredSprites()
+        {
+            var spriteAsset = AssetDatabase.LoadAssetAtPath<TMP_SpriteAsset>("Assets/_Project/Art/Icon/PCButtonIcons_Atlas.asset");
+            Assert.IsNotNull(spriteAsset, "PCButtonIcons_Atlas.asset should exist.");
+
+            string[] requiredIcons = {
+                "IconButton_W",
+                "IconButton_A",
+                "IconButton_D",
+                "IconButton_ArrowUp",
+                "IconButton_ArrowLeft",
+                "IconButton_ArrowRight"
+            };
+
+            foreach (string iconName in requiredIcons)
+            {
+                int index = spriteAsset.GetSpriteIndexFromName(iconName);
+                Assert.AreNotEqual(-1, index, $"Sprite asset should contain {iconName}");
+            }
+        }
+
+        [Test]
+        public void TutorialBasicControls_KeyboardDescription_UsesSpriteTagsAndHighlights()
+        {
+            var tutorial = AssetDatabase.LoadAssetAtPath<TutorialData>("Assets/_Project/Data/Tutorials/Tutorial_BasicControls.asset");
+            Assert.IsNotNull(tutorial, "Tutorial_BasicControls.asset should exist.");
+
+            string desc = tutorial.GetDescription(ControlScheme.Keyboard);
+            Assert.IsTrue(desc.Contains("<sprite name=\"IconButton_W\">"), "Description should contain IconButton_W sprite tag.");
+            Assert.IsTrue(desc.Contains("<sprite name=\"IconButton_ArrowUp\">"), "Description should contain IconButton_ArrowUp sprite tag.");
+            Assert.IsTrue(desc.Contains("<sprite name=\"IconButton_A\">"), "Description should contain IconButton_A sprite tag.");
+            Assert.IsTrue(desc.Contains("<sprite name=\"IconButton_D\">"), "Description should contain IconButton_D sprite tag.");
+            Assert.IsTrue(desc.Contains("<sprite name=\"IconButton_ArrowLeft\">"), "Description should contain IconButton_ArrowLeft sprite tag.");
+            Assert.IsTrue(desc.Contains("<sprite name=\"IconButton_ArrowRight\">"), "Description should contain IconButton_ArrowRight sprite tag.");
+            Assert.IsTrue(desc.Contains("<color=#FF2E8A>"), "Description should contain #FF2E8A color tags.");
+        }
+
+        [Test]
+        public void TutorialPopupScreen_CloseTutorial_ClosesAndRaisesEventImmediatelyWhenInactive()
+        {
+            var root = new GameObject("TestPopupRoot");
+            var popup = root.AddComponent<TutorialPopupScreen>();
+
+            var container = new GameObject("PopupContainer");
+            container.transform.SetParent(root.transform);
+            container.SetActive(false);
+
+            var panel = new GameObject("DialogPanel", typeof(RectTransform));
+            panel.transform.SetParent(container.transform);
+
+            var closedChannel = ScriptableObject.CreateInstance<TutorialDataEventChannel>();
+            bool eventRaised = false;
+            TutorialData closedReceived = null;
+            closedChannel.OnEventRaised += data =>
+            {
+                eventRaised = true;
+                closedReceived = data;
+            };
+
+            // Inject private fields via reflection
+            typeof(TutorialPopupScreen).GetField("popupContainer", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, container);
+            typeof(TutorialPopupScreen).GetField("dialogPanel", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, panel.GetComponent<RectTransform>());
+            typeof(TutorialPopupScreen).GetField("onTutorialClosedChannel", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, closedChannel);
+
+            var testData = ScriptableObject.CreateInstance<TutorialData>();
+            typeof(TutorialPopupScreen).GetField("currentTutorial", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, testData);
+
+            popup.CloseTutorial();
+
+            Assert.IsFalse(container.activeSelf, "PopupContainer should be inactive after close.");
+            Assert.IsTrue(eventRaised, "onTutorialClosedChannel event should be raised.");
+            Assert.AreEqual(testData, closedReceived, "Raised data should match currentTutorial.");
+
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(closedChannel);
+            Object.DestroyImmediate(testData);
+        }
+
+        [Test]
+        public void TutorialPopupScreen_PopInRoutine_InitializesScaleAtZero()
+        {
+            var root = new GameObject("TestRoot");
+            var popup = root.AddComponent<TutorialPopupScreen>();
+            var panel = new GameObject("DialogPanel", typeof(RectTransform)).GetComponent<RectTransform>();
+            panel.transform.SetParent(root.transform);
+            panel.localScale = Vector3.one;
+
+            typeof(TutorialPopupScreen).GetField("dialogPanel", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, panel);
+
+            var method = typeof(TutorialPopupScreen).GetMethod("PopInRoutine", BindingFlags.NonPublic | BindingFlags.Instance);
+            var enumerator = (System.Collections.IEnumerator)method.Invoke(popup, null);
+
+            enumerator.MoveNext();
+            Assert.AreEqual(0f, panel.localScale.x, 0.001f);
+            Assert.AreEqual(0f, panel.localScale.y, 0.001f);
+
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void TutorialPopupScreen_PopOutRoutine_SetsIsClosingAndScalesDown()
+        {
+            var root = new GameObject("TestRoot");
+            var popup = root.AddComponent<TutorialPopupScreen>();
+            var container = new GameObject("PopupContainer");
+            container.transform.SetParent(root.transform);
+            var panel = new GameObject("DialogPanel", typeof(RectTransform)).GetComponent<RectTransform>();
+            panel.transform.SetParent(container.transform);
+            panel.localScale = Vector3.one;
+
+            var buttonObj = new GameObject("Button", typeof(RectTransform), typeof(Button));
+            buttonObj.transform.SetParent(panel.transform);
+            var button = buttonObj.GetComponent<Button>();
+
+            typeof(TutorialPopupScreen).GetField("popupContainer", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, container);
+            typeof(TutorialPopupScreen).GetField("dialogPanel", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, panel);
+            typeof(TutorialPopupScreen).GetField("confirmButton", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, button);
+
+            var method = typeof(TutorialPopupScreen).GetMethod("PopOutRoutine", BindingFlags.NonPublic | BindingFlags.Instance);
+            var enumerator = (System.Collections.IEnumerator)method.Invoke(popup, null);
+
+            enumerator.MoveNext();
+            bool isClosing = (bool)typeof(TutorialPopupScreen).GetField("isClosing", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(popup);
+            Assert.IsTrue(isClosing, "isClosing should be set to true during pop-out.");
+            Assert.IsFalse(button.interactable, "confirmButton should be non-interactable during pop-out.");
+
+            Object.DestroyImmediate(root);
+        }
+    }
+}

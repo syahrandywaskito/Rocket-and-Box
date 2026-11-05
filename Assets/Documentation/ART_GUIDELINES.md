@@ -1,4 +1,4 @@
-﻿# Project Rocket — Art Guidelines (v0.17)
+# Project Rocket — Art Guidelines (v0.19)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan seluruh arah art sebelumnya**: pencil vector (PRD lama), gambar level penuh di Krita, dan pixel art + smoothing shader (eksperimen tile 16/32/64 px, **dibatalkan**).
@@ -285,12 +285,17 @@ Aset memakai pola **`Kategori_Nama_Keadaan_Frame`** (PascalCase dipisah undersco
 | `AreaButtonUnpressed_Open.png`, `AreaButtonPressed_Open.png` | Tombol navigasi Area level select berstatus terbuka (unpressed & pressed) dengan panah terintegrasi |
 | `AreaButton_Locked.png`, `LeveLockIcon_Light.png` | Tombol navigasi Area level select berstatus terkunci dan ikon gembok pelengkap |
 | `Door.png` | Pintu (satu gambar) |
+| `IconButton_<Key>.png` | Ikon sprite tombol PC (`A`, `D`, `W`, `ArrowUp`, `ArrowLeft`, `ArrowRight`) di `Art/Icon/` |
+| `PCButtonIcons_Atlas.asset` | TextMesh Pro Sprite Asset atlas yang memetakan ikon tombol PC untuk inline rendering via tag `<sprite name="...">` pada teks tutorial |
+| `MainMenuButtonFrame_Solid.png` | Frame panel solid dialog popup tutorial 9-sliced (860 x 520 px) |
+| `PlayButton_Solid.png` | Sprite solid tombol Continue pada popup tutorial (280 x 78 px, font 30px) |
 
 Lokasi di repo:
 
 ```
 Assets/_Project/Art/
- ├─ Animation/            (subfolder: Rocket/, BoxSpawnPad/, StartPad/)
+ ├─ Animation/            (subfolder: Rocket/, BoxSpawnPad/, StartPad/, LandingPad/)
+ ├─ Icon/                 (IconButton_*.png, PCButtonIcons_Atlas.asset)
  ├─ LevelComponent/       (SpawnPad*.png, Tiang_F*.png, Flag_F*.png, BodyBox*.png, SteelCorner*.png, Box Symbol/)
  ├─ Materials/            (M_RocketFlameParticle.mat, M_RocketSparkParticle.mat, M_LevelCutout.mat, M_Flag_Waving.mat)
  ├─ Rocket/               (Rocker_body_F1/F2.png, Thruster_F1/F2.png, Rocker_cutout.png,
@@ -383,3 +388,4 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 | 0.16 | 2026-11-01 | **Level Select UI Assets, Shader Highlight Bintang & Modular Visual (1.2, 8, 9):** Dokumentasi aset baru UI Level Select (`DisabledButton_Solid.png`, `LeveLockIcon.png`, `LevelCompletedStar.png`, `Planet One Background.png`, `PlanetOne.png`, `SelectLevelFrame.png`, `SelectLevelRocket.png`), shader highlight GPU `UISpriteHighlight.shader` dan material `M_LevelCompletedStarHighlight.mat` (sapuan diagonal glint pada bintang), serta modulasi skema 3 warna partikel latar belakang per area. |
 | 0.17 | 2026-11-03 | **Sprite Navigasi Area Level Select & UI Asset Update (9):** Penambahan aset tombol navigasi area terpadu AreaButtonUnpressed_Open.png, AreaButtonPressed_Open.png, AreaButton_Locked.png, dan LeveLockIcon_Light.png (menggantikan teks TMP dengan panah grafis terintegrasi). |
 | 0.18 | 2026-11-04 | **Asset DropZone SwitchPad, Ketajaman UI Button & MipMap Anti-Aliasing (8, 9):** Dokumentasi folder Assets/_Project/Art/LevelComponent/Switch Pad/ memuat variasi overlay DropZone (DropZone_Red, Green, Blue, Orange, Any 1) dan skema warna Any (#FDF1FF). Panduan optimasi rendering tombol UI pada WebGL: pengaktifan Generate Mip Maps + Filter Mode: Trilinear dan pemberian padding tepi 2-4px untuk mengeliminasi distorsi bergerigi/pixelated saat tombol mengalami animasi rotasi tilt atau scaling pada uGUI. |
+| 0.19 | 2026-11-05 | **Aset Tutorial Popup, TMPro Sprite Atlas & Pembersihan Foliage (1.2, 9, 14):** Dokumentasi folder `Assets/_Project/Art/Icon/` memuat sprite ikon tombol PC (`IconButton_*.png`) dan TMPro Sprite Asset `PCButtonIcons_Atlas.asset`. Spesifikasi visual Tutorial Popup: frame panel solid 860x520 (`MainMenuButtonFrame_Solid.png`), tombol Continue 280x78 (`PlayButton_Solid.png`, font 30px), padding 20px antara ilustrasi dan teks, highlight TMPro `#FF2E8A`. Pembersihan total aset foliage `AreaOneVine_2.prefab`, `M_AreaOneVine_Foliage.mat`, dan `VineHangingLit.shader`. |

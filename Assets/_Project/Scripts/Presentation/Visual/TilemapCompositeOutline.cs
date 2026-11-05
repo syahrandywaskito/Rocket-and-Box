@@ -46,12 +46,14 @@ namespace ProjectRocket.Presentation.Visual
 
         private void Awake()
         {
+            if (IsPrefabDiskAsset()) return;
             compositeCollider = GetComponent<CompositeCollider2D>();
             GenerateOutlines();
         }
 
         private void OnEnable()
         {
+            if (IsPrefabDiskAsset()) return;
             if (compositeCollider == null)
             {
                 compositeCollider = GetComponent<CompositeCollider2D>();
@@ -59,9 +61,32 @@ namespace ProjectRocket.Presentation.Visual
             GenerateOutlines();
         }
 
+        private void OnDisable()
+        {
+            if (!Application.isPlaying)
+            {
+                Transform container = transform.Find(ContainerName);
+                if (container != null)
+                {
+                    DestroyImmediate(container.gameObject);
+                }
+            }
+        }
+
+        private bool IsPrefabDiskAsset()
+        {
+#if UNITY_EDITOR
+            if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(gameObject)) return true;
+            if (!gameObject.scene.IsValid() || string.IsNullOrEmpty(gameObject.scene.name)) return true;
+#endif
+            return false;
+        }
+
 #if UNITY_EDITOR
         private void OnValidate()
         {
+            if (IsPrefabDiskAsset()) return;
+
             if (compositeCollider == null)
             {
                 compositeCollider = GetComponent<CompositeCollider2D>();
@@ -74,7 +99,7 @@ namespace ProjectRocket.Presentation.Visual
 
         private void OnEditorValidateDelayed()
         {
-            if (this == null) return;
+            if (this == null || IsPrefabDiskAsset()) return;
             GenerateOutlines();
         }
 #endif
@@ -85,7 +110,7 @@ namespace ProjectRocket.Presentation.Visual
         [ContextMenu("Regenerate Outlines")]
         public void GenerateOutlines()
         {
-            if (compositeCollider == null)
+            if (IsPrefabDiskAsset() || compositeCollider == null)
             {
                 return;
             }
@@ -94,11 +119,29 @@ namespace ProjectRocket.Presentation.Visual
             if (container == null)
             {
                 GameObject containerGo = new GameObject(ContainerName);
-                containerGo.transform.SetParent(transform, false);
+                containerGo.hideFlags = HideFlags.DontSaveInEditor;
+
+                try
+                {
+                    containerGo.transform.SetParent(transform, false);
+                }
+                catch
+                {
+                    if (Application.isPlaying) Destroy(containerGo);
+                    else DestroyImmediate(containerGo);
+                    return;
+                }
+
+                if (containerGo.transform.parent != transform)
+                {
+                    if (Application.isPlaying) Destroy(containerGo);
+                    else DestroyImmediate(containerGo);
+                    return;
+                }
+
                 containerGo.transform.localPosition = Vector3.zero;
                 containerGo.transform.localRotation = Quaternion.identity;
                 containerGo.transform.localScale = Vector3.one;
-                containerGo.hideFlags = HideFlags.DontSaveInEditor;
                 container = containerGo.transform;
             }
 

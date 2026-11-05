@@ -1,4 +1,4 @@
-﻿# AGENTS.md — Project Rocket (v0.40)
+# AGENTS.md — Project Rocket (v0.41)
 
 Panduan untuk AI agent yang bekerja di repo ini. File ini terletak di **`Assets/AGENTS.md`**.
 Baca seluruhnya sebelum mengerjakan tugas apa pun.
@@ -62,7 +62,7 @@ Ringkasan cepat (detail di PRD). Jika kode bertentangan dengan ini, kodenya sala
 - Event lintas sistem = **ScriptableObject event channel**. Di dalam satu prefab = referensi langsung.
 - **Level = prefab**, dimuat ke scene `Gameplay` oleh `LevelLoader`. Restart = `SetActive(false)` level lama → `Destroy` → `Instantiate` ulang.
 - **UI:** uGUI + Canvas Scaler 1280 x 720 (Expand). **Satu kelas per layar** di Presentation, `ScreenRouter` untuk navigasi. UI **hanya mengirim/mendengarkan event**, tanpa logika game (PRD 9.2 sampai 9.5, ARCHITECTURE 9.6). Game langsung dimulai di `MainMenuScreen` (tanpa Start Screen). Level Select berupa **grid 5 x 3**. Jangan menambah layar di luar daftar PRD tanpa izin.
-- **Deteksi platform:** `ControlSchemeDetector` menentukan `ControlScheme` (Keyboard/Touch) dari **gabungan sinyal**, bukan hanya `Application.isMobilePlatform`; skema pindah ke Keyboard **hanya** oleh penekanan tombol keyboard. Tombol virtual, peringatan rotasi, dan tutorial bergantung pada `ControlScheme`; sistem lain **tidak** memeriksa platform sendiri (PRD 9.6, ARCHITECTURE 9.7). **Tutorial pop-up** (PRD 9.7) boleh dibuat strukturnya; **isi teks/animasi per mekanik belum ditulis: jangan mengarang**.
+- **Deteksi platform:** `ControlSchemeDetector` menentukan `ControlScheme` (Keyboard/Touch) dari **gabungan sinyal**, bukan hanya `Application.isMobilePlatform`; skema pindah ke Keyboard **hanya** oleh penekanan tombol keyboard. Tombol virtual, peringatan rotasi, dan tutorial bergantung pada `ControlScheme`; sistem lain **tidak** memeriksa platform sendiri (PRD 9.6, ARCHITECTURE 9.7). **Tutorial pop-up** (PRD 9.7) menampilkan panduan kontrol dan tujuan level dengan panel 860x520 (`MainMenuButtonFrame_Solid.png`), tombol Continue 280x78 (`PlayButton_Solid.png`), teks Bahasa Inggris dengan highlight TMPro `#FF2E8A`, ikon tombol PC via TMPro Sprite Asset (`PCButtonIcons_Atlas.asset`), serta transisi pop-in/pop-out unscaled time (`TutorialPopupScreen.cs`).
 - **Art & Geometri level = Unity 2D Tilemap** di dalam prefab level (Grid 1 x 1 unit) dengan **CompositeCollider2D** (Geometry Type Polygons/Outlines, Rigidbody2D Static) untuk layer `Platform` dan `Boundary`. **Art = vektor di Figma, diekspor PNG; tile 360 x 360 px = 1 unit, PPU 360** (`ART_GUIDELINES.md`). **Tidak memakai** gambar level penuh, SpriteShape, pixel art, shader smoothing custom, SVG/Vector Graphics, atau Rule Tile/Tilemap Extras tanpa izin (pengecualian shader UI: `UIRocketCutout.shader` untuk mask transisi level). Box, Home Pad, dan Switch Pad punya **sprite sendiri per warna** (bukan tint); `BoxColorDefinition` hanya berisi **ID warna**, pemetaan ke sprite lewat `BoxColorVisualSet` (Presentation).
 - **Animasi lewat transformasi di engine** (kode prosedural `RocketVisual`, Animation clip, atau `ParticleSystem`), ditambah **animasi 2-frame *line-boil* (`4 FPS`) pada Body & Thruster Roket** serta urutan sprite untuk tutorial pop-up (PRD 9.7). Jangan menambah library tween tanpa izin.
 - **Dilarang** tanpa persetujuan: singleton global, DI container, Addressables, ECS/DOTS, framework baru.
@@ -157,8 +157,8 @@ Centang item saat selesai. Satu milestone per sesi.
   - [x] f. Camera trauma screen shake dengan roll Z (`LevelCameraFitter`), WebGL mobile haptic vibration (`PlatformSignals.jslib`), dan partikel ledakan asap/spark outline + serpihan fisik thruster (`ExplosionEffect`)
 - [x] **M12 Lingkungan, Foliage & Tilemap Area 1:**
   - [x] a. Integrasi Tilemap Area 1 dengan penghilangan seam tile & `TilemapCompositeOutline`
-  - [x] b. Shader foliage berayun (`FoliageLit.shader`, `VineHangingLit.shader`, `VineLineLit.shader`) untuk pohon, semak, dan sulur
-  - [x] c. Sulur tanaman interaktif (`InteractiveVine`, `VineRopeVisual`) yang berayun saat tersentuh fisik
+  - [x] b. Shader foliage berayun (`FoliageLit.shader`, `VineLineLit.shader`) untuk pohon, semak, dan sulur
+  - [x] c. Sulur tanaman interaktif (`VineRopeVisual`) yang berayun saat tersentuh fisik (InteractiveVine nonaktif dibersihkan)
 - [x] **M13 Landing Zone & Background Particles Polish:**
   - [x] a. Animasi 2-frame line-boil 4 FPS pada LandingZone (`LandingPad`, `LandingPadTower`, `LandingPadPower`, `LandingPadSignal`)
   - [x] b. Efek lampu sinyal berkedip pelan (`SignalLightPulse` pada `SignalLight` dengan glow sprite `#43FF62` tanpa komponen `Light2D` agar tidak mematikan fallback unlit scene)
@@ -176,6 +176,14 @@ Centang item saat selesai. Satu milestone per sesi.
   - [x] b. Tombol navigasi Area Next/Prev berbasis sprite (`AreaButtonUnpressed_Open`, `AreaButtonPressed_Open`, `AreaButton_Locked`, `LeveLockIcon_Light`) tanpa teks TMP
   - [x] c. Focus detector `WebPCNavigationFocusDetector` untuk WebGL Desktop (clear focus saat mouse aktif, restore saat navigasi keyboard)
   - [x] d. Kompatibilitas Safari WebGL iOS/iPad: WebGL memory tuning 256MB/512MB & `#orientation-overlay` responsif di template HTML
+- [x] **M16 Polish Tutorial Popup, Pembersihan Foliage & Tooling/Juice Fix:**
+  - [x] a. Desain ulang Tutorial Popup: panel diperlebar 860x520 (`MainMenuButtonFrame_Solid.png`), tombol Continue 280x78 (`PlayButton_Solid.png`, font 30px), padding 20px antara ilustrasi dan teks deskripsi.
+  - [x] b. Lokalisasi teks tutorial ke Bahasa Inggris (English) dengan highlight TMPro warna merah roket (`#FF2E8A`) pada aksi dan kontrol penting.
+  - [x] c. Integrasi grafis ikon tombol PC (W, A, D, Arrow keys) melalui TextMesh Pro Sprite Asset (`PCButtonIcons_Atlas.asset`).
+  - [x] d. Animasi transisi jendela pop-in (Back-Ease-Out) dan pop-out (quadratic ease-in) berbasis unscaled time di `TutorialPopupScreen.cs`.
+  - [x] e. Pembersihan menyeluruh `InteractiveVine`: menghapus `InteractiveVine.cs`, `AreaOneVine_2.prefab`, `M_AreaOneVine_Foliage.mat`, dan `VineHangingLit.shader` (sulur Area 1 murni memakai `VineRopeVisual` dan `VineLineLit.shader`).
+  - [x] f. Tooling guard `TilemapCompositeOutline`: penambahan `IsPrefabDiskAsset()` agar asset prefab di disk tidak membuang GameObject yatim (`_GeneratedOutlines`) ke scene `MainMenu.unity`.
+  - [x] g. Respon visual `MenuButtonJuice`: tilt rotasi dibatasi murni pada hover fisik kursor mouse; seleksi keyboard/gamepad atau default focus tetap tegak lurus (0°).
 
 ---
 
@@ -213,3 +221,5 @@ Format pertanyaan (jika memang blocker): jelaskan singkat masalahnya, beri 2–3
 | 0.37 | 2026-10-31 | **Sistem Area-Based Level & UI Polish:** Penyatuan Level & Area Select format 10 level per area (5x2), modal popup SettingsScreen, visual slider rounded + SliderKnobJuice, MenuButtonJuice, dan standardisasi font FredokaOne-Regular SDF. |
 | 0.38 | 2026-11-01 | **Level Select Visual Theme, Star Shader, Menu Transition & Pause Toggle (M14):** Transisi sapuan bawah-ke-atas MenuWipeTransition, Inspector switcher ScreenRouterEditor, visual tile 3 state (Completed + GPU sweep highlight shader, Unlocked, Locked), tema modular AreaData (background, planet, 1-3 warna partikel), rotasi planet UIRotator, bobbing SelectLevelRocket, toggle tombol pause 'P', serta sinkronisasi layer rendering UI. |
 | 0.39 | 2026-11-03 | **Easter Egg Level Select, Navigasi Area Sprite, Focus Detector Web PC & Kompatibilitas Safari (M15):** Menambahkan milestone M15 mencakup interaksi easter egg roket/planet Level Select, tombol navigasi area sprite-based, detector navigasi mouse/keyboard Web PC, serta konfigurasi memori & orientasi responsif Safari iOS/iPad WebGL. |
+| 0.40 | 2026-11-04 | **SwitchPad Universal 'Any', Hover Bobbing, Sharpness UI & Isolasi Navigasi Ingame:** Penambahan tipe puzzle `BoxColorType.Any`, visual DropZone dinamis, efek hover bobbing & thruster push, isolasi tombol HUD dari input WASD, anti-aliasing sprite button UI (Trilinear + MipMap). |
+| 0.41 | 2026-11-05 | **Polish Tutorial Popup, Pembersihan Foliage & Stabilitas UI/Tooling (M16):** Desain ulang Tutorial Popup (panel 860x520 MainMenuButtonFrame_Solid, tombol Continue 280x78 PlayButton_Solid font 30px, padding 20px ilustrasi-teks, konten bahasa Inggris dengan highlight TMPro #FF2E8A, integrasi TMPro Sprite Asset PCButtonIcons_Atlas, serta transisi pop-in Back-Ease-Out dan pop-out unscaled time). Pembersihan total InteractiveVine (skrip, prefab, material, shader). Guard IsPrefabDiskAsset() pada TilemapCompositeOutline untuk mencegah GameObject yatim di scene. Pembatasan tilt rotasi MenuButtonJuice murni saat hover fisik mouse. |
