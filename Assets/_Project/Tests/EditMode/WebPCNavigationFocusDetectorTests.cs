@@ -1,4 +1,4 @@
-﻿using NUnit.Framework;
+using NUnit.Framework;
 using ProjectRocket.Presentation.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -89,6 +89,21 @@ namespace ProjectRocket.Tests.EditMode
 
             detector.SetInputMode(NavigationInputMode.Keyboard);
             Assert.AreEqual(NavigationInputMode.Keyboard, detector.CurrentInputMode);
+        }
+
+        [Test]
+        public void Detector_KeyboardMode_FocusesSelectable_AndMouseMode_ClearsFocus()
+        {
+            // Keyboard mode: focus restored
+            detector.SetInputMode(NavigationInputMode.Keyboard);
+            eventSystem.SetSelectedGameObject(null);
+            detector.RestoreNavigationFocus(eventSystem, new[] { button });
+            Assert.AreEqual(buttonGo, eventSystem.currentSelectedGameObject, "Keyboard mode should focus active selectable");
+
+            // Mouse mode: focus cleared
+            detector.SetInputMode(NavigationInputMode.Mouse);
+            detector.ClearSelectionFocus(eventSystem);
+            Assert.IsNull(eventSystem.currentSelectedGameObject, "Mouse mode should clear focus to allow cursor hovering");
         }
     }
 }

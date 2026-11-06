@@ -141,5 +141,43 @@ namespace ProjectRocket.Tests.EditMode
 
             Object.DestroyImmediate(root);
         }
+
+        [Test]
+        public void TutorialPopupScreen_Prefab_ConfirmButtonHasMenuButtonJuice()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/UI/TutorialPopupScreen.prefab");
+            Assert.IsNotNull(prefab, "TutorialPopupScreen.prefab should exist.");
+
+            var popup = prefab.GetComponent<TutorialPopupScreen>();
+            Assert.IsNotNull(popup, "TutorialPopupScreen component should exist on prefab.");
+            Assert.IsNotNull(popup.ConfirmButton, "ConfirmButton should be referenced.");
+
+            var juice = popup.ConfirmButton.GetComponent<MenuButtonJuice>();
+            Assert.IsNotNull(juice, "ConfirmButton must have MenuButtonJuice for hover tilt and scale.");
+        }
+
+        [Test]
+        public void TutorialPopupScreen_FocusDefaultSelectable_SelectsConfirmButton()
+        {
+            var esGo = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem));
+            var es = esGo.GetComponent<UnityEngine.EventSystems.EventSystem>();
+
+            var root = new GameObject("TestRoot");
+            var popup = root.AddComponent<TutorialPopupScreen>();
+            var btnGo = new GameObject("ConfirmButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            btnGo.transform.SetParent(root.transform);
+            var btn = btnGo.GetComponent<Button>();
+
+            typeof(TutorialPopupScreen).GetField("confirmButton", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, btn);
+
+            es.SetSelectedGameObject(null);
+            Assert.IsNull(es.currentSelectedGameObject);
+
+            popup.FocusDefaultSelectable();
+            Assert.AreEqual(btnGo, es.currentSelectedGameObject, "FocusDefaultSelectable should select ConfirmButton.");
+
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(esGo);
+        }
     }
 }

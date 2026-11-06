@@ -30,10 +30,15 @@ namespace ProjectRocket.Presentation.UI
         public MainMenuEditorScreen ActiveEditorScreen => activeEditorScreen;
 
         /// <summary>
-        /// Menunjukkan apakah gameplay HUD sedang aktif dan permainan tidak sedang dalam menu jeda (pause).
+        /// Menunjukkan apakah pop-up tutorial sedang aktif terbuka.
+        /// </summary>
+        public bool IsTutorialPopupActive => tutorialPopupScreen != null && tutorialPopupScreen.IsPopupActive;
+
+        /// <summary>
+        /// Menunjukkan apakah gameplay HUD sedang aktif dan permainan tidak sedang dalam menu jeda (pause) atau tutorial popup.
         /// Saat bernilai true, navigasi keyboard tombol UI diabaikan agar kontrol roket (WASD / Panah) tidak bertabrakan.
         /// </summary>
-        public bool IsGameplayHudActive => hudScreen != null && hudScreen.gameObject.activeInHierarchy && (pauseMenuScreen == null || !pauseMenuScreen.gameObject.activeInHierarchy);
+        public bool IsGameplayHudActive => hudScreen != null && hudScreen.gameObject.activeInHierarchy && (pauseMenuScreen == null || !pauseMenuScreen.gameObject.activeInHierarchy) && !IsTutorialPopupActive;
 
         [Header("Event Channels")]
 
@@ -58,6 +63,7 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private SettingsScreen settingsScreen;
         [SerializeField] private HudScreen hudScreen;
         [SerializeField] private PauseMenuScreen pauseMenuScreen;
+        [SerializeField] private TutorialPopupScreen tutorialPopupScreen;
 
         [Header("Menu Transitions")]
 
@@ -78,6 +84,15 @@ namespace ProjectRocket.Presentation.UI
         private void Awake()
         {
             Instance = this;
+
+            if (tutorialPopupScreen == null)
+            {
+                tutorialPopupScreen = GetComponentInChildren<TutorialPopupScreen>(true);
+                if (tutorialPopupScreen == null)
+                {
+                    tutorialPopupScreen = UnityEngine.Object.FindAnyObjectByType<TutorialPopupScreen>(FindObjectsInactive.Include);
+                }
+            }
 
             if (pauseMenuScreen != null)
             {
@@ -285,7 +300,11 @@ namespace ProjectRocket.Presentation.UI
             if (MobileNavigationUtility.IsMobile) return;
             if (UnityEngine.EventSystems.EventSystem.current == null) return;
 
-            if (settingsScreen != null && settingsScreen.gameObject.activeInHierarchy)
+            if (IsTutorialPopupActive)
+            {
+                tutorialPopupScreen.FocusDefaultSelectable();
+            }
+            else if (settingsScreen != null && settingsScreen.gameObject.activeInHierarchy)
             {
                 settingsScreen.FocusDefaultSelectable();
             }
@@ -307,8 +326,8 @@ namespace ProjectRocket.Presentation.UI
         {
             if (MobileNavigationUtility.IsMobile) return;
 
-            // Jangan lakukan auto-focus jika sedang di gameplay HUD murni tanpa pause menu
-            if (hudScreen != null && hudScreen.gameObject.activeInHierarchy && (pauseMenuScreen == null || !pauseMenuScreen.gameObject.activeInHierarchy))
+            // Jangan lakukan auto-focus jika sedang di gameplay HUD murni tanpa pause menu atau tutorial popup
+            if (IsGameplayHudActive)
             {
                 return;
             }

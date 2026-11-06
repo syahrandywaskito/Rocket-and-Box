@@ -41,11 +41,34 @@ namespace ProjectRocket.Presentation.UI
         private float displayTime;
         private const float InputIgnoreGraceSeconds = 0.25f;
 
+        /// <summary>Menunjukkan apakah pop-up tutorial sedang aktif terbuka dan belum ditutup.</summary>
+        public bool IsPopupActive => popupContainer != null && popupContainer.activeSelf && !isClosing;
+
+        /// <summary>Tombol konfirmasi/continue tutorial.</summary>
+        public Button ConfirmButton => confirmButton;
+
+        /// <summary>
+        /// Memberikan fokus navigasi keyboard/gamepad pada tombol continue pop-up tutorial.
+        /// </summary>
+        public void FocusDefaultSelectable()
+        {
+            if (MobileNavigationUtility.IsMobile) return;
+            if (confirmButton != null && confirmButton.isActiveAndEnabled && confirmButton.interactable && UnityEngine.EventSystems.EventSystem.current != null)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(confirmButton.gameObject);
+            }
+        }
+
         private void Awake()
         {
             if (confirmButton != null)
             {
                 confirmButton.onClick.AddListener(CloseTutorial);
+
+                if (confirmButton.GetComponent<MenuButtonJuice>() == null)
+                {
+                    confirmButton.gameObject.AddComponent<MenuButtonJuice>();
+                }
             }
 
             if (popupContainer != null)
@@ -139,7 +162,10 @@ namespace ProjectRocket.Presentation.UI
 
             if (!MobileNavigationUtility.IsMobile && confirmButton != null && confirmButton.gameObject.activeInHierarchy && UnityEngine.EventSystems.EventSystem.current != null)
             {
-                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(confirmButton.gameObject);
+                if (WebPCNavigationFocusDetector.Instance == null || WebPCNavigationFocusDetector.Instance.CurrentInputMode == NavigationInputMode.Keyboard)
+                {
+                    UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(confirmButton.gameObject);
+                }
             }
 
             StartAnimation();
