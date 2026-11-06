@@ -200,7 +200,21 @@ namespace ProjectRocket.Presentation.UI
 
             if (currentTutorial != null && currentTutorial.AnimationFrames != null && currentTutorial.AnimationFrames.Length > 0)
             {
+                if (animationDisplay != null)
+                {
+                    animationDisplay.gameObject.SetActive(true);
+                    animationDisplay.sprite = currentTutorial.AnimationFrames[0];
+                }
+
                 animationRoutine = StartCoroutine(PlaySpriteSequenceRoutine());
+            }
+            else
+            {
+                if (animationDisplay != null)
+                {
+                    animationDisplay.gameObject.SetActive(false);
+                    animationDisplay.sprite = null;
+                }
             }
         }
 
@@ -402,6 +416,10 @@ namespace ProjectRocket.Presentation.UI
             }
 
             StopAnimation();
+            if (animationDisplay != null)
+            {
+                animationDisplay.sprite = null;
+            }
 
             isClosing = false;
 

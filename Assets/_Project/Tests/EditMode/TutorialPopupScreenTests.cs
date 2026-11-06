@@ -161,6 +161,7 @@ namespace ProjectRocket.Tests.EditMode
         {
             var esGo = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem));
             var es = esGo.GetComponent<UnityEngine.EventSystems.EventSystem>();
+            typeof(UnityEngine.EventSystems.EventSystem).GetMethod("OnEnable", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(es, null);
 
             var root = new GameObject("TestRoot");
             var popup = root.AddComponent<TutorialPopupScreen>();
@@ -176,8 +177,88 @@ namespace ProjectRocket.Tests.EditMode
             popup.FocusDefaultSelectable();
             Assert.AreEqual(btnGo, es.currentSelectedGameObject, "FocusDefaultSelectable should select ConfirmButton.");
 
+            typeof(UnityEngine.EventSystems.EventSystem).GetMethod("OnDisable", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(es, null);
             Object.DestroyImmediate(root);
             Object.DestroyImmediate(esGo);
+        }
+
+        [Test]
+        public void TutorialBasicControls_HasNineAnimationFramesConfigured()
+        {
+            var tutorial = AssetDatabase.LoadAssetAtPath<TutorialData>("Assets/_Project/Data/Tutorials/Tutorial_BasicControls.asset");
+            Assert.IsNotNull(tutorial, "Tutorial_BasicControls.asset should exist.");
+            Assert.IsNotNull(tutorial.AnimationFrames, "AnimationFrames should not be null.");
+            Assert.AreEqual(9, tutorial.AnimationFrames.Length, "Tutorial 1 should have 9 animation frames.");
+            for (int i = 0; i < tutorial.AnimationFrames.Length; i++)
+            {
+                Assert.IsNotNull(tutorial.AnimationFrames[i], $"Frame {i + 1} must not be null.");
+            }
+            Assert.Greater(tutorial.FramesPerSecond, 0f, "FramesPerSecond must be greater than 0.");
+        }
+
+        [Test]
+        public void TutorialPopupScreen_StartAnimation_WithFrames_EnablesDisplayAndSetsInitialSprite()
+        {
+            var root = new GameObject("TestRoot");
+            var popup = root.AddComponent<TutorialPopupScreen>();
+
+            var imgGo = new GameObject("AnimationDisplay", typeof(RectTransform), typeof(Image));
+            imgGo.transform.SetParent(root.transform);
+            imgGo.SetActive(false);
+            var img = imgGo.GetComponent<Image>();
+
+            var tutorial = ScriptableObject.CreateInstance<TutorialData>();
+            var dummySprite = Sprite.Create(new Texture2D(2, 2), new Rect(0, 0, 2, 2), Vector2.zero);
+            typeof(TutorialData).GetField("animationFrames", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(tutorial, new Sprite[] { dummySprite });
+
+            typeof(TutorialPopupScreen).GetField("animationDisplay", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, img);
+            typeof(TutorialPopupScreen).GetField("currentTutorial", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, tutorial);
+
+            var startAnimMethod = typeof(TutorialPopupScreen).GetMethod("StartAnimation", BindingFlags.NonPublic | BindingFlags.Instance);
+            startAnimMethod.Invoke(popup, null);
+
+            Assert.IsTrue(imgGo.activeSelf, "AnimationDisplay GameObject should be active when frames exist.");
+            Assert.AreEqual(dummySprite, img.sprite, "Initial frame sprite should be set immediately.");
+
+            var stopAnimMethod = typeof(TutorialPopupScreen).GetMethod("StopAnimation", BindingFlags.NonPublic | BindingFlags.Instance);
+            stopAnimMethod.Invoke(popup, null);
+
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(tutorial);
+            Object.DestroyImmediate(dummySprite.texture);
+            Object.DestroyImmediate(dummySprite);
+        }
+
+        [Test]
+        public void TutorialPopupScreen_StartAnimation_WithoutFrames_DisablesDisplay()
+        {
+            var root = new GameObject("TestRoot");
+            var popup = root.AddComponent<TutorialPopupScreen>();
+
+            var imgGo = new GameObject("AnimationDisplay", typeof(RectTransform), typeof(Image));
+            imgGo.transform.SetParent(root.transform);
+            imgGo.SetActive(true);
+            var img = imgGo.GetComponent<Image>();
+            var dummySprite = Sprite.Create(new Texture2D(2, 2), new Rect(0, 0, 2, 2), Vector2.zero);
+            img.sprite = dummySprite;
+
+            var tutorial = ScriptableObject.CreateInstance<TutorialData>();
+            // no frames
+
+            typeof(TutorialPopupScreen).GetField("animationDisplay", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, img);
+            typeof(TutorialPopupScreen).GetField("currentTutorial", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(popup, tutorial);
+
+            var startAnimMethod = typeof(TutorialPopupScreen).GetMethod("StartAnimation", BindingFlags.NonPublic | BindingFlags.Instance);
+            startAnimMethod.Invoke(popup, null);
+
+            Assert.IsFalse(imgGo.activeSelf, "AnimationDisplay GameObject should be disabled when frames are empty.");
+            Assert.IsNull(img.sprite, "Sprite should be reset to null when frames are empty.");
+
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(tutorial);
+            Object.DestroyImmediate(dummySprite.texture);
+            Object.DestroyImmediate(dummySprite);
         }
     }
 }

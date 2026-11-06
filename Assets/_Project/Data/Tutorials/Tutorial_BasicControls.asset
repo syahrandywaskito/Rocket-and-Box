@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Tutorial_BasicControls
   m_EditorClassIdentifier: ProjectRocket.Data::ProjectRocket.Data.TutorialData
   mechanicId: RocketControlsAndGoal
-  keyboardDescription: 'Goal: Land on the <color=#FF2E8A>Landing Zone</color> (Blue Pad).
+  keyboardDescription: 'Goal: Land on the <color=#FF2E8A>Landing Zone</color>.
 
     Controls: <sprite name="IconButton_W"> / <sprite name="IconButton_ArrowUp"> to <color=#FF2E8A>Thrust</color>. <sprite name="IconButton_A"> / <sprite name="IconButton_D"> or <sprite name="IconButton_ArrowLeft"> / <sprite name="IconButton_ArrowRight"> to <color=#FF2E8A>Steer</color>.
 
@@ -23,6 +23,15 @@ MonoBehaviour:
     Controls: <color=#FF2E8A>[Left Button]</color> to <color=#FF2E8A>Thrust</color>. <color=#FF2E8A>[Right Buttons]</color> to <color=#FF2E8A>Steer</color>.
 
     Warning: Protect the rocket <color=#FF2E8A>Tip</color> from impact!'
-  animationFrames: []
-  framesPerSecond: 8
+  animationFrames:
+  - {fileID: -2922114900237271784, guid: f73363a9ed1bb0e47b99fdccd97bfc98, type: 3}
+  - {fileID: -7986945336709291525, guid: c9d842e2565d910479063a6c2c2acc65, type: 3}
+  - {fileID: 4162990254510930190, guid: 11025868755b96c4698fab23abc528e2, type: 3}
+  - {fileID: -4901934770096143815, guid: 3fc1780e10fc0cd48ba6c3ab1517fac0, type: 3}
+  - {fileID: -6563254656037392662, guid: 1a8cc5308741f6946a0ffb701f0fda8a, type: 3}
+  - {fileID: 8461045278109913088, guid: 3d1af0df5a674064080be4287199e6be, type: 3}
+  - {fileID: 7381040438218754845, guid: 88f9849774f67bf43a2b5629dbacd0fb, type: 3}
+  - {fileID: 2450596445029873405, guid: f77f46a6c9da0af47ba7967cee82a89e, type: 3}
+  - {fileID: -7041511184680515302, guid: 466a297d93fb2474caca7222b9a09e70, type: 3}
+  framesPerSecond: 6
   transformAnimationPreset: 

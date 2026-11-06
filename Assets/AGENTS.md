@@ -1,4 +1,4 @@
-# AGENTS.md — Project Rocket (v0.42)
+# AGENTS.md — Project Rocket (v0.43)
 
 Panduan untuk AI agent yang bekerja di repo ini. File ini terletak di **`Assets/AGENTS.md`**.
 Baca seluruhnya sebelum mengerjakan tugas apa pun.
@@ -185,6 +185,7 @@ Centang item saat selesai. Satu milestone per sesi.
   - [x] f. Tooling guard `TilemapCompositeOutline`: penambahan `IsPrefabDiskAsset()` agar asset prefab di disk tidak membuang GameObject yatim (`_GeneratedOutlines`) ke scene `MainMenu.unity`.
   - [x] g. Respon visual `MenuButtonJuice`: tilt rotasi dibatasi murni pada hover fisik kursor mouse; seleksi keyboard/gamepad atau default focus tetap tegak lurus (0°).
   - [x] h. Integrasi `MenuButtonJuice` & Web PC Focus pada `TutorialPopupScreen`: komponen `MenuButtonJuice` pada `ConfirmButton` (hover scale up 1.05x dan random tilt 2.5°), isolasi `IsGameplayHudActive` saat popup aktif di `ScreenRouter` (input keyboard langsung fokus tombol Continue, gerak mouse membersihkan fokus ke kursor), serta penambahan unit test di `TutorialPopupScreenTests` dan `WebPCNavigationFocusDetectorTests`.
+  - [x] i. Animasi Sprite Sequence Tutorial 1 & Perbaikan `TutorialPopupScreen`: integrasi 9 frame animasi sprite sequence (`Tutorial_1_F1.png`..`F9.png`) pada 6 FPS di `Tutorial_BasicControls.asset`, perbaikan penanganan aktif/nonaktif display image dan inisialisasi frame pertama pada `TutorialPopupScreen`, serta penambahan unit tests di `TutorialPopupScreenTests`.
 
 ---
 
@@ -225,3 +226,4 @@ Format pertanyaan (jika memang blocker): jelaskan singkat masalahnya, beri 2–3
 | 0.40 | 2026-11-04 | **SwitchPad Universal 'Any', Hover Bobbing, Sharpness UI & Isolasi Navigasi Ingame:** Penambahan tipe puzzle `BoxColorType.Any`, visual DropZone dinamis, efek hover bobbing & thruster push, isolasi tombol HUD dari input WASD, anti-aliasing sprite button UI (Trilinear + MipMap). |
 | 0.41 | 2026-11-05 | **Polish Tutorial Popup, Pembersihan Foliage & Stabilitas UI/Tooling (M16):** Desain ulang Tutorial Popup (panel 860x520 MainMenuButtonFrame_Solid, tombol Continue 280x78 PlayButton_Solid font 30px, padding 20px ilustrasi-teks, konten bahasa Inggris dengan highlight TMPro #FF2E8A, integrasi TMPro Sprite Asset PCButtonIcons_Atlas, serta transisi pop-in Back-Ease-Out dan pop-out unscaled time). Pembersihan total InteractiveVine (skrip, prefab, material, shader). Guard IsPrefabDiskAsset() pada TilemapCompositeOutline untuk mencegah GameObject yatim di scene. Pembatasan tilt rotasi MenuButtonJuice murni saat hover fisik mouse. |
 | 0.42 | 2026-11-06 | **MenuButtonJuice Tutorial ConfirmButton, Web PC Focus Integration & Unit Tests:** Penambahan komponen `MenuButtonJuice` pada `ConfirmButton` `TutorialPopupScreen` (hover scale up 1.05x dan random tilt 2.5°), integrasi navigasi input `WebPCNavigationFocusDetector` dan `ScreenRouter` (saat popup tutorial aktif, `IsGameplayHudActive` menjadi `false` sehingga input keyboard langsung memberikan fokus seleksi pada tombol Continue, dan pergerakan mouse langsung membersihkan fokus agar kontrol dialihkan ke kursor), serta penambahan unit test di `TutorialPopupScreenTests` dan `WebPCNavigationFocusDetectorTests`. |
+| 0.43 | 2026-11-06 | **Sprite Sequence Animation Tutorial 1, Perbaikan TutorialPopupScreen & Unit Tests:** Penambahan 9 frame animasi sprite sequence untuk Tutorial 1 (`Assets/_Project/Art/Tutorial/Tutorial 1`, fps 6 pada `Tutorial_BasicControls.asset`). Perbaikan logika `TutorialPopupScreen` (mengaktifkan `animationDisplay` dan langsung memuat frame pertama saat animasi dimulai, serta menonaktifkan dan mereset sprite bila frame kosong atau saat popup ditutup). Penambahan unit tests di `TutorialPopupScreenTests` untuk memverifikasi 9 frame tutorial dan perilaku aktivasi/reset display sprite. |
