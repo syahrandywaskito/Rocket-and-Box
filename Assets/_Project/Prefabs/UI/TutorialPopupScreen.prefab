@@ -342,7 +342,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: -72.5}
-  m_SizeDelta: {x: 740, y: 85}
+  m_SizeDelta: {x: 760, y: 92}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1508360096127317182
 CanvasRenderer:
@@ -372,12 +372,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Approach the <color=#FF2E8A>Box</color> to attach the rope.
-
-    Deliver the <color=#FF2E8A>Box</color> to the matching <color=#FF2E8A>Switch Pad</color> to open the <color=#FF2E8A>Door</color>!'
+  m_text: 'Controls: <sprite name="IconButton_W"> to Thrust'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f80ce3a17e5119042a7791925dfb9aab, type: 2}
-  m_sharedMaterial: {fileID: 5655499299118739185, guid: f80ce3a17e5119042a7791925dfb9aab, type: 2}
+  m_sharedMaterial: {fileID: 0}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -401,8 +399,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22
-  m_fontSizeBase: 22
+  m_fontSize: 24
+  m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 0
@@ -716,5 +714,7 @@ MonoBehaviour:
   animationDisplay: {fileID: 1381654676903013341}
   descriptionText: {fileID: 6901262764404825017}
   confirmButton: {fileID: 2018549383895752045}
-  popInDuration: 0.28
-  popOutDuration: 0.18
+  popInDuration: 0.32
+  popOutDuration: 0.22
+  popInOvershoot: 1.12
+  backdropImage: {fileID: 5479689717340477694}

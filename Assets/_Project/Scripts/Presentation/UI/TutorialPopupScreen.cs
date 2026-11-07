@@ -30,8 +30,10 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private Button confirmButton;
 
         [Header("Animation Settings")]
-        [SerializeField] private float popInDuration = 0.28f;
-        [SerializeField] private float popOutDuration = 0.18f;
+        [SerializeField] private float popInDuration = 0.32f;
+        [SerializeField] private float popOutDuration = 0.22f;
+        [SerializeField] private float popInOvershoot = 1.12f;
+        [SerializeField] private Image backdropImage;
 
         private TutorialData currentTutorial;
         private ControlScheme currentScheme = ControlScheme.Keyboard;
@@ -39,6 +41,7 @@ namespace ProjectRocket.Presentation.UI
         private Coroutine transitionRoutine;
         private bool isClosing;
         private float displayTime;
+        private float targetBackdropAlpha = 0.7f;
         private const float InputIgnoreGraceSeconds = 0.25f;
 
         /// <summary>Menunjukkan apakah pop-up tutorial sedang aktif terbuka dan belum ditutup.</summary>
@@ -69,6 +72,16 @@ namespace ProjectRocket.Presentation.UI
                 {
                     confirmButton.gameObject.AddComponent<MenuButtonJuice>();
                 }
+            }
+
+            if (backdropImage == null && popupContainer != null)
+            {
+                backdropImage = popupContainer.GetComponent<Image>();
+            }
+
+            if (backdropImage != null)
+            {
+                targetBackdropAlpha = backdropImage.color.a;
             }
 
             if (popupContainer != null)
@@ -119,6 +132,12 @@ namespace ProjectRocket.Presentation.UI
             if (target != null)
             {
                 target.localScale = Vector3.one;
+            }
+
+            if (backdropImage != null)
+            {
+                Color c = backdropImage.color;
+                backdropImage.color = new Color(c.r, c.g, c.b, targetBackdropAlpha);
             }
 
             if (isClosing)
@@ -258,6 +277,12 @@ namespace ProjectRocket.Presentation.UI
                 target.localScale = Vector3.zero;
             }
 
+            if (backdropImage != null)
+            {
+                Color c = backdropImage.color;
+                backdropImage.color = new Color(c.r, c.g, c.b, 0f);
+            }
+
             if (isActiveAndEnabled)
             {
                 transitionRoutine = StartCoroutine(PopInRoutine());
@@ -267,6 +292,12 @@ namespace ProjectRocket.Presentation.UI
                 if (target != null)
                 {
                     target.localScale = Vector3.one;
+                }
+
+                if (backdropImage != null)
+                {
+                    Color c = backdropImage.color;
+                    backdropImage.color = new Color(c.r, c.g, c.b, targetBackdropAlpha);
                 }
             }
         }
@@ -280,24 +311,51 @@ namespace ProjectRocket.Presentation.UI
             }
 
             target.localScale = Vector3.zero;
+            if (backdropImage != null)
+            {
+                Color c = backdropImage.color;
+                backdropImage.color = new Color(c.r, c.g, c.b, 0f);
+            }
             yield return null;
 
             float elapsed = 0f;
             float duration = Mathf.Max(0.01f, popInDuration);
-            const float c1 = 1.70158f;
-            const float c3 = c1 + 1f;
+            Vector3 normalScale = Vector3.one;
+            Vector3 overshootScale = normalScale * popInOvershoot;
 
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
-                float tMinusOne = t - 1f;
-                float scale = 1f + c3 * tMinusOne * tMinusOne * tMinusOne + c1 * tMinusOne * tMinusOne;
-                target.localScale = new Vector3(scale, scale, 1f);
+
+                if (backdropImage != null)
+                {
+                    float alpha = Mathf.Lerp(0f, targetBackdropAlpha, t);
+                    Color c = backdropImage.color;
+                    backdropImage.color = new Color(c.r, c.g, c.b, alpha);
+                }
+
+                if (t < 0.65f)
+                {
+                    float factor = t / 0.65f;
+                    target.localScale = Vector3.LerpUnclamped(Vector3.zero, overshootScale, Mathf.SmoothStep(0f, 1f, factor));
+                }
+                else
+                {
+                    float factor = (t - 0.65f) / 0.35f;
+                    target.localScale = Vector3.LerpUnclamped(overshootScale, normalScale, Mathf.SmoothStep(0f, 1f, factor));
+                }
+
                 yield return null;
             }
 
-            target.localScale = Vector3.one;
+            target.localScale = normalScale;
+            if (backdropImage != null)
+            {
+                Color c = backdropImage.color;
+                backdropImage.color = new Color(c.r, c.g, c.b, targetBackdropAlpha);
+            }
+
             transitionRoutine = null;
         }
 
@@ -368,20 +426,46 @@ namespace ProjectRocket.Presentation.UI
                 yield break;
             }
 
-            Vector3 initialScale = target.localScale;
+            Vector3 startScale = target.localScale;
+            float startAlpha = backdropImage != null ? backdropImage.color.a : targetBackdropAlpha;
             float elapsed = 0f;
             float duration = Mathf.Max(0.01f, popOutDuration);
+            Vector3 anticipationScale = startScale * 1.06f;
 
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
-                float ease = t * t;
-                target.localScale = Vector3.LerpUnclamped(initialScale, Vector3.zero, ease);
+
+                if (backdropImage != null)
+                {
+                    float alpha = Mathf.Lerp(startAlpha, 0f, t);
+                    Color c = backdropImage.color;
+                    backdropImage.color = new Color(c.r, c.g, c.b, alpha);
+                }
+
+                if (t < 0.25f)
+                {
+                    float factor = t / 0.25f;
+                    target.localScale = Vector3.LerpUnclamped(startScale, anticipationScale, Mathf.SmoothStep(0f, 1f, factor));
+                }
+                else
+                {
+                    float factor = (t - 0.25f) / 0.75f;
+                    float ease = factor * factor;
+                    target.localScale = Vector3.LerpUnclamped(anticipationScale, Vector3.zero, ease);
+                }
+
                 yield return null;
             }
 
             target.localScale = Vector3.zero;
+            if (backdropImage != null)
+            {
+                Color c = backdropImage.color;
+                backdropImage.color = new Color(c.r, c.g, c.b, 0f);
+            }
+
             transitionRoutine = null;
             FinishCloseTutorial();
         }
@@ -398,6 +482,12 @@ namespace ProjectRocket.Presentation.UI
             if (target != null)
             {
                 target.localScale = Vector3.one;
+            }
+
+            if (backdropImage != null)
+            {
+                Color c = backdropImage.color;
+                backdropImage.color = new Color(c.r, c.g, c.b, targetBackdropAlpha);
             }
 
             if (confirmButton != null)

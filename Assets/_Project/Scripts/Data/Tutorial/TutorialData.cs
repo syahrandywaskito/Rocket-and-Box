@@ -27,7 +27,7 @@ namespace ProjectRocket.Data
         [SerializeField] private Sprite[] animationFrames;
 
         [Tooltip("Kecepatan frame per detik (fps).")]
-        [SerializeField] private float framesPerSecond = 8f;
+        [SerializeField] private float framesPerSecond = 3f;
 
         [Header("Animation - Transform Preset (Cadangan)")]
         [Tooltip("Nama/ID preset animasi engine jika tidak memakai sprite sequence.")]

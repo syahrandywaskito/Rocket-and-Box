@@ -3414,27 +3414,27 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1094257972004355767, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_Color.a
-      value: 0.9372604
+      value: 0.2053861
       objectReference: {fileID: 0}
     - target: {fileID: 2258852724281618434, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.0449041
+      value: 0.7521544
       objectReference: {fileID: 0}
     - target: {fileID: 2258852724281618434, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.0449041
+      value: 0.7521544
       objectReference: {fileID: 0}
     - target: {fileID: 4812301749308149308, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_Color.a
-      value: 0.9372604
+      value: 0.2053861
       objectReference: {fileID: 0}
     - target: {fileID: 4961768144023256213, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.0449041
+      value: 0.7521544
       objectReference: {fileID: 0}
     - target: {fileID: 4961768144023256213, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.0449041
+      value: 0.7521544
       objectReference: {fileID: 0}
     - target: {fileID: 5855724228562265763, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: targetRenderer
@@ -3493,13 +3493,17 @@ PrefabInstance:
       propertyPath: switchPad
       value: 
       objectReference: {fileID: 2689298354817378845}
+    - target: {fileID: 2120000000000040, guid: bf9410de7de2bf2639c52a613531b58f, type: 3}
+      propertyPath: m_Size.y
+      value: 4.24853
+      objectReference: {fileID: 0}
     - target: {fileID: 4000000000000040, guid: bf9410de7de2bf2639c52a613531b58f, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.34
       objectReference: {fileID: 0}
     - target: {fileID: 4000000000000040, guid: bf9410de7de2bf2639c52a613531b58f, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.92
+      value: -0.8569
       objectReference: {fileID: 0}
     - target: {fileID: 4000000000000040, guid: bf9410de7de2bf2639c52a613531b58f, type: 3}
       propertyPath: m_LocalPosition.z
@@ -3532,6 +3536,10 @@ PrefabInstance:
     - target: {fileID: 4000000000000040, guid: bf9410de7de2bf2639c52a613531b58f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6100000000000040, guid: bf9410de7de2bf2639c52a613531b58f, type: 3}
+      propertyPath: m_SpriteTilingProperty.newSize.y
+      value: 4.24853
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

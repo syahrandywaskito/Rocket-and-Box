@@ -19,8 +19,22 @@ namespace ProjectRocket.Gameplay
         /// <summary>SpriteRenderer visual pintu untuk menampilkan indikator buka/tutup.</summary>
         [SerializeField] private SpriteRenderer doorRenderer;
 
+        [Header("Animation")]
+
+        /// <summary>Frame animasi sprite saat pintu tertutup (WallClose_F1, WallClose_F2).</summary>
+        [SerializeField] private Sprite[] closedSprites;
+
+        /// <summary>Frame animasi sprite saat pintu terbuka (WallOpen_F1, WallOpen_F2).</summary>
+        [SerializeField] private Sprite[] openSprites;
+
+        /// <summary>Kecepatan pergantian frame animasi pintu (frame per detik).</summary>
+        [SerializeField] private float animationFps = 4f;
+
         /// <summary>Status apakah pintu saat ini sedang dalam kondisi terbuka.</summary>
         private bool isOpen;
+
+        private float animationTimer;
+        private int currentFrameIndex;
 
         /// <summary>Event lokal saat status pintu berubah (true = terbuka, false = tertutup).</summary>
         public event System.Action<bool> OnDoorStateChanged;
@@ -43,6 +57,39 @@ namespace ProjectRocket.Gameplay
             if (doorRenderer == null)
             {
                 doorRenderer = GetComponentInChildren<SpriteRenderer>();
+            }
+
+            EnsureSlicedTilingSetup();
+        }
+
+        private void OnValidate()
+        {
+            if (doorCollider == null)
+            {
+                doorCollider = GetComponent<Collider2D>();
+            }
+
+            if (doorRenderer == null)
+            {
+                doorRenderer = GetComponentInChildren<SpriteRenderer>();
+            }
+
+            EnsureSlicedTilingSetup();
+        }
+
+        private void EnsureSlicedTilingSetup()
+        {
+            if (doorRenderer != null && doorRenderer.sprite != null && doorRenderer.sprite.border != Vector4.zero)
+            {
+                if (doorRenderer.drawMode == SpriteDrawMode.Simple)
+                {
+                    doorRenderer.drawMode = SpriteDrawMode.Sliced;
+                }
+            }
+
+            if (doorCollider is BoxCollider2D boxCollider && !boxCollider.autoTiling)
+            {
+                boxCollider.autoTiling = true;
             }
         }
 
@@ -77,6 +124,24 @@ namespace ProjectRocket.Gameplay
             SetOpen(initialOpenState);
         }
 
+        private void Update()
+        {
+            Sprite[] activeSprites = isOpen ? openSprites : closedSprites;
+            if (doorRenderer == null || activeSprites == null || activeSprites.Length == 0 || animationFps <= 0f)
+            {
+                return;
+            }
+
+            animationTimer += Time.deltaTime;
+            float frameDuration = 1f / animationFps;
+            if (animationTimer >= frameDuration)
+            {
+                animationTimer -= frameDuration;
+                currentFrameIndex = (currentFrameIndex + 1) % activeSprites.Length;
+                ApplyCurrentSprite(activeSprites);
+            }
+        }
+
         /// <summary>
         /// Menangani pembaruan status sakelar dari SwitchPad dan menyesuaikan keadaan pintu.
         /// </summary>
@@ -101,12 +166,35 @@ namespace ProjectRocket.Gameplay
 
             if (doorRenderer != null)
             {
+                Sprite[] activeSprites = open ? openSprites : closedSprites;
+                bool hasCustomSprites = activeSprites != null && activeSprites.Length > 0;
+
                 Color color = doorRenderer.color;
-                color.a = open ? 0.2f : 1.0f;
+                color.a = (open && !hasCustomSprites) ? 0.2f : 1.0f;
                 doorRenderer.color = color;
+
+                if (hasCustomSprites)
+                {
+                    currentFrameIndex %= activeSprites.Length;
+                    ApplyCurrentSprite(activeSprites);
+                }
             }
 
             OnDoorStateChanged?.Invoke(isOpen);
+        }
+
+        private void ApplyCurrentSprite(Sprite[] activeSprites)
+        {
+            Sprite nextSprite = activeSprites[currentFrameIndex];
+            if (nextSprite != null && doorRenderer.sprite != nextSprite)
+            {
+                Vector2 currentSize = doorRenderer.size;
+                doorRenderer.sprite = nextSprite;
+                if (doorRenderer.drawMode != SpriteDrawMode.Simple)
+                {
+                    doorRenderer.size = currentSize;
+                }
+            }
         }
 
         /// <summary>

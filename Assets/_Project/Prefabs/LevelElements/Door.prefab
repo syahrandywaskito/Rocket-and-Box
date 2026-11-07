@@ -29,7 +29,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.5, y: 3.5, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -83,12 +83,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 1
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 48e93eef0688c4a259cb0eddcd8661f7, type: 3}
-  m_Color: {r: 0.35, g: 0.38, b: 0.45, a: 1}
+  m_Sprite: {fileID: 4856984208061774515, guid: ce1f1fc2111e8d04fb103a67328e7cd7, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_DrawMode: 1
+  m_Size: {x: 0.5861111, y: 1.15}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -130,15 +130,15 @@ BoxCollider2D:
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
+    border: {x: 0, y: 0.34722224, z: 0, w: 0.33611113}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1, y: 1}
-    newSize: {x: 1, y: 1}
+    oldSize: {x: 0.5861111, y: 1.15}
+    newSize: {x: 0.5861111, y: 1.15}
     adaptiveTilingThreshold: 0.5
-    drawMode: 0
-    adaptiveMode: 0
-  m_AutoTiling: 0
-  m_Size: {x: 1, y: 1}
+    drawMode: 1
+    adaptiveTiling: 0
+  m_AutoTiling: 1
+  m_Size: {x: 0.5861111, y: 1.15}
   m_EdgeRadius: 0
 --- !u!114 &1140000000000040
 MonoBehaviour:
@@ -155,3 +155,10 @@ MonoBehaviour:
   switchPad: {fileID: 0}
   doorCollider: {fileID: 6100000000000040}
   doorRenderer: {fileID: 2120000000000040}
+  closedSprites:
+  - {fileID: 4856984208061774515, guid: ce1f1fc2111e8d04fb103a67328e7cd7, type: 3}
+  - {fileID: -2247095512412625415, guid: 58dcf596215d1be4c9d9c292d002cf01, type: 3}
+  openSprites:
+  - {fileID: -1382931120166314925, guid: f57d4faa08d68d248957444216d73568, type: 3}
+  - {fileID: 994114298050677689, guid: 922a67e813fe9ec4ab5a30d60d908e68, type: 3}
+  animationFps: 4

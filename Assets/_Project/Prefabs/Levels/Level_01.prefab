@@ -10340,27 +10340,27 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1094257972004355767, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_Color.a
-      value: 0.6702582
+      value: 0.23006475
       objectReference: {fileID: 0}
     - target: {fileID: 2258852724281618434, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.93810326
+      value: 0.7620259
       objectReference: {fileID: 0}
     - target: {fileID: 2258852724281618434, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.93810326
+      value: 0.7620259
       objectReference: {fileID: 0}
     - target: {fileID: 4812301749308149308, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_Color.a
-      value: 0.6702582
+      value: 0.23006475
       objectReference: {fileID: 0}
     - target: {fileID: 4961768144023256213, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.93810326
+      value: 0.7620259
       objectReference: {fileID: 0}
     - target: {fileID: 4961768144023256213, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.93810326
+      value: 0.7620259
       objectReference: {fileID: 0}
     - target: {fileID: 5855724228562265763, guid: 5c46e13e19c24b52a18eb926b7e76ffb, type: 3}
       propertyPath: targetRenderer

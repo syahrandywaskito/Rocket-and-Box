@@ -3538,6 +3538,10 @@ PrefabInstance:
       propertyPath: m_hasFontAssetChanged
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6901262764404825017, guid: f5ab8bdda0e82734ebdf7a7b2b591f05, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 5655499299118739185, guid: f80ce3a17e5119042a7791925dfb9aab, type: 2}
     - target: {fileID: 7453727470177948373, guid: f5ab8bdda0e82734ebdf7a7b2b591f05, type: 3}
       propertyPath: m_Name
       value: TutorialPopupScreen

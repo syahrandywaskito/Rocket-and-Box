@@ -33,5 +33,5 @@ MonoBehaviour:
   - {fileID: 7381040438218754845, guid: 88f9849774f67bf43a2b5629dbacd0fb, type: 3}
   - {fileID: 2450596445029873405, guid: f77f46a6c9da0af47ba7967cee82a89e, type: 3}
   - {fileID: -7041511184680515302, guid: 466a297d93fb2474caca7222b9a09e70, type: 3}
-  framesPerSecond: 6
+  framesPerSecond: 3
   transformAnimationPreset: 
