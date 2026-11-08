@@ -302,8 +302,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.LevelCameraFitter
   targetCamera: {fileID: 167721151}
   frameConfig: {fileID: 11400000, guid: 10dc9644702907d9897e6b8023b49f3c, type: 2}
+  gameSession: {fileID: 11400000, guid: 53696453022046269cea7b754d86b677, type: 2}
   onLevelLoadedChannel: {fileID: 11400000, guid: 13166a8fffe84f9b994db05d40f68793, type: 2}
-  onRocketDestroyedChannel: {fileID: 0}
+  onRocketDestroyedChannel: {fileID: 11400000, guid: 747464e22b4c4956989d4cc88b3fbef7, type: 2}
+  controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
+  controlSchemeChangedChannel: {fileID: 11400000, guid: b5e6b389b0d5cbd45ab234855a9f4815, type: 2}
+  enableMobileHybridCamera: 1
+  forceHybridInEditor: 1
+  mobileZoomOrthoSize: 6.8
+  zoomTransitionDuration: 0.65
+  followSmoothTime: 0.28
+  deadZoneSize: {x: 0.8, y: 0.8}
+  zoomOnFirstInput: 1
+  autoPreviewDuration: 0
   shakeAmplitude: 0.42
   shakeRollDegrees: 1.15
   shakeDuration: 0.3

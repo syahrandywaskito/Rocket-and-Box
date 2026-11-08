@@ -131,7 +131,7 @@ namespace ProjectRocket.Gameplay
         /// <returns>True jika kargo berhasil dikaitkan.</returns>
         public bool Grab(Box box)
         {
-            if (!CanGrab || box == null || box.IsCarried)
+            if (!CanGrab || box == null || box.IsCarried || box.IsLocked)
             {
                 return false;
             }

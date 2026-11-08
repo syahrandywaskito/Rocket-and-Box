@@ -32,6 +32,9 @@ namespace ProjectRocket.Gameplay
         /// <summary>Status apakah kargo ini sedang dikaitkan dan dibawa oleh roket.</summary>
         private bool isCarried;
 
+        /// <summary>Status apakah kargo ini telah terkunci permanen di dalam SwitchPad.</summary>
+        private bool isLocked;
+
         /// <summary>Event lokal saat kargo Box muncul/di-spawn di level.</summary>
         public event System.Action OnBoxSpawned;
 
@@ -80,6 +83,11 @@ namespace ProjectRocket.Gameplay
         /// Mendapatkan status apakah kargo sedang dibawa oleh roket.
         /// </summary>
         public bool IsCarried => isCarried;
+
+        /// <summary>
+        /// Mendapatkan status apakah kargo telah terkunci di dalam SwitchPad (tidak bisa diambil dan dibekukan).
+        /// </summary>
+        public bool IsLocked => isLocked;
 
         /// <summary>
         /// Menginisialisasi komponen dan mencari dependensi secara otomatis jika belum diisi.
@@ -229,7 +237,7 @@ namespace ProjectRocket.Gameplay
         /// <param name="other">Collider kandidat pengait.</param>
         private void CheckGrabberContact(Collider2D other)
         {
-            if (isCarried || other == null)
+            if (isCarried || isLocked || other == null)
             {
                 return;
             }
@@ -244,6 +252,66 @@ namespace ProjectRocket.Gameplay
             {
                 grabber.Grab(this);
             }
+        }
+
+        /// <summary>
+        /// Mengunci Box saat sudah masuk ke dalam SwitchPad: tidak dapat diambil lagi oleh roket dan langsung dibekukan pergerakannya.
+        /// </summary>
+        public void LockOnSwitchPad()
+        {
+            if (isLocked)
+            {
+                return;
+            }
+
+            isLocked = true;
+
+            if (isCarried)
+            {
+                ReleaseFromCarrier();
+            }
+
+            if (boxBody != null)
+            {
+                boxBody.linearVelocity = new Vector2(0f, Mathf.Min(0f, boxBody.linearVelocity.y));
+                boxBody.angularVelocity = 0f;
+                boxBody.constraints = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
+            }
+
+            transform.rotation = Quaternion.identity;
+
+            if (boxCollider != null && boxCollider.IsTouchingLayers())
+            {
+                FreezeCompletely();
+            }
+        }
+
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            if (isLocked && collision != null && collision.collider != null && !collision.collider.isTrigger)
+            {
+                FreezeCompletely();
+            }
+        }
+
+        private void OnCollisionStay2D(Collision2D collision)
+        {
+            if (isLocked && collision != null && collision.collider != null && !collision.collider.isTrigger)
+            {
+                FreezeCompletely();
+            }
+        }
+
+        private void FreezeCompletely()
+        {
+            if (boxBody == null)
+            {
+                return;
+            }
+
+            boxBody.linearVelocity = Vector2.zero;
+            boxBody.angularVelocity = 0f;
+            boxBody.constraints = RigidbodyConstraints2D.FreezeAll;
         }
     }
 }

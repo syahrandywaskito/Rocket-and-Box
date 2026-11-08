@@ -43,6 +43,9 @@ namespace ProjectRocket.Gameplay
         /// <summary>Cache collider trigger area pendaratan agar tidak lookup di FixedUpdate.</summary>
         private Collider2D areaCollider;
 
+        /// <summary>Cache collider fisik solid platform LandingZone tempat kedua thruster wajib menapak.</summary>
+        private Collider2D platformCollider;
+
         /// <summary>Nilai progres hold saat ini (0.0 sampai 1.0) untuk kebutuhan umpan balik visual.</summary>
         public float HoldProgress => holdTimer?.HoldProgress ?? 0f;
 
@@ -63,6 +66,26 @@ namespace ProjectRocket.Gameplay
             if (areaCollider != null)
             {
                 areaCollider.isTrigger = true;
+            }
+
+            ResolvePlatformCollider();
+        }
+
+        private void ResolvePlatformCollider()
+        {
+            if (platformCollider != null || transform.parent == null)
+            {
+                return;
+            }
+
+            Collider2D[] parentColliders = transform.parent.GetComponents<Collider2D>();
+            for (int i = 0; i < parentColliders.Length; i++)
+            {
+                if (parentColliders[i] != null && !parentColliders[i].isTrigger)
+                {
+                    platformCollider = parentColliders[i];
+                    break;
+                }
             }
         }
 
@@ -140,6 +163,7 @@ namespace ProjectRocket.Gameplay
             bool hasThrusterRight = false;
 
             if (areaCollider == null) areaCollider = GetComponent<Collider2D>();
+            ResolvePlatformCollider();
             Bounds areaBounds = areaCollider != null ? areaCollider.bounds : default;
 
             foreach (Collider2D col in activeRocketColliders)
@@ -163,15 +187,27 @@ namespace ProjectRocket.Gameplay
                 }
                 else if (objName == "Tip" || col.GetComponent<TipDetector>() != null)
                 {
+                    // Jika Tip menyentuh permukaan solid LandingZone, pendaratan tidak sah (roket hancur)
+                    if (platformCollider != null && col.IsTouching(platformCollider))
+                    {
+                        return false;
+                    }
                     hasTip = true;
                 }
                 else if (objName == "ThrusterLeft")
                 {
-                    hasThrusterLeft = true;
+                    // Pendaratan wajib menggunakan kedua thruster menapak pada permukaan solid LandingZone
+                    if (platformCollider == null || col.IsTouching(platformCollider))
+                    {
+                        hasThrusterLeft = true;
+                    }
                 }
                 else if (objName == "ThrusterRight")
                 {
-                    hasThrusterRight = true;
+                    if (platformCollider == null || col.IsTouching(platformCollider))
+                    {
+                        hasThrusterRight = true;
+                    }
                 }
             }
 

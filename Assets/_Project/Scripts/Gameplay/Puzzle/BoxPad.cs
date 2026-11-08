@@ -1,4 +1,4 @@
-﻿using ProjectRocket.Core;
+using ProjectRocket.Core;
 using ProjectRocket.Data;
 using UnityEngine;
 
@@ -239,7 +239,7 @@ namespace ProjectRocket.Gameplay
             }
 
             Box exitingBox = other.GetComponentInParent<Box>();
-            if (exitingBox != null && occupyingBoxes.Remove(exitingBox))
+            if (exitingBox != null && !exitingBox.IsLocked && occupyingBoxes.Remove(exitingBox))
             {
                 if (currentOccupyingBox == exitingBox)
                 {

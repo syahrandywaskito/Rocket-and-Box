@@ -21,7 +21,7 @@ namespace ProjectRocket.Gameplay
         [Header("Hazard Detection")]
 
         /// <summary>LayerMask lapisan objek berbahaya yang dapat menghancurkan Tip saat bersentuhan.</summary>
-        [SerializeField] private LayerMask hazardLayers;
+        [SerializeField] private LayerMask hazardLayers = 32513;
 
         /// <summary>Status apakah laporan tabrakan telah dikirimkan pada percobaan ronde ini.</summary>
         private bool hasReportedCrash;
@@ -51,14 +51,46 @@ namespace ProjectRocket.Gameplay
         /// <param name="collision">Data kontak tabrakan 2D.</param>
         private void OnCollisionEnter2D(Collision2D collision)
         {
+            TryEvaluateCollision(collision);
+        }
+
+        /// <summary>
+        /// Memastikan kontak fisik solid yang berkelanjutan pada Tip tetap terdeteksi.
+        /// </summary>
+        /// <param name="collision">Data kontak tabrakan 2D.</param>
+        private void OnCollisionStay2D(Collision2D collision)
+        {
+            TryEvaluateCollision(collision);
+        }
+
+        private void TryEvaluateCollision(Collision2D collision)
+        {
+            if (hasReportedCrash || collision == null)
+            {
+                return;
+            }
+
             // Di Unity 2D, collision.otherCollider adalah collider roket kita yang menyentuh rintangan.
-            // Jika yang menabrak bukan tipCollider (misal kapsul badan roket), abaikan tabrakan ini.
+            // Jika yang menabrak bukan tipCollider (misal kapsul badan roket atau thruster), abaikan tabrakan ini.
             if (tipCollider != null && collision.otherCollider != null && collision.otherCollider != tipCollider)
             {
                 return;
             }
 
-            EvaluateContact(collision.gameObject.layer);
+            Collider2D hitCollider = collision.collider;
+            if (hitCollider == null || hitCollider.isTrigger)
+            {
+                return;
+            }
+
+            // Box yang sedang dibawa roket tidak menghancurkan Tip
+            Box hitBox = hitCollider.GetComponentInParent<Box>();
+            if (hitBox != null && hitBox.IsCarried)
+            {
+                return;
+            }
+
+            EvaluateContact(hitCollider.gameObject.layer);
         }
 
         /// <summary>
@@ -67,18 +99,21 @@ namespace ProjectRocket.Gameplay
         /// <param name="otherCollider">Collider objek yang bersentuhan.</param>
         private void OnTriggerEnter2D(Collider2D otherCollider)
         {
-            // Trigger collider adalah area sensor non-solid (mis. LandingArea trigger, Pad trigger) dan bukan rintangan fisik fatal (PRD 3.4)
-            if (otherCollider == null || otherCollider.isTrigger)
+            // Trigger collider adalah area sensor non-solid (mis. LandingArea trigger, Pad trigger) dan bukan rintangan fisik fatal
+            if (hasReportedCrash || otherCollider == null || otherCollider.isTrigger)
             {
                 return;
             }
 
-            if (tipCollider != null)
+            if (tipCollider != null && !tipCollider.IsTouching(otherCollider))
             {
-                if (!tipCollider.IsTouching(otherCollider))
-                {
-                    return;
-                }
+                return;
+            }
+
+            Box hitBox = otherCollider.GetComponentInParent<Box>();
+            if (hitBox != null && hitBox.IsCarried)
+            {
+                return;
             }
 
             EvaluateContact(otherCollider.gameObject.layer);
@@ -102,27 +137,15 @@ namespace ProjectRocket.Gameplay
         }
 
         /// <summary>
-        /// Menentukan apakah suatu indeks layer terdaftar di dalam LayerMask rintangan.
+        /// Menentukan apakah suatu indeks layer terdaftar di dalam LayerMask rintangan solid.
+        /// Seluruh objek solid (Platform, Boundary, LandingZone, StartPad, BoxSpawnPad, SwitchPad, Door, Box tidak dibawa) menghancurkan Tip.
         /// </summary>
         /// <param name="layer">Nomor layer yang diuji.</param>
         /// <returns>True jika layer termasuk target rintangan berbahaya.</returns>
         private bool IsHazardLayer(int layer)
         {
-            // LandingZone, LandingArea, dan StartPad adalah Safe Zone resmi: tidak pernah dianggap berbahaya bagi Tip (PRD 3.3 & 3.4, ARCHITECTURE 10)
-            int landingZoneLayer = LayerMask.NameToLayer("LandingZone");
-            if (landingZoneLayer != -1 && layer == landingZoneLayer)
-            {
-                return false;
-            }
-
             int landingAreaLayer = LayerMask.NameToLayer("LandingArea");
             if (landingAreaLayer != -1 && layer == landingAreaLayer)
-            {
-                return false;
-            }
-
-            int startPadLayer = LayerMask.NameToLayer("StartPad");
-            if (startPadLayer != -1 && layer == startPadLayer)
             {
                 return false;
             }

@@ -69,11 +69,10 @@ namespace ProjectRocket.Gameplay
         /// <returns>True jika layer termasuk badan roket yang sah.</returns>
         private bool IsRocketBodyLayer(int layer)
         {
-            // Semua bagian roket (termasuk Tip) sah mendarat di Safe Zone
             int tipLayer = LayerMask.NameToLayer("Tip");
             if (tipLayer != -1 && layer == tipLayer)
             {
-                return true;
+                return false;
             }
 
             return (rocketBodyLayers.value & (1 << layer)) != 0;

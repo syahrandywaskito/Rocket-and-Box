@@ -634,6 +634,7 @@ Aturan:
 | Hal | Catatan |
 |---|---|
 | Target build | Unity **WebGL** |
+| Pengemasan `.zip` (itch.io) | **Wajib menggunakan forward slash (`/`)** pada path internal `.zip` (`index.html`, `Build/WebGL.loader.js`, `Build/WebGL.data`, `Build/WebGL.framework.js`, `Build/WebGL.wasm`). Dilarang menggunakan `Compress-Archive` PowerShell 5.1 yang menghasilkan backslash (`Build\...`), karena server Linux itch.io tidak mengenalinya sebagai folder `Build/` sehingga memicu 404 Not Found dan game stuck di layar `Loading...` **[DECIDED v0.45]** |
 | Ukuran build | Kompresi **Brotli + Decompression Fallback** (`WebGLCompressionFormat.Brotli`, `decompressionFallback = true`) pada build Release agar ukuran unduhan sangat kecil dan aman di CDN portal web (itch.io) |
 | Performa mobile | Unity WebGL di mobile browser didukung dengan batasan (memori, ukuran build). **Wajib dites di perangkat mobile nyata**, bukan hanya di PC. |
 | Layout layar | **Landscape** **[DECIDED]**; Level Frame 16:9 (32 x 18 unit, referensi 1280 x 720 px); kamera orthographic statis yang menyesuaikan rasio layar lewat `LevelCameraFitter` (lihat 7.5); Control Safe Zone di 9.1 |

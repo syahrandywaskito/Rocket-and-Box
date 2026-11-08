@@ -1,4 +1,4 @@
-﻿using ProjectRocket.Core;
+using ProjectRocket.Core;
 using UnityEngine;
 
 namespace ProjectRocket.Gameplay
@@ -68,6 +68,10 @@ namespace ProjectRocket.Gameplay
         protected override void OnMatchingBoxEnter(Box box)
         {
             base.OnMatchingBoxEnter(box);
+            if (box != null)
+            {
+                box.LockOnSwitchPad();
+            }
             UpdateSwitchState();
             OnCountChanged?.Invoke(OccupyingBoxCount, requiredBoxCount);
         }
