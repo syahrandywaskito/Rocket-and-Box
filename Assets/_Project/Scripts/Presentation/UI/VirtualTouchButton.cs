@@ -24,7 +24,7 @@ namespace ProjectRocket.Presentation.UI
         [Range(0.1f, 1f)] [SerializeField] private float normalAlpha = 0.35f;
 
         /// <summary>Nilai opasitas tombol saat ditekan (0 sampai 1).</summary>
-        [Range(0.1f, 1f)] [SerializeField] private float pressedAlpha = 0.75f;
+        [Range(0.1f, 1f)] [SerializeField] private float pressedAlpha = 1f;
 
         /// <summary>ID pointer/jari yang sedang menahan tombol ini.</summary>
         private int activePointerId = NoPointerId;

@@ -104,9 +104,10 @@ namespace ProjectRocket.Presentation.UI
 
         private void InitializeScreens()
         {
-            // Jika berada di scene gameplay murni tanpa menu screens, abaikan routing menu
+            // Jika berada di scene gameplay murni tanpa menu screens, langsung aktifkan HUD di Awake sebelum LevelLoader.Start()
             if (mainMenuScreen == null && levelSelectScreen == null)
             {
+                ShowHUD();
                 return;
             }
 
@@ -432,6 +433,15 @@ namespace ProjectRocket.Presentation.UI
         public void ApplyEditorScreen(MainMenuEditorScreen screen)
         {
             activeEditorScreen = screen;
+
+            if (mainMenuScreen == null && levelSelectScreen == null)
+            {
+                if (hudScreen != null) hudScreen.gameObject.SetActive(true);
+                if (pauseMenuScreen != null) pauseMenuScreen.gameObject.SetActive(false);
+                if (settingsScreen != null) settingsScreen.gameObject.SetActive(false);
+                return;
+            }
+
             bool isMainMenu = screen == MainMenuEditorScreen.MainMenu;
 
             if (mainMenuScreen != null) mainMenuScreen.gameObject.SetActive(isMainMenu);

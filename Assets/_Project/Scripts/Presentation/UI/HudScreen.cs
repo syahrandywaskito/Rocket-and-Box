@@ -93,6 +93,10 @@ namespace ProjectRocket.Presentation.UI
             if (onLevelLoadedChannel != null)
             {
                 onLevelLoadedChannel.OnEventRaised += HandleLevelLoaded;
+                if (onLevelLoadedChannel.TryGetLastValue(out LevelData lastLevel) && lastLevel != null)
+                {
+                    HandleLevelLoaded(lastLevel);
+                }
             }
 
             if (gameStateChannel != null)
