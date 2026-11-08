@@ -29,7 +29,6 @@ namespace ProjectRocket.Tests.EditMode
         public void CalculateFitOrthoSize_Narrow4x3_ReturnsRequiredByWidth()
         {
             // Pada rasio 4:3 (1.3333f), tinggi kamera harus bertambah agar lebar 32 unit tetap terlihat penuh
-            // requiredByWidth = (32 * 0.5) / (4/3) = 16 / 1.3333 = 12.0f
             float frameWidth = 32f;
             float frameHeight = 18f;
             float screenAspect = 4f / 3f;
@@ -55,8 +54,6 @@ namespace ProjectRocket.Tests.EditMode
         [Test]
         public void ClampCameraPosition_ViewportWiderThanFrame_ClampsXToZero()
         {
-            // Jika lebar pandangan kamera (ortho 9 * aspect 20/9 = 20 * 2 = 40 unit) lebih lebar dari frame 32 unit,
-            // posisi X harus dikunci di 0 agar seimbang di tengah
             float orthoSize = 9f;
             float screenAspect = 20f / 9f;
             float frameWidth = 32f;
@@ -66,22 +63,18 @@ namespace ProjectRocket.Tests.EditMode
             Vector3 clamped = LevelCameraMath.ClampCameraPosition(target, orthoSize, screenAspect, frameWidth, frameHeight, -10f);
 
             Assert.AreEqual(0f, clamped.x, Tolerance);
-            Assert.AreEqual(0f, clamped.y, Tolerance); // Tinggi juga 18 = 18, jadi Y juga terkunci di 0
+            Assert.AreEqual(0f, clamped.y, Tolerance);
             Assert.AreEqual(-10f, clamped.z, Tolerance);
         }
 
         [Test]
         public void ClampCameraPosition_ZoomedIn_ClampsWithinLevelBoundaries()
         {
-            // Zoomed-in: orthoSize = 6.8f, Aspect 16:9 (1.777f)
-            // halfCamHeight = 6.8f, halfFrameHeight = 9.0f -> minY = -2.2f, maxY = +2.2f
-            // halfCamWidth = 6.8 * (16/9) = ~12.088f, halfFrameWidth = 16.0f -> minX = -3.911f, maxX = +3.911f
             float orthoSize = 6.8f;
             float screenAspect = 16f / 9f;
             float frameWidth = 32f;
             float frameHeight = 18f;
 
-            // Target di luar batas kanan atas ekstrem (100, 100)
             Vector2 extremeTarget = new Vector2(100f, 100f);
             Vector3 clamped = LevelCameraMath.ClampCameraPosition(extremeTarget, orthoSize, screenAspect, frameWidth, frameHeight, -10f);
 
@@ -97,7 +90,7 @@ namespace ProjectRocket.Tests.EditMode
         public void ApplyDeadZone_InsideDeadZone_AnchorDoesNotMove()
         {
             Vector2 anchor = new Vector2(5f, 5f);
-            Vector2 deadZone = new Vector2(2f, 2f); // Toleransi radius +/- 1.0f
+            Vector2 deadZone = new Vector2(2f, 2f);
 
             Vector2 playerInside = new Vector2(5.5f, 4.7f);
             Vector2 newAnchor = LevelCameraMath.ApplyDeadZone(anchor, playerInside, deadZone);
@@ -110,14 +103,86 @@ namespace ProjectRocket.Tests.EditMode
         public void ApplyDeadZone_ExceedsDeadZone_AnchorFollowsByDelta()
         {
             Vector2 anchor = new Vector2(0f, 0f);
-            Vector2 deadZone = new Vector2(2f, 2f); // Toleransi +/- 1.0f
+            Vector2 deadZone = new Vector2(2f, 2f);
 
-            // Bergerak ke X = 3.0f (melebihi batas +1.0f sebesar 2.0f)
             Vector2 playerOutside = new Vector2(3f, 0f);
             Vector2 newAnchor = LevelCameraMath.ApplyDeadZone(anchor, playerOutside, deadZone);
 
-            Assert.AreEqual(2f, newAnchor.x, Tolerance); // 3f - 1f = 2f
+            Assert.AreEqual(2f, newAnchor.x, Tolerance);
             Assert.AreEqual(0f, newAnchor.y, Tolerance);
+        }
+
+        [Test]
+        public void IsMobileFramingEligible_DesktopKeyboard_ReturnsFalse()
+        {
+            // Di desktop PC dengan keyboard, kamera hybrid mobile tidak boleh aktif
+            bool eligible = LevelCameraMath.IsMobileFramingEligible(isMobilePlatform: false, isTouchScheme: false);
+            Assert.IsFalse(eligible);
+        }
+
+        [Test]
+        public void IsMobileFramingEligible_MobilePlatform_ReturnsTrue()
+        {
+            bool eligible = LevelCameraMath.IsMobileFramingEligible(isMobilePlatform: true, isTouchScheme: false);
+            Assert.IsTrue(eligible);
+        }
+
+        [Test]
+        public void IsMobileFramingEligible_TouchControlScheme_ReturnsTrue()
+        {
+            bool eligible = LevelCameraMath.IsMobileFramingEligible(isMobilePlatform: false, isTouchScheme: true);
+            Assert.IsTrue(eligible);
+        }
+
+        [Test]
+        public void IsMobileFramingEligible_FeatureDisabled_ReturnsFalse()
+        {
+            bool eligible = LevelCameraMath.IsMobileFramingEligible(isMobilePlatform: true, isTouchScheme: true, enableMobileFraming: false);
+            Assert.IsFalse(eligible);
+        }
+
+        [Test]
+        public void ResolveTargetOrthoSize_PC_AlwaysReturnsFitOrthoSize()
+        {
+            // PC: Baik saat isZoomedIn true maupun false, tetap mengembalikan fitOrthoSize normal (9.0f)
+            float orthoSizeZoomed = LevelCameraMath.ResolveTargetOrthoSize(isMobile: false, isZoomedIn: true, mobileZoomSize: 6.8f, fitOrthoSize: 9f);
+            float orthoSizeNormal = LevelCameraMath.ResolveTargetOrthoSize(isMobile: false, isZoomedIn: false, mobileZoomSize: 6.8f, fitOrthoSize: 9f);
+
+            Assert.AreEqual(9f, orthoSizeZoomed, Tolerance);
+            Assert.AreEqual(9f, orthoSizeNormal, Tolerance);
+        }
+
+        [Test]
+        public void ResolveTargetOrthoSize_Mobile_ReturnsZoomWhenZoomedIn()
+        {
+            float orthoSizeZoomed = LevelCameraMath.ResolveTargetOrthoSize(isMobile: true, isZoomedIn: true, mobileZoomSize: 6.8f, fitOrthoSize: 9f);
+            float orthoSizeOverview = LevelCameraMath.ResolveTargetOrthoSize(isMobile: true, isZoomedIn: false, mobileZoomSize: 6.8f, fitOrthoSize: 9f);
+
+            Assert.AreEqual(6.8f, orthoSizeZoomed, Tolerance);
+            Assert.AreEqual(9f, orthoSizeOverview, Tolerance);
+        }
+
+        [Test]
+        public void ResolveCameraPosition_PC_AlwaysReturnsBasePosition()
+        {
+            Vector3 basePos = new Vector3(0f, 0f, -10f);
+            Vector2 rocketPos = new Vector2(10f, 5f);
+
+            // PC: Meskipun target bergerak jauh, posisi kamera selalu tetap di pusat (0, 0, -10)
+            Vector3 pos = LevelCameraMath.ResolveCameraPosition(
+                isMobile: false,
+                isFollowing: true,
+                rocketPos,
+                orthoSize: 6.8f,
+                screenAspect: 16f / 9f,
+                frameWidth: 32f,
+                frameHeight: 18f,
+                basePos
+            );
+
+            Assert.AreEqual(0f, pos.x, Tolerance);
+            Assert.AreEqual(0f, pos.y, Tolerance);
+            Assert.AreEqual(-10f, pos.z, Tolerance);
         }
     }
 }

@@ -4,9 +4,72 @@ namespace ProjectRocket.Core
 {
     /// <summary>
     /// Logika matematika murni untuk perhitungan framing, pembatasan ruang pandang (clamping), dan dead-zone kamera level.
+    /// Memastikan fitur zoom dan follow hanya berhak aktif pada versi mobile, sementara versi PC tetap normal satu layar (one screen).
     /// </summary>
     public static class LevelCameraMath
     {
+        /// <summary>
+        /// Menentukan apakah fitur kamera hybrid mobile (zoom dan camera follow) berhak aktif.
+        /// Di PC (desktop / kendali keyboard) selalu mengembalikan false agar tetap normal satu layar penuh.
+        /// </summary>
+        /// <param name="isMobilePlatform">Status apakah berjalan di platform mobile (Application.isMobilePlatform).</param>
+        /// <param name="isTouchScheme">Status apakah skema kontrol sentuh aktif (ControlScheme.Touch).</param>
+        /// <param name="enableMobileFraming">Konfigurasi toggle pengaktifan framing mobile.</param>
+        /// <returns>True jika perangkat teridentifikasi sebagai mobile/touch dan fitur diaktifkan.</returns>
+        public static bool IsMobileFramingEligible(bool isMobilePlatform, bool isTouchScheme, bool enableMobileFraming = true)
+        {
+            if (!enableMobileFraming)
+            {
+                return false;
+            }
+
+            return isMobilePlatform || isTouchScheme;
+        }
+
+        /// <summary>
+        /// Menentukan ukuran ortografik kamera yang harus digunakan:
+        /// Di PC selalu mengembalikan fitOrthoSize (normal satu layar penuh),
+        /// di Mobile mengembalikan mobileZoomSize jika dalam keadaan zoom-in, atau fitOrthoSize jika overview.
+        /// </summary>
+        /// <param name="isMobile">Status apakah mode mobile sedang aktif.</param>
+        /// <param name="isZoomedIn">Status apakah sedang dalam kondisi zoom-in.</param>
+        /// <param name="mobileZoomSize">Ukuran ortografik zoom-in khusus mobile.</param>
+        /// <param name="fitOrthoSize">Ukuran ortografik normal satu layar penuh.</param>
+        /// <returns>Nilai ukuran ortografik kamera yang sesuai.</returns>
+        public static float ResolveTargetOrthoSize(bool isMobile, bool isZoomedIn, float mobileZoomSize, float fitOrthoSize)
+        {
+            if (!isMobile || !isZoomedIn)
+            {
+                return fitOrthoSize;
+            }
+
+            return mobileZoomSize;
+        }
+
+        /// <summary>
+        /// Menentukan posisi kamera acuan:
+        /// Di PC selalu mengembalikan basePosition (0, 0, cameraZ) statis normal satu layar,
+        /// di Mobile mengembalikan posisi clamped target roket jika follow aktif.
+        /// </summary>
+        /// <param name="isMobile">Status apakah mode mobile sedang aktif.</param>
+        /// <param name="isFollowing">Status apakah mode follow roket sedang aktif.</param>
+        /// <param name="targetPosition">Posisi dunia target roket.</param>
+        /// <param name="orthoSize">Ukuran ortografik kamera saat ini.</param>
+        /// <param name="screenAspect">Rasio aspek layar saat ini.</param>
+        /// <param name="frameWidth">Lebar total frame level dalam satuan world unit.</param>
+        /// <param name="frameHeight">Tinggi total frame level dalam satuan world unit.</param>
+        /// <param name="basePosition">Posisi dasar default kamera di pusat level (0, 0, cameraZ).</param>
+        /// <returns>Posisi kamera yang sesuai.</returns>
+        public static Vector3 ResolveCameraPosition(bool isMobile, bool isFollowing, Vector2 targetPosition, float orthoSize, float screenAspect, float frameWidth, float frameHeight, Vector3 basePosition)
+        {
+            if (!isMobile || !isFollowing)
+            {
+                return basePosition;
+            }
+
+            return ClampCameraPosition(targetPosition, orthoSize, screenAspect, frameWidth, frameHeight, basePosition.z);
+        }
+
         /// <summary>
         /// Menghitung ukuran ortografik minimal agar seluruh Level Frame (lebar x tinggi) muat penuh di layar tanpa terpotong.
         /// </summary>

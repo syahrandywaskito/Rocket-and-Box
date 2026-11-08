@@ -308,7 +308,7 @@ MonoBehaviour:
   controlInputChannel: {fileID: 11400000, guid: 631e01ac4aba5184186892261c1c801c, type: 2}
   controlSchemeChangedChannel: {fileID: 11400000, guid: b5e6b389b0d5cbd45ab234855a9f4815, type: 2}
   enableMobileHybridCamera: 1
-  forceHybridInEditor: 1
+  forceHybridInEditor: 0
   mobileZoomOrthoSize: 6.8
   zoomTransitionDuration: 0.65
   followSmoothTime: 0.28

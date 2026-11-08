@@ -61,8 +61,8 @@ namespace ProjectRocket.Presentation
         /// <summary>Aktifkan sistem kamera hybrid (Overview lalu Zoom-Follow) khusus perangkat mobile.</summary>
         [SerializeField] private bool enableMobileHybridCamera = true;
 
-        /// <summary>Paksa mode kamera mobile selalu aktif di Unity Editor untuk memudahkan pengujian.</summary>
-        [SerializeField] private bool forceHybridInEditor = true;
+        /// <summary>Paksa mode kamera mobile selalu aktif di Unity Editor untuk memudahkan pengujian (default false agar PC normal one screen).</summary>
+        [SerializeField] private bool forceHybridInEditor = false;
 
         /// <summary>Ukuran ortografik kamera saat zoomed-in di mobile (Rekomendasi riset: 6.8).</summary>
         [SerializeField] private float mobileZoomOrthoSize = 6.8f;
@@ -261,6 +261,16 @@ namespace ProjectRocket.Presentation
         /// </summary>
         private void LateUpdate()
         {
+            if (!IsMobileFramingActive())
+            {
+                // Versi PC Desktop: Kamera 100% normal satu layar penuh (statis di pusat frame 32x18)
+                targetCamera.orthographicSize = overviewOrthoSize;
+                currentCameraPosition = baseCameraPosition;
+                currentFramingMode = CameraFramingMode.Overview;
+                ApplyCameraTransformWithShake();
+                return;
+            }
+
             UpdateFramingAndFollow();
             ApplyCameraTransformWithShake();
         }
@@ -316,21 +326,19 @@ namespace ProjectRocket.Presentation
         }
 
         /// <summary>
-        /// Memeriksa apakah mode kamera hybrid mobile sedang aktif berdasarkan skema kontrol dan konfigurasi.
+        /// Memeriksa apakah mode kamera hybrid mobile sedang aktif berdasarkan platform dan skema kontrol.
+        /// Di PC (desktop / kendali keyboard) selalu bernilai false agar gameplay tetap normal satu layar (one screen).
         /// </summary>
         private bool IsMobileFramingActive()
         {
-            if (!enableMobileHybridCamera)
-            {
-                return false;
-            }
-
             if (forceHybridInEditor && Application.isEditor)
             {
                 return true;
             }
 
-            return currentControlScheme == ControlScheme.Touch || Application.isMobilePlatform;
+            bool isTouch = currentControlScheme == ControlScheme.Touch;
+            bool isMobilePlatform = Application.isMobilePlatform;
+            return LevelCameraMath.IsMobileFramingEligible(isMobilePlatform, isTouch, enableMobileHybridCamera);
         }
 
         /// <summary>
@@ -356,10 +364,15 @@ namespace ProjectRocket.Presentation
         }
 
         /// <summary>
-        /// Memicu transisi zoom-in halus mendekati roket.
+        /// Memicu transisi zoom-in halus mendekati roket (hanya aktif di mobile/touch).
         /// </summary>
         public void TriggerFocusRocket()
         {
+            if (!IsMobileFramingActive())
+            {
+                return;
+            }
+
             hasTriggeredZoomForCurrentLevel = true;
             transitionStartTime = Time.time;
             transitionStartOrthoSize = targetCamera != null ? targetCamera.orthographicSize : overviewOrthoSize;
@@ -375,11 +388,16 @@ namespace ProjectRocket.Presentation
         }
 
         /// <summary>
-        /// Mengatur mode overview (preview peta penuh) secara manual (misal lewat tombol UI inspect).
+        /// Mengatur mode overview (preview peta penuh) secara manual (hanya aktif di mobile/touch).
         /// </summary>
         /// <param name="overview">True untuk kembali ke overview; false untuk kembali zoom-in ke roket.</param>
         public void SetOverviewMode(bool overview)
         {
+            if (!IsMobileFramingActive())
+            {
+                return;
+            }
+
             transitionStartTime = Time.time;
             transitionStartOrthoSize = targetCamera != null ? targetCamera.orthographicSize : overviewOrthoSize;
             transitionStartPosition = currentCameraPosition;
