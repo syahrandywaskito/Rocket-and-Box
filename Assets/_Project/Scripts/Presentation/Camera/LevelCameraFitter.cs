@@ -651,7 +651,8 @@ namespace ProjectRocket.Presentation
         }
 
         /// <summary>
-        /// Menyesuaikan skala background sprite level agar menutup seluruh lebar kamera pada rasio ultra-wide.
+        /// Menyesuaikan skala background sprite level agar menutup seluruh viewport kamera secara konsisten pada semua rasio layar (16:9, ultra-wide, maupun tall/portrait).
+        /// Menggunakan rasio cover simetris tanpa zoom paksa arbitrer agar piksel 1:1 tajam dan tidak melompat saat level restart.
         /// </summary>
         public void FitBackgroundToCamera()
         {
@@ -660,8 +661,9 @@ namespace ProjectRocket.Presentation
                 return;
             }
 
-            float screenAspect = (float)lastScreenWidth / Mathf.Max(1, lastScreenHeight);
-            float cameraHeight = targetCamera.orthographicSize * 2f;
+            float screenAspect = (float)Mathf.Max(1, lastScreenWidth) / Mathf.Max(1, lastScreenHeight);
+            float baseOrtho = overviewOrthoSize > 0f ? overviewOrthoSize : targetCamera.orthographicSize;
+            float cameraHeight = baseOrtho * 2f;
             float cameraWidth = cameraHeight * screenAspect;
 
             var renderers = Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None);
@@ -673,12 +675,14 @@ namespace ProjectRocket.Presentation
                     if (sr.sprite != null)
                     {
                         float baseWidth = sr.sprite.rect.width / sr.sprite.pixelsPerUnit;
-                        if (baseWidth > 0f && cameraWidth > baseWidth)
-                        {
-                            float factor = (cameraWidth / baseWidth) * 1.05f;
-                            Vector3 s = sr.transform.localScale;
-                            sr.transform.localScale = new Vector3(factor, factor, s.z);
-                        }
+                        float baseHeight = sr.sprite.rect.height / sr.sprite.pixelsPerUnit;
+
+                        float scaleX = baseWidth > 0f ? cameraWidth / baseWidth : 1f;
+                        float scaleY = baseHeight > 0f ? cameraHeight / baseHeight : 1f;
+                        float targetScale = Mathf.Max(1f, Mathf.Max(scaleX, scaleY));
+
+                        Vector3 s = sr.transform.localScale;
+                        sr.transform.localScale = new Vector3(targetScale, targetScale, s.z);
                     }
                 }
             }

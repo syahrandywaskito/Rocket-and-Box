@@ -45,6 +45,18 @@ namespace ProjectRocket.Gameplay
         public bool IsOpen => isOpen;
 
         /// <summary>
+        /// Mendapatkan komponen SwitchPad pengendali pintu ini (jika ada).
+        /// </summary>
+        public SwitchPad SwitchPad => switchPad;
+
+        /// <summary>
+        /// Mendapatkan warna modulasi sakelar SwitchPad pengendali atau putih jika netral.
+        /// </summary>
+        public Color LockColor => (switchPad != null) ? switchPad.GetCurrentModulateColor() : Color.white;
+
+        public Color GetLockColor() => LockColor;
+
+        /// <summary>
         /// Menginisialisasi komponen dan mencari dependensi secara otomatis jika belum diisi di Inspector.
         /// </summary>
         private void Awake()

@@ -9,6 +9,7 @@ namespace ProjectRocket.Core
     public interface IDoorStateProvider
     {
         bool IsOpen { get; }
+        Color LockColor { get; }
         event Action<bool> OnDoorStateChanged;
     }
 

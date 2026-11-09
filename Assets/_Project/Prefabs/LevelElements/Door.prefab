@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2120000000000040}
   - component: {fileID: 6100000000000040}
   - component: {fileID: 1140000000000040}
+  - component: {fileID: 4865999356532074454}
   m_Layer: 13
   m_Name: Door
   m_TagString: Untagged
@@ -162,3 +163,37 @@ MonoBehaviour:
   - {fileID: -1382931120166314925, guid: f57d4faa08d68d248957444216d73568, type: 3}
   - {fileID: 994114298050677689, guid: 922a67e813fe9ec4ab5a30d60d908e68, type: 3}
   animationFps: 4
+--- !u!114 &4865999356532074454
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000000000000040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89aef5b05d0acdb4bba872a433b81201, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.Visual.DoorVisual
+  enablePopAnimation: 1
+  openPopDuration: 0.24
+  anticipationDuration: 0.05
+  anticipationScale: {x: 1.1, y: 0.92, z: 1}
+  overshootScale: {x: 0.92, y: 1.1, z: 1}
+  enableFlash: 1
+  flashDuration: 0.1
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  enableTerminalSparks: 1
+  sparkCoreColor: {r: 0.99215686, g: 0.94509804, b: 1, a: 1}
+  sparkParticleMaterial: {fileID: 2100000, guid: ab0c654ca90cefb4ca6bdc29dcb1591e, type: 2}
+  sortingLayerName: Default
+  sparkSortingOrderOffset: 15
+  enableSteamPuff: 1
+  steamColor: {r: 0.99215686, g: 0.94509804, b: 1, a: 1}
+  steamParticleMaterial: {fileID: 2100000, guid: eefbca9c2bbce8c46be82fdaee96b073, type: 2}
+  steamSortingOrderOffset: 12
+  enableCameraShake: 1
+  openShakeAmplitude: 0.1
+  openShakeDuration: 0.14
+  visualTransform: {fileID: 4000000000000040}
+  doorRenderer: {fileID: 2120000000000040}
