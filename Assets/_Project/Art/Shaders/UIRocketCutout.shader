@@ -4,7 +4,7 @@ Shader "ProjectRocket/UIRocketCutout"
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _CutoutTex ("Rocket Silhouette Texture", 2D) = "white" {}
-        _Color ("Outside Color", Color) = (0, 0, 0, 1)
+        _Color ("Outside Color", Color) = (0.078431, 0.039216, 0.203922, 1)
         _CutoutCenter ("Cutout Center Viewport UV", Vector) = (0.5, 0.5, 0, 0)
         _CutoutScale ("Cutout Scale", Float) = 0.0
         _CutoutAspect ("Cutout Width/Height Aspect", Float) = 0.6667

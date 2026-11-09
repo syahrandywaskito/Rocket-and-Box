@@ -16,6 +16,10 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private Canvas transitionCanvas;
 
+        [Header("Visual & Color")]
+        [Tooltip("Warna panel tirai transisi menu (default cel-shaded outline #140A34).")]
+        [SerializeField] private Color curtainColor = new Color32(20, 10, 52, 255);
+
         [Header("Sorting")]
         [Tooltip("Sorting order kanvas transisi agar selalu berada di paling depan seluruh UI dan objek 2D (Titlegame, ButtonPanel, MainMenuRocket).")]
         [SerializeField] private int sortingOrder = 900;
@@ -41,6 +45,19 @@ namespace ProjectRocket.Presentation.UI
             InitializeIfNeeded();
         }
 
+        private void OnValidate()
+        {
+            if (curtainImage == null && curtainRect != null)
+            {
+                curtainImage = curtainRect.GetComponent<Image>();
+            }
+
+            if (curtainImage != null)
+            {
+                curtainImage.color = curtainColor;
+            }
+        }
+
         private void InitializeIfNeeded()
         {
             if (isInitialized)
@@ -63,6 +80,11 @@ namespace ProjectRocket.Presentation.UI
             if (curtainImage == null && curtainRect != null)
             {
                 curtainImage = curtainRect.GetComponent<Image>();
+            }
+
+            if (curtainImage != null)
+            {
+                curtainImage.color = curtainColor;
             }
 
             if (canvasGroup == null)
@@ -103,6 +125,12 @@ namespace ProjectRocket.Presentation.UI
             }
 
             InitializeIfNeeded();
+
+            if (curtainImage != null)
+            {
+                curtainImage.color = curtainColor;
+            }
+
             gameObject.SetActive(true);
 
             if (transitionRoutine != null)

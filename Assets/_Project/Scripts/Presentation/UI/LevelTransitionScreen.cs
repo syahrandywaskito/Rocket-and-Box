@@ -58,8 +58,8 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Skala cutout saat berhenti membingkai badan roket di LandingZone (OQ-38).</summary>
         [SerializeField] private float holdFrameScale = 0.24f;
 
-        /// <summary>Warna area di luar lubang cutout (default hitam pekat #000000, A-67).</summary>
-        [SerializeField] private Color outsideColor = Color.black;
+        /// <summary>Warna area di luar lubang cutout (default cel-shaded outline #140A34, A-67).</summary>
+        [SerializeField] private Color outsideColor = new Color32(20, 10, 52, 255);
 
         /// <summary>Instance material runtime agar perubahan properti shader tidak mengotori asset material di disk.</summary>
         private Material runtimeCutoutMaterial;
@@ -97,6 +97,14 @@ namespace ProjectRocket.Presentation.UI
 
             InitializeCutoutMaterial();
             SetOverlayOpenImmediate();
+        }
+
+        private void OnValidate()
+        {
+            if (runtimeCutoutMaterial != null)
+            {
+                UpdateMaterialStaticProperties();
+            }
         }
 
         /// <summary>

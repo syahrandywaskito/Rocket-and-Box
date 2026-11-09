@@ -5640,6 +5640,7 @@ MonoBehaviour:
   curtainImage: {fileID: 984906278}
   canvasGroup: {fileID: 465923067}
   transitionCanvas: {fileID: 465923069}
+  curtainColor: {r: 0.078431375, g: 0.039215688, b: 0.20392157, a: 1}
   sortingOrder: 900
   coverDuration: 0.32
   holdDuration: 0.04
@@ -13934,7 +13935,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 1}
+  m_Color: {r: 0.078431375, g: 0.039215688, b: 0.20392157, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -14533,6 +14534,7 @@ MonoBehaviour:
   mainCurtainRect: {fileID: 1638651885}
   curtainImage: {fileID: 1638651886}
   transitionSprite: {fileID: 0}
+  curtainColor: {r: 0.078431375, g: 0.039215688, b: 0.20392157, a: 1}
   gameSession: {fileID: 11400000, guid: 53696453022046269cea7b754d86b677, type: 2}
   loadingIndicator: {fileID: 0}
   loadingText: {fileID: 0}
@@ -20913,7 +20915,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.05882353, g: 0.0627451, b: 0.05490196, a: 1}
+  m_Color: {r: 0.078431375, g: 0.039215688, b: 0.20392157, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -21137,6 +21139,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.UI.ScreenRouter
   activeEditorScreen: 0
+  activeEditorPlatform: 1
   gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
   onMainMenuRequestedChannel: {fileID: 11400000, guid: 6db868be339c20c459c9361dc9efcc75, type: 2}
   onLevelSelectRequestedChannel: {fileID: 11400000, guid: cd94fd5e14d141e884a6da54227e9969, type: 2}
@@ -21146,6 +21149,8 @@ MonoBehaviour:
   settingsScreen: {fileID: 2000000004}
   hudScreen: {fileID: 0}
   pauseMenuScreen: {fileID: 0}
+  tutorialPopupScreen: {fileID: 0}
+  touchButtonsUI: {fileID: 0}
   menuWipeTransition: {fileID: 465923066}
   mainMenuOnlyObjects:
   - {fileID: 123089704}

@@ -31,6 +31,10 @@ namespace ProjectRocket.Presentation.UI
         [Tooltip("Asset sprite kustom (ukuran 1280x720). Jika diisi, akan otomatis dipasang ke Image tirai.")]
         [SerializeField] private Sprite transitionSprite;
 
+        /// <summary>Warna panel tirai transisi saat tidak menggunakan sprite kustom (default #140A34).</summary>
+        [Tooltip("Warna panel tirai transisi (default #140A34).")]
+        [SerializeField] private Color curtainColor = new Color32(20, 10, 52, 255);
+
         /// <summary>Data sesi aktif untuk menandakan status transisi scene sedang berjalan.</summary>
         [SerializeField] private GameSession gameSession;
 
@@ -113,7 +117,7 @@ namespace ProjectRocket.Presentation.UI
         }
 
         /// <summary>
-        /// Memasang sprite kustom ke Image tirai jika disediakan oleh developer.
+        /// Memasang sprite kustom atau warna panel ke Image tirai.
         /// </summary>
         private void ApplyTransitionVisual()
         {
@@ -126,6 +130,10 @@ namespace ProjectRocket.Presentation.UI
             {
                 curtainImage.sprite = transitionSprite;
                 curtainImage.color = Color.white;
+            }
+            else
+            {
+                curtainImage.color = curtainColor;
             }
         }
 

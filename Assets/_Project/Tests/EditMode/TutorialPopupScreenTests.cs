@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using ProjectRocket.Data;
 using ProjectRocket.Presentation.UI;
+using System.Linq;
 using System.Reflection;
 using TMPro;
 using UnityEditor;
@@ -194,6 +195,25 @@ namespace ProjectRocket.Tests.EditMode
                 Assert.IsNotNull(tutorial.AnimationFrames[i], $"Frame {i + 1} must not be null.");
             }
             Assert.Greater(tutorial.FramesPerSecond, 0f, "FramesPerSecond must be greater than 0.");
+        }
+
+        [Test]
+        public void TutorialCargoBox_HasFourteenAnimationFramesConfiguredAndConfiguredOnLevelThree()
+        {
+            var tutorial = AssetDatabase.LoadAssetAtPath<TutorialData>("Assets/_Project/Data/Tutorials/Tutorial_CargoBox.asset");
+            Assert.IsNotNull(tutorial, "Tutorial_CargoBox.asset should exist.");
+            Assert.IsNotNull(tutorial.AnimationFrames, "AnimationFrames should not be null.");
+            Assert.AreEqual(14, tutorial.AnimationFrames.Length, "Tutorial 2 (CargoBox) should have 14 animation frames.");
+            for (int i = 0; i < tutorial.AnimationFrames.Length; i++)
+            {
+                Assert.IsNotNull(tutorial.AnimationFrames[i], $"CargoBox Frame {i + 1} must not be null.");
+            }
+            Assert.Greater(tutorial.FramesPerSecond, 0f, "FramesPerSecond must be greater than 0.");
+
+            var level3 = AssetDatabase.LoadAssetAtPath<LevelData>("Assets/_Project/Data/Levels/LevelData_03.asset");
+            Assert.IsNotNull(level3, "LevelData_03.asset should exist.");
+            Assert.IsNotNull(level3.Tutorials, "Level 3 tutorials list should not be null.");
+            Assert.IsTrue(level3.Tutorials.Contains(tutorial), "Level 3 must contain Tutorial_CargoBox.");
         }
 
         [Test]

@@ -19,6 +19,20 @@ MonoBehaviour:
   touchDescription: 'Approach the <color=#FF2E8A>Box</color> to attach the rope.
 
     Deliver the <color=#FF2E8A>Box</color> to the matching <color=#FF2E8A>Switch Pad</color> to open the <color=#FF2E8A>Door</color>!'
-  animationFrames: []
-  framesPerSecond: 8
+  animationFrames:
+  - {fileID: 544414207473594873, guid: dfbfa9818ad8dab45a512805ba56bf9d, type: 3}
+  - {fileID: 1587569858458291022, guid: 73161b7ed77f06a40b3b255059e3b6b2, type: 3}
+  - {fileID: 9200427064131513449, guid: 8bfb63c7e3160254d989d0db2cd51148, type: 3}
+  - {fileID: -1255265358052444960, guid: f495e97024b840246bb4040e34cf6910, type: 3}
+  - {fileID: 7771758070690192147, guid: b5657f4d872f745438be138ae88d8c02, type: 3}
+  - {fileID: -8678620932605479006, guid: 012f94ed53aae384fa0a4a63968ba545, type: 3}
+  - {fileID: -1880501589141084849, guid: 47b84fbd1476abb45baa1d5df033c1d4, type: 3}
+  - {fileID: -6283306566392983814, guid: e1b977ae760c9274c9feec5032ae0d62, type: 3}
+  - {fileID: -349498306462978946, guid: b477fd1f94c5c9541b2bae92d5df7e3c, type: 3}
+  - {fileID: -5234778387345573357, guid: f5da0c583912f684eab502d0d06dd935, type: 3}
+  - {fileID: 6531193188279085942, guid: 27a226292dd169d4bb4b2cffe54a59d3, type: 3}
+  - {fileID: -6365537034337175086, guid: 7932a88eee98ece4c96b3c18162b7520, type: 3}
+  - {fileID: -1311782702199458231, guid: b6f2adb4643eadb4e8e52ca96c94f00f, type: 3}
+  - {fileID: -3381756389549011362, guid: 765c0f8bff1027a4fb69439bdf45704a, type: 3}
+  framesPerSecond: 6
   transformAnimationPreset: 
