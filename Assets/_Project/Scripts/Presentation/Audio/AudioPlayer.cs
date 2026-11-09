@@ -46,6 +46,9 @@ namespace ProjectRocket.Presentation.Audio
         /// <summary>True jika musik latar sudah diminta diputar.</summary>
         private bool isMusicRequested;
 
+        /// <summary>Status apakah masukan thrust roket sedang aktif dari kontroler.</summary>
+        private bool isThrustActive;
+
         /// <summary>
         /// Meminta musik latar diputar saat objek mulai aktif.
         /// </summary>
@@ -80,6 +83,9 @@ namespace ProjectRocket.Presentation.Audio
         /// </summary>
         private void OnDisable()
         {
+            isThrustActive = false;
+            thrusterHandle.FadeOut();
+
             if (onControlInputChangedChannel != null)
             {
                 onControlInputChangedChannel.OnEventRaised -= HandleControlInputChanged;
@@ -118,15 +124,23 @@ namespace ProjectRocket.Presentation.Audio
         {
             if (input.Thrust)
             {
-                if (!thrusterHandle.IsPlaying())
+                if (!isThrustActive)
                 {
-                    thrusterHandle.Reset();
-                    RequestPlay(ThrusterEventId, thrusterHandle);
+                    isThrustActive = true;
+                    if (!thrusterHandle.IsPlaying())
+                    {
+                        thrusterHandle.Reset();
+                        RequestPlay(ThrusterEventId, thrusterHandle);
+                    }
                 }
             }
             else
             {
-                thrusterHandle.FadeOut();
+                if (isThrustActive)
+                {
+                    isThrustActive = false;
+                    thrusterHandle.FadeOut();
+                }
             }
         }
 
@@ -135,6 +149,7 @@ namespace ProjectRocket.Presentation.Audio
         /// </summary>
         private void HandleRocketDestroyed()
         {
+            isThrustActive = false;
             thrusterHandle.FadeOut();
             RequestPlay(CrashEventId, null);
         }
@@ -144,6 +159,7 @@ namespace ProjectRocket.Presentation.Audio
         /// </summary>
         private void HandleLevelCompleted()
         {
+            isThrustActive = false;
             thrusterHandle.FadeOut();
             RequestPlay(WinEventId, null);
         }

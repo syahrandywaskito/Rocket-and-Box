@@ -81,7 +81,7 @@ namespace ProjectRocket.Presentation.UI
                 EventSystem.current.SetSelectedGameObject(null);
             }
 
-            Selectable[] selectables = Object.FindObjectsByType<Selectable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Selectable[] selectables = Object.FindObjectsByType<Selectable>(FindObjectsInactive.Include);
             Navigation noneNav = new Navigation { mode = Navigation.Mode.None };
             for (int i = 0; i < selectables.Length; i++)
             {

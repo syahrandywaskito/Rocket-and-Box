@@ -101,3 +101,8 @@ Thumbs.db
 /[Aa]ssets/_Recovery.meta
 /[Aa]ssets/[Rr]esources/PerformanceTestRun*
 
+# Graphify knowledge graph outputs (isolated from Unity build)
+graphify-out/
+.graphify/
+
+

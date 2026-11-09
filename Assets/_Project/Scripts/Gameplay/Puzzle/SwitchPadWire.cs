@@ -354,7 +354,7 @@ namespace ProjectRocket.Gameplay
 
             if (doors == null || doors.Length == 0)
             {
-                doors = Object.FindObjectsByType<Door>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                doors = Object.FindObjectsByType<Door>(FindObjectsInactive.Include);
             }
 
             foreach (Door door in doors)
@@ -362,15 +362,10 @@ namespace ProjectRocket.Gameplay
                 if (door == null) continue;
 
                 // Cek apakah door ini terhubung ke parentSwitchPad
-                var switchPadField = typeof(Door).GetField("switchPad", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                if (switchPadField != null)
+                if (door.SwitchPad == parentSwitchPad)
                 {
-                    SwitchPad linkedPad = switchPadField.GetValue(door) as SwitchPad;
-                    if (linkedPad == parentSwitchPad)
-                    {
-                        targetDoor = door;
-                        break;
-                    }
+                    targetDoor = door;
+                    break;
                 }
             }
         }

@@ -37,14 +37,6 @@ namespace ProjectRocket.Core
     }
 
     /// <summary>
-    /// Kontrak abstraksi identitas warna puzzle untuk konsumsi komponen visual.
-    /// </summary>
-    public interface IBoxColorProvider
-    {
-        event Action OnColorDefinitionChanged;
-    }
-
-    /// <summary>
     /// Kontrak penyedia warna puzzle (Box atau Pad) untuk komponen visual.
     /// </summary>
     public interface IPuzzleColorEntity

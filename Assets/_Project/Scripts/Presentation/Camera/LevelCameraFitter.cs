@@ -666,7 +666,7 @@ namespace ProjectRocket.Presentation
             float cameraHeight = baseOrtho * 2f;
             float cameraWidth = cameraHeight * screenAspect;
 
-            var renderers = Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None);
+            var renderers = Object.FindObjectsByType<SpriteRenderer>();
             for (int i = 0; i < renderers.Length; i++)
             {
                 SpriteRenderer sr = renderers[i];
