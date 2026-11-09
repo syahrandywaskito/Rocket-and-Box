@@ -268,7 +268,7 @@ MonoBehaviour:
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
   m_RenderPostProcessing: 0
-  m_Antialiasing: 0
+  m_Antialiasing: 1
   m_AntialiasingQuality: 2
   m_StopNaN: 0
   m_Dithering: 0
@@ -1856,7 +1856,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1411191073
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2184,6 +2184,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ProjectRocket.Presentation::ProjectRocket.Presentation.UI.ScreenRouter
   activeEditorScreen: 0
+  activeEditorPlatform: 1
   gameStateChannel: {fileID: 11400000, guid: 49f73bcda44db6e5fb6c9ae68efe74cc, type: 2}
   onMainMenuRequestedChannel: {fileID: 0}
   onLevelSelectRequestedChannel: {fileID: 11400000, guid: cd94fd5e14d141e884a6da54227e9969, type: 2}
@@ -2194,6 +2195,7 @@ MonoBehaviour:
   hudScreen: {fileID: 2100000004}
   pauseMenuScreen: {fileID: 1387452052}
   tutorialPopupScreen: {fileID: 7291424314312245366}
+  touchButtonsUI: {fileID: 1411191074}
   menuWipeTransition: {fileID: 0}
   mainMenuOnlyObjects: []
 --- !u!114 &1706495894
@@ -2571,6 +2573,11 @@ MonoBehaviour:
   restartButton: {fileID: 2100000034}
   pauseCue: {fileID: 1244519699}
   restartCue: {fileID: 172466991}
+  previewPlatform: 1
+  mobilePausePosition: {x: -75, y: -60, z: 0}
+  mobileRestartPosition: {x: -160, y: -60, z: 0}
+  pcPausePosition: {x: -56.3, y: -45.6, z: 0}
+  pcRestartPosition: {x: -187.4, y: -47.2, z: 0}
   pauseButtonJuice: {fileID: 937979828}
   restartButtonJuice: {fileID: 2100000040}
 --- !u!1 &2100000010

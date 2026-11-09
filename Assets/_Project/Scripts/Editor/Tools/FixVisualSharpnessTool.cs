@@ -14,6 +14,7 @@ namespace ProjectRocket.Editor.Tools
     public static class FixVisualSharpnessTool
     {
         private const string RocketTexturesFolder = "Assets/_Project/Art/Rocket";
+        private const string LevelComponentTexturesFolder = "Assets/_Project/Art/LevelComponent";
         private const string UITexturesFolder = "Assets/_Project/Art/UI";
         private const string Renderer2DAssetPath = "Assets/Settings/Renderer2D.asset";
         private const string UniversalRPAssetPath = "Assets/Settings/UniversalRP.asset";
@@ -41,6 +42,7 @@ namespace ProjectRocket.Editor.Tools
             {
                 bool modified = false;
                 if (OptimizeRocketTextures() > 0) modified = true;
+                if (OptimizeLevelComponentTextures() > 0) modified = true;
                 if (OptimizeUITextures() > 0) modified = true;
                 if (PadButtonTextures(2) > 0) modified = true;
                 if (EnsureMSAADisabled()) modified = true;
@@ -58,6 +60,7 @@ namespace ProjectRocket.Editor.Tools
         public static void ApplyVisualSharpnessSettings()
         {
             int rocketCount = OptimizeRocketTextures();
+            int levelCompCount = OptimizeLevelComponentTextures();
             int uiCount = OptimizeUITextures();
             int padCount = PadButtonTextures(2);
             bool lightScaleUpdated = OptimizeRenderer2D();
@@ -67,33 +70,110 @@ namespace ProjectRocket.Editor.Tools
             AssetDatabase.Refresh();
 
             string message = $"Pengaturan ketajaman visual berhasil diterapkan!\n\n" +
-                             $"- Tekstur Roket dioptimasi: {rocketCount} file\n" +
-                             $"- Tekstur UI dioptimasi: {uiCount} file (Mipmap Kaiser, Trilinear, Uncompressed)\n" +
+                             $"- Tekstur Roket dioptimasi: {rocketCount} file (Uncompressed RGBA32, Bilinear, No Mipmaps)\n" +
+                             $"- Tekstur Level Component dioptimasi: {levelCompCount} file (Uncompressed RGBA32, Bilinear, No Mipmaps)\n" +
+                             $"- Tekstur UI dioptimasi: {uiCount} file (Uncompressed)\n" +
                              $"- Tombol diberi padding 2px: {padCount} file (Anti-aliased tilt)\n" +
                              $"- URP 2D Light Scale: {(lightScaleUpdated ? "1.0 (Full Res)" : "Sudah 1.0")}\n" +
                              $"- URP MSAA: {(msaaDisabled ? "Ditetapkan ke 1x (Disabled)" : "Sudah 1x (Disabled)")}\n\n" +
-                             $"UI tetap rapi tanpa pergeseran layout, dan tepi tombol saat tilt menjadi halus.";
+                             $"Seluruh sprite bergerak & beranimasi sekarang tajam tanpa artefak kompresi atau pixelated stepping.";
 
             Debug.Log($"[FixVisualSharpnessTool] {message}");
             EditorUtility.DisplayDialog("Visual Sharpness Applied", message, "OK");
         }
 
         /// <summary>
-        /// Mengoptimasi seluruh tekstur PNG di folder Assets/_Project/Art/Rocket agar tajam saat di-downscale.
+        /// Mengoptimasi seluruh tekstur PNG di folder Assets/_Project/Art/Rocket agar tajam tanpa blur mipmap atau kompresi.
         /// </summary>
         public static int OptimizeRocketTextures()
         {
-            return ApplyTextureSettings(RocketTexturesFolder, isUI: false);
+            return ApplyGameplayTextureSettings(RocketTexturesFolder);
+        }
+
+        /// <summary>
+        /// Mengoptimasi seluruh tekstur PNG di folder Assets/_Project/Art/LevelComponent agar tajam tanpa kompresi blok.
+        /// </summary>
+        public static int OptimizeLevelComponentTextures()
+        {
+            return ApplyGameplayTextureSettings(LevelComponentTexturesFolder);
         }
 
         /// <summary>
         /// Mengoptimasi seluruh tekstur PNG di folder Assets/_Project/Art/UI:
         /// - Background tetap terkompresi untuk menghemat memori WebGL.
-        /// - Tombol dan elemen UI menggunakan Mipmap Kaiser, Trilinear, dan Uncompressed.
+        /// - Tombol dan elemen UI menggunakan Uncompressed.
         /// </summary>
         public static int OptimizeUITextures()
         {
             return ApplyTextureSettings(UITexturesFolder, isUI: true);
+        }
+
+        /// <summary>
+        /// Menerapkan pengaturan tekstur gameplay 2D murni: Uncompressed RGBA32, Bilinear, tanpa Mipmaps.
+        /// Menghindari sampling lower-res mipmap dan artefak kompresi 4x4 blok DXT5/ASTC pada animasi & objek bergerak.
+        /// </summary>
+        public static int ApplyGameplayTextureSettings(string folder)
+        {
+            if (!Directory.Exists(folder))
+            {
+                Debug.LogWarning($"[FixVisualSharpnessTool] Folder tekstur tidak ditemukan: {folder}");
+                return 0;
+            }
+
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { folder });
+            int count = 0;
+
+            foreach (string guid in guids)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+                TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                if (importer == null) continue;
+
+                bool isModified = false;
+
+                // 1. Matikan mipmap untuk sprite 2D agar tidak blur/pixelated saat kamera zoom out
+                if (importer.mipmapEnabled)
+                {
+                    importer.mipmapEnabled = false;
+                    isModified = true;
+                }
+
+                // 2. Bilinear filtering untuk sampling lembut subpixel
+                if (importer.filterMode != FilterMode.Bilinear)
+                {
+                    importer.filterMode = FilterMode.Bilinear;
+                    isModified = true;
+                }
+
+                // 3. Kompresi Uncompressed (RGBA32) agar garis outline tajam tanpa artefak blok
+                if (importer.textureCompression != TextureImporterCompression.Uncompressed)
+                {
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    isModified = true;
+                }
+
+                // 4. Pastikan override platform WebGL & Standalone juga Uncompressed RGBA32
+                string[] platforms = new[] { "WebGL", "Standalone" };
+                foreach (string p in platforms)
+                {
+                    TextureImporterPlatformSettings settings = importer.GetPlatformTextureSettings(p);
+                    if (settings.overridden && (settings.format != TextureImporterFormat.RGBA32 || settings.textureCompression != TextureImporterCompression.Uncompressed))
+                    {
+                        settings.textureCompression = TextureImporterCompression.Uncompressed;
+                        settings.format = TextureImporterFormat.RGBA32;
+                        importer.SetPlatformTextureSettings(settings);
+                        isModified = true;
+                    }
+                }
+
+                if (isModified)
+                {
+                    importer.SaveAndReimport();
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private static int ApplyTextureSettings(string folder, bool isUI)

@@ -194,7 +194,7 @@ Shader "ProjectRocket/RocketScanLit"
 
             half4 RocketScanUnlitFragment(Varyings input) : SV_Target
             {
-                half4 texColor = SampleSpriteTexture(input.uv);
+                half4 texColor = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 half4 finalColor = texColor * input.color;
 
                 if (_ScanActive > 0.5)

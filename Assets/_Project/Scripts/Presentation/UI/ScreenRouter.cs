@@ -26,8 +26,14 @@ namespace ProjectRocket.Presentation.UI
         /// <summary>Pilihan screen yang aktif di Scene View saat proses editing di Unity Editor.</summary>
         [SerializeField] private MainMenuEditorScreen activeEditorScreen = MainMenuEditorScreen.MainMenu;
 
+        /// <summary>Pilihan pratinjau layout platform di Unity Editor untuk gameplay HUD (Auto, PC, atau Mobile).</summary>
+        [SerializeField] private PlatformPreviewMode activeEditorPlatform = PlatformPreviewMode.PC;
+
         /// <summary>Mendapatkan screen yang sedang aktif untuk editor view.</summary>
         public MainMenuEditorScreen ActiveEditorScreen => activeEditorScreen;
+
+        /// <summary>Mendapatkan mode platform yang sedang aktif untuk editor view.</summary>
+        public PlatformPreviewMode ActiveEditorPlatform => activeEditorPlatform;
 
         /// <summary>
         /// Menunjukkan apakah pop-up tutorial sedang aktif terbuka.
@@ -64,6 +70,7 @@ namespace ProjectRocket.Presentation.UI
         [SerializeField] private HudScreen hudScreen;
         [SerializeField] private PauseMenuScreen pauseMenuScreen;
         [SerializeField] private TutorialPopupScreen tutorialPopupScreen;
+        [SerializeField] private TouchButtonsUI touchButtonsUI;
 
         [Header("Menu Transitions")]
 
@@ -439,6 +446,7 @@ namespace ProjectRocket.Presentation.UI
                 if (hudScreen != null) hudScreen.gameObject.SetActive(true);
                 if (pauseMenuScreen != null) pauseMenuScreen.gameObject.SetActive(false);
                 if (settingsScreen != null) settingsScreen.gameObject.SetActive(false);
+                ApplyEditorPlatform(activeEditorPlatform);
                 return;
             }
 
@@ -453,11 +461,40 @@ namespace ProjectRocket.Presentation.UI
             UpdateMainMenuOnlyObjects(isMainMenu);
         }
 
+        /// <summary>
+        /// Menerapkan pratinjau layout platform di Unity Editor (Mobile vs PC).
+        /// </summary>
+        /// <param name="platform">Mode platform yang dipilih.</param>
+        public void ApplyEditorPlatform(PlatformPreviewMode platform)
+        {
+            activeEditorPlatform = platform;
+
+            if (hudScreen == null)
+            {
+                hudScreen = GetComponentInChildren<HudScreen>(true);
+            }
+            if (hudScreen != null)
+            {
+                hudScreen.ApplyPlatformPreview(platform);
+            }
+
+            if (touchButtonsUI == null)
+            {
+                touchButtonsUI = GetComponentInChildren<TouchButtonsUI>(true);
+            }
+            if (touchButtonsUI != null)
+            {
+                bool isMobile = platform == PlatformPreviewMode.Mobile;
+                touchButtonsUI.gameObject.SetActive(isMobile);
+            }
+        }
+
 #if UNITY_EDITOR
         private void OnValidate()
         {
             if (Application.isPlaying) return;
             ApplyEditorScreen(activeEditorScreen);
+            ApplyEditorPlatform(activeEditorPlatform);
         }
 #endif
     }

@@ -8,6 +8,16 @@ using UnityEngine.UI;
 namespace ProjectRocket.Presentation.UI
 {
     /// <summary>
+    /// Pilihan platform untuk keperluan preview & debugging layout di Inspector Unity Editor.
+    /// </summary>
+    public enum PlatformPreviewMode
+    {
+        Auto = 0,
+        PC = 1,
+        Mobile = 2
+    }
+
+    /// <summary>
     /// Tampilan HUD dalam gameplay: nomor level, tombol Pause, tombol Restart, dan shortcut keyboard.
     /// </summary>
     public class HudScreen : MonoBehaviour
@@ -44,6 +54,23 @@ namespace ProjectRocket.Presentation.UI
 
         [Tooltip("Petunjuk tombol pintas (cue) pada tombol Restart (misal [R]). Nonaktif di mobile.")]
         [SerializeField] private GameObject restartCue;
+
+        [Header("Editor Platform Preview")]
+        [Tooltip("Pilihan pratinjau layout platform di Unity Editor (Auto, PC, atau Mobile).")]
+        [SerializeField] private PlatformPreviewMode previewPlatform = PlatformPreviewMode.PC;
+
+        [Header("Button Positioning (Mobile vs PC)")]
+        [Tooltip("Posisi tombol Pause khusus di versi mobile (Vector3(-75, -60, 0)).")]
+        [SerializeField] private Vector3 mobilePausePosition = new Vector3(-75f, -60f, 0f);
+
+        [Tooltip("Posisi tombol Restart khusus di versi mobile (Vector3(-160, -60, 0)).")]
+        [SerializeField] private Vector3 mobileRestartPosition = new Vector3(-160f, -60f, 0f);
+
+        [Tooltip("Posisi tombol Pause di versi PC desktop.")]
+        [SerializeField] private Vector3 pcPausePosition = new Vector3(-56.3f, -45.6f, 0f);
+
+        [Tooltip("Posisi tombol Restart di versi PC desktop.")]
+        [SerializeField] private Vector3 pcRestartPosition = new Vector3(-187.4f, -47.2f, 0f);
 
         [Header("Button Juice References (Optional)")]
         [SerializeField] private MenuButtonJuice pauseButtonJuice;
@@ -208,14 +235,50 @@ namespace ProjectRocket.Presentation.UI
 
         private void HandleControlSchemeChanged(ControlScheme scheme)
         {
-            UpdateCueVisibility(scheme);
+            UpdateLayoutForScheme(scheme);
+        }
+
+        /// <summary>
+        /// Mengatur tata letak posisi tombol dan visibilitas cue shortcut berdasarkan skema kontrol (Mobile vs PC).
+        /// </summary>
+        /// <param name="scheme">Skema kontrol yang aktif (Keyboard desktop atau Touch mobile).</param>
+        public void UpdateLayoutForScheme(ControlScheme scheme)
+        {
+            bool isMobile = (scheme == ControlScheme.Touch) || MobileNavigationUtility.IsMobile;
+
+            if (pauseButton != null)
+            {
+                RectTransform rt = pauseButton.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    rt.anchoredPosition3D = isMobile ? mobilePausePosition : pcPausePosition;
+                }
+            }
+
+            if (restartButton != null)
+            {
+                RectTransform rt = restartButton.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    rt.anchoredPosition3D = isMobile ? mobileRestartPosition : pcRestartPosition;
+                }
+            }
+
+            // Cue key tombol pintas keyboard: wajib hide di mobile, aktif di PC
+            bool isPc = !isMobile && (scheme == ControlScheme.Keyboard);
+            if (pauseCue != null)
+            {
+                pauseCue.SetActive(isPc);
+            }
+            if (restartCue != null)
+            {
+                restartCue.SetActive(isPc);
+            }
         }
 
         private void UpdateCueVisibility(ControlScheme scheme)
         {
-            bool isPc = (scheme == ControlScheme.Keyboard) && !MobileNavigationUtility.IsMobile;
-            if (pauseCue != null) pauseCue.SetActive(isPc);
-            if (restartCue != null) restartCue.SetActive(isPc);
+            UpdateLayoutForScheme(scheme);
         }
 
         private void HandleLevelLoaded(LevelData levelData)
@@ -254,5 +317,41 @@ namespace ProjectRocket.Presentation.UI
                 onRestartRequestedChannel.RaiseEvent();
             }
         }
+
+        /// <summary>
+        /// Menerapkan pratinjau layout platform langsung di Unity Editor (Mobile vs PC).
+        /// </summary>
+        /// <param name="mode">Mode platform yang ingin dilihat (Auto, PC, atau Mobile).</param>
+        public void ApplyPlatformPreview(PlatformPreviewMode mode)
+        {
+            previewPlatform = mode;
+
+            bool isMobile;
+            switch (mode)
+            {
+                case PlatformPreviewMode.Mobile:
+                    isMobile = true;
+                    break;
+                case PlatformPreviewMode.PC:
+                    isMobile = false;
+                    break;
+                case PlatformPreviewMode.Auto:
+                default:
+                    isMobile = MobileNavigationUtility.IsMobile;
+                    break;
+            }
+
+            ControlScheme scheme = isMobile ? ControlScheme.Touch : ControlScheme.Keyboard;
+            UpdateLayoutForScheme(scheme);
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            if (Application.isPlaying) return;
+
+            ApplyPlatformPreview(previewPlatform);
+        }
+#endif
     }
 }
