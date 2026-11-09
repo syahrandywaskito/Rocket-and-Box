@@ -255,9 +255,9 @@ namespace ProjectRocket.Gameplay
         }
 
         /// <summary>
-        /// Mengunci Box saat sudah masuk ke dalam SwitchPad: tidak dapat diambil lagi oleh roket dan langsung dibekukan pergerakannya.
+        /// Mengunci status kargo agar tidak dapat diambil lagi oleh roket (misal saat proses konsumsi oleh pad).
         /// </summary>
-        public void LockOnSwitchPad()
+        public void Lock()
         {
             if (isLocked)
             {
@@ -270,48 +270,6 @@ namespace ProjectRocket.Gameplay
             {
                 ReleaseFromCarrier();
             }
-
-            if (boxBody != null)
-            {
-                boxBody.linearVelocity = new Vector2(0f, Mathf.Min(0f, boxBody.linearVelocity.y));
-                boxBody.angularVelocity = 0f;
-                boxBody.constraints = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
-            }
-
-            transform.rotation = Quaternion.identity;
-
-            if (boxCollider != null && boxCollider.IsTouchingLayers())
-            {
-                FreezeCompletely();
-            }
-        }
-
-        private void OnCollisionEnter2D(Collision2D collision)
-        {
-            if (isLocked && collision != null && collision.collider != null && !collision.collider.isTrigger)
-            {
-                FreezeCompletely();
-            }
-        }
-
-        private void OnCollisionStay2D(Collision2D collision)
-        {
-            if (isLocked && collision != null && collision.collider != null && !collision.collider.isTrigger)
-            {
-                FreezeCompletely();
-            }
-        }
-
-        private void FreezeCompletely()
-        {
-            if (boxBody == null)
-            {
-                return;
-            }
-
-            boxBody.linearVelocity = Vector2.zero;
-            boxBody.angularVelocity = 0f;
-            boxBody.constraints = RigidbodyConstraints2D.FreezeAll;
         }
     }
 }

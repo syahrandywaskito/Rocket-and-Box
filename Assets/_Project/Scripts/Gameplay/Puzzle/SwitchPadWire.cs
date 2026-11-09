@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using ProjectRocket.Core;
 using UnityEngine;
@@ -53,6 +54,31 @@ namespace ProjectRocket.Gameplay
 
         [Tooltip("Kunci posisi kabel ke anchor awal saat play mode agar kabel tidak ikut bergerak naik-turun oleh efek hover/bobbing SwitchPad.")]
         [SerializeField] private bool lockWireAnchorInPlayMode = true;
+
+        [Header("Data Signal Transmission")]
+        [Tooltip("Kecepatan partikel data merambat di sepanjang kabel (unit/detik).")]
+        [SerializeField] private float signalSpeed = 3.6f;
+
+        [Tooltip("Durasi minimal perambatan data (detik) agar visual selalu terbaca jelas.")]
+        [SerializeField] private float minSignalDuration = 1.05f;
+
+        [Tooltip("Durasi maksimal perambatan data (detik) agar pemain tidak menunggu terlalu lama.")]
+        [SerializeField] private float maxSignalDuration = 1.85f;
+
+        [Tooltip("Ukuran visual bulatan partikel data di kabel.")]
+        [SerializeField] private float signalParticleSize = 0.35f;
+
+        [Tooltip("Sprite untuk bulatan partikel data pulse (default: CircleParticle).")]
+        [SerializeField] private Sprite signalPulseSprite;
+
+        [Tooltip("Material partikel spark untuk percikan saat transmisi & tiba di pintu.")]
+        [SerializeField] private Material signalParticleMaterial;
+
+        private Coroutine transmitCoroutine;
+        private GameObject activeSignalRunner;
+        private bool isTransmitting;
+
+        public bool IsTransmitting => isTransmitting;
 
         private LineRenderer lineRenderer;
         private SwitchPad parentSwitchPad;
@@ -212,6 +238,7 @@ namespace ProjectRocket.Gameplay
 
         private void OnDisable()
         {
+            ResetSignal();
             if (colorEntity != null)
             {
                 colorEntity.OnColorChanged -= HandleColorChanged;
@@ -296,6 +323,18 @@ namespace ProjectRocket.Gameplay
                     lineRenderer.sharedMaterial = wireMaterial;
                 }
             }
+
+#if UNITY_EDITOR
+            if (signalPulseSprite == null)
+            {
+                signalPulseSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Rocket/CircleParticle.png");
+            }
+
+            if (signalParticleMaterial == null)
+            {
+                signalParticleMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/M_RocketSparkParticle.mat");
+            }
+#endif
         }
 
         /// <summary>
@@ -413,6 +452,313 @@ namespace ProjectRocket.Gameplay
             }
 
             lineRenderer.SetPosition(totalPoints - 1, endPos);
+        }
+
+        /// <summary>
+        /// Mentransmisikan partikel sinyal data di sepanjang jalur kabel LineRenderer menuju Door.
+        /// Saat partikel tiba di ujung Door, callback onArrivedAtDoor dipanggil (memicu terbukanya pintu).
+        /// </summary>
+        /// <param name="onArrivedAtDoor">Aksi yang dipanggil saat sinyal data sampai di terminal pintu.</param>
+        public void TransmitSignal(System.Action onArrivedAtDoor)
+        {
+            if (!Application.isPlaying || targetDoor == null)
+            {
+                onArrivedAtDoor?.Invoke();
+                return;
+            }
+
+            if (transmitCoroutine != null)
+            {
+                StopCoroutine(transmitCoroutine);
+            }
+
+            transmitCoroutine = StartCoroutine(TransmitSignalRoutine(onArrivedAtDoor));
+        }
+
+        private IEnumerator TransmitSignalRoutine(System.Action onArrivedAtDoor)
+        {
+            isTransmitting = true;
+
+            List<Vector3> points = new List<Vector3>();
+            points.Add(GetPadAttachWorldPosition());
+            if (waypoints != null)
+            {
+                for (int i = 0; i < waypoints.Count; i++)
+                {
+                    points.Add(GetWaypointWorldPosition(i));
+                }
+            }
+            points.Add(GetDoorAttachWorldPosition());
+
+            if (points.Count < 2)
+            {
+                isTransmitting = false;
+                transmitCoroutine = null;
+                onArrivedAtDoor?.Invoke();
+                yield break;
+            }
+
+            float totalDist = 0f;
+            for (int i = 0; i < points.Count - 1; i++)
+            {
+                totalDist += Vector3.Distance(points[i], points[i + 1]);
+            }
+
+            float duration = Mathf.Clamp(totalDist / Mathf.Max(1f, signalSpeed), minSignalDuration, maxSignalDuration);
+
+            Color coreColor = (lineRenderer != null) ? lineRenderer.startColor : Color.white;
+            Color brightGlowColor = Color.Lerp(coreColor, Color.white, 0.75f);
+            brightGlowColor.a = 1f;
+
+            // Buat objek visual runner partikel data yang meluncur di kabel
+            activeSignalRunner = new GameObject("WireSignalRunner");
+            activeSignalRunner.transform.position = points[0];
+
+            // 1. Halo aura luar bercahaya terang
+            GameObject haloObj = new GameObject("Halo");
+            haloObj.transform.SetParent(activeSignalRunner.transform, false);
+            SpriteRenderer haloSr = haloObj.AddComponent<SpriteRenderer>();
+            haloSr.sprite = signalPulseSprite ?? Resources.Load<Sprite>("UI/Skin/Knob.psd");
+            haloSr.color = new Color(brightGlowColor.r, brightGlowColor.g, brightGlowColor.b, 0.85f);
+            haloSr.sortingLayerName = sortingLayerName;
+            haloSr.sortingOrder = sortingOrder + 4;
+            haloObj.transform.localScale = Vector3.one * 1.55f;
+
+            // 2. Inti putih panas (white-hot core)
+            SpriteRenderer coreSr = activeSignalRunner.AddComponent<SpriteRenderer>();
+            coreSr.sprite = signalPulseSprite ?? Resources.Load<Sprite>("UI/Skin/Knob.psd");
+            coreSr.color = Color.white;
+            coreSr.sortingLayerName = sortingLayerName;
+            coreSr.sortingOrder = sortingOrder + 5;
+            activeSignalRunner.transform.localScale = Vector3.one * signalParticleSize;
+
+            // 3. Trail Renderer terang tanpa outline gelap
+            TrailRenderer trail = activeSignalRunner.AddComponent<TrailRenderer>();
+            trail.time = 0.32f;
+            trail.startWidth = signalParticleSize * 1.25f;
+            trail.endWidth = 0.04f;
+            trail.material = new Material(Shader.Find("Sprites/Default"));
+            trail.startColor = Color.white;
+            trail.endColor = new Color(brightGlowColor.r, brightGlowColor.g, brightGlowColor.b, 0f);
+            trail.sortingLayerName = sortingLayerName;
+            trail.sortingOrder = sortingOrder + 3;
+
+            // 4. Emitter percikan spark elektrik yang terus menyembur di sepanjang kabel
+            ParticleSystem sparkPs = activeSignalRunner.AddComponent<ParticleSystem>();
+            ParticleSystemRenderer sparkPsr = activeSignalRunner.GetComponent<ParticleSystemRenderer>();
+            sparkPsr.sortingLayerName = sortingLayerName;
+            sparkPsr.sortingOrder = sortingOrder + 6;
+            if (signalParticleMaterial != null)
+            {
+                sparkPsr.sharedMaterial = signalParticleMaterial;
+            }
+
+            var sparkMain = sparkPs.main;
+            sparkMain.simulationSpace = ParticleSystemSimulationSpace.World;
+            sparkMain.startColor = new ParticleSystem.MinMaxGradient(Color.white, brightGlowColor);
+            sparkMain.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 2.2f);
+            sparkMain.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.20f);
+            sparkMain.startLifetime = new ParticleSystem.MinMaxCurve(0.22f, 0.38f);
+            sparkMain.loop = true;
+
+            var sparkEmission = sparkPs.emission;
+            sparkEmission.rateOverTime = 0;
+            sparkEmission.rateOverDistance = 22;
+
+            var sparkShape = sparkPs.shape;
+            sparkShape.shapeType = ParticleSystemShapeType.Circle;
+            sparkShape.radius = 0.08f;
+
+            var sparkSizeOverLifetime = sparkPs.sizeOverLifetime;
+            sparkSizeOverLifetime.enabled = true;
+            AnimationCurve sparkCurve = new AnimationCurve();
+            sparkCurve.AddKey(0f, 1f);
+            sparkCurve.AddKey(1f, 0f);
+            sparkSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sparkCurve);
+
+            sparkPs.Play();
+
+            float elapsed = 0f;
+            float initialStartWidth = (lineRenderer != null) ? lineRenderer.startWidth : wireWidth;
+            float initialEndWidth = (lineRenderer != null) ? lineRenderer.endWidth : wireWidth;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+
+                Vector3 currentPos = SamplePolyline(points, totalDist, t);
+                if (activeSignalRunner != null)
+                {
+                    activeSignalRunner.transform.position = currentPos;
+                }
+
+                // Efek denyut ketebalan kabel saat sinyal energi data melintas
+                if (lineRenderer != null)
+                {
+                    float widthPulse = 1f + (0.35f * Mathf.Sin(t * Mathf.PI));
+                    lineRenderer.startWidth = initialStartWidth * widthPulse;
+                    lineRenderer.endWidth = initialEndWidth * widthPulse;
+                }
+
+                yield return null;
+            }
+
+            if (lineRenderer != null)
+            {
+                lineRenderer.startWidth = initialStartWidth;
+                lineRenderer.endWidth = initialEndWidth;
+            }
+
+            Vector3 arrivalPos = points[points.Count - 1];
+            if (activeSignalRunner != null)
+            {
+                activeSignalRunner.transform.position = arrivalPos;
+            }
+
+            // Letupan percikan spark terang tiba di terminal Door (tanpa partikel gelap)
+            SpawnArrivalSparkBurst(arrivalPos, brightGlowColor);
+
+            // Jeda mikro agar letupan terlihat mantap sebelum pintu terbuka
+            yield return new WaitForSeconds(0.10f);
+
+            if (activeSignalRunner != null)
+            {
+                Destroy(activeSignalRunner);
+                activeSignalRunner = null;
+            }
+
+            isTransmitting = false;
+            transmitCoroutine = null;
+
+            onArrivedAtDoor?.Invoke();
+        }
+
+        private Vector3 SamplePolyline(List<Vector3> points, float totalDist, float t)
+        {
+            if (points == null || points.Count == 0) return Vector3.zero;
+            if (points.Count == 1 || totalDist <= 0.0001f) return points[0];
+
+            float targetDist = t * totalDist;
+            float accumulated = 0f;
+
+            for (int i = 0; i < points.Count - 1; i++)
+            {
+                float segDist = Vector3.Distance(points[i], points[i + 1]);
+                if (accumulated + segDist >= targetDist)
+                {
+                    float segT = (segDist > 0.0001f) ? (targetDist - accumulated) / segDist : 0f;
+                    return Vector3.Lerp(points[i], points[i + 1], segT);
+                }
+                accumulated += segDist;
+            }
+
+            return points[points.Count - 1];
+        }
+
+        private void SpawnArrivalSparkBurst(Vector3 pos, Color color)
+        {
+            GameObject burstObj = new GameObject("WireArrivalBurst");
+            burstObj.transform.position = pos;
+
+            Color brightColor = Color.Lerp(color, Color.white, 0.45f);
+
+            // 1. Percikan spark utama berwarna cerah terang
+            ParticleSystem ps = burstObj.AddComponent<ParticleSystem>();
+            ParticleSystemRenderer psr = burstObj.GetComponent<ParticleSystemRenderer>();
+            psr.sortingLayerName = sortingLayerName;
+            psr.sortingOrder = sortingOrder + 15;
+            if (signalParticleMaterial != null)
+            {
+                psr.sharedMaterial = signalParticleMaterial;
+            }
+
+            var main = ps.main;
+            main.startColor = brightColor;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(3.6f, 6.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.24f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.40f);
+            main.loop = false;
+            main.playOnAwake = false;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 0;
+            emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 16) });
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.08f;
+
+            var sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            AnimationCurve sizeCurve = new AnimationCurve();
+            sizeCurve.AddKey(0f, 1f);
+            sizeCurve.AddKey(1f, 0f);
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+
+            // 2. Percikan spark inti putih terang (white-hot core, TIDAK ada partikel gelap)
+            GameObject coreObj = new GameObject("WireArrivalCoreSparks");
+            coreObj.transform.SetParent(burstObj.transform, false);
+
+            ParticleSystem corePs = coreObj.AddComponent<ParticleSystem>();
+            ParticleSystemRenderer corePsr = coreObj.GetComponent<ParticleSystemRenderer>();
+            corePsr.sortingLayerName = sortingLayerName;
+            corePsr.sortingOrder = sortingOrder + 16;
+            if (signalParticleMaterial != null)
+            {
+                corePsr.sharedMaterial = signalParticleMaterial;
+            }
+
+            var coreMain = corePs.main;
+            coreMain.startColor = Color.white;
+            coreMain.startSpeed = new ParticleSystem.MinMaxCurve(4.8f, 7.8f);
+            coreMain.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.18f);
+            coreMain.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.30f);
+            coreMain.loop = false;
+            coreMain.playOnAwake = false;
+
+            var coreEmission = corePs.emission;
+            coreEmission.rateOverTime = 0;
+            coreEmission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 10) });
+
+            var coreShape = corePs.shape;
+            coreShape.shapeType = ParticleSystemShapeType.Circle;
+            coreShape.radius = 0.06f;
+
+            var coreSizeOverLifetime = corePs.sizeOverLifetime;
+            coreSizeOverLifetime.enabled = true;
+            coreSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+
+            ps.Play();
+            corePs.Play();
+
+            Destroy(burstObj, 0.8f);
+        }
+
+        /// <summary>
+        /// Menghentikan dan mereset transmisi sinyal data (misal saat restart level).
+        /// </summary>
+        public void ResetSignal()
+        {
+            if (transmitCoroutine != null)
+            {
+                StopCoroutine(transmitCoroutine);
+                transmitCoroutine = null;
+            }
+
+            if (activeSignalRunner != null)
+            {
+                Destroy(activeSignalRunner);
+                activeSignalRunner = null;
+            }
+
+            if (lineRenderer != null)
+            {
+                lineRenderer.startWidth = wireWidth;
+                lineRenderer.endWidth = wireWidth;
+            }
+
+            isTransmitting = false;
         }
 
         private void OnDrawGizmosSelected()

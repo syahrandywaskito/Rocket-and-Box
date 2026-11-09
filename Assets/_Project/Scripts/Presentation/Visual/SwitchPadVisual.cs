@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using ProjectRocket.Core;
 using ProjectRocket.Data;
 using TMPro;
@@ -8,11 +10,21 @@ namespace ProjectRocket.Presentation.Visual
     /// <summary>
     /// Visual untuk entitas SwitchPad: merespons pemilihan warna (Red, Green, Blue, Orange, Any)
     /// dengan memperbarui warna modulasi body pad, sprite DropZone, simbol aksesibilitas,
-    /// semburan api thruster, serta efek melayang (hover bobbing) naik-turun halus (PRD 3.2, 10.2).
+    /// semburan api thruster, indikator Cue grid (Empty/Fill) di atas pad, serta efek melayang (hover bobbing) halus (PRD 3.2, 10.2).
     /// </summary>
     [ExecuteAlways]
     public class SwitchPadVisual : MonoBehaviour
     {
+        [System.Serializable]
+        public struct CueSpritePair
+        {
+            [Tooltip("Sprite indikator saat belum ada box yang masuk.")]
+            public Sprite empty;
+
+            [Tooltip("Sprite indikator saat box sudah masuk/diserap.")]
+            public Sprite fill;
+        }
+
         [Header("Renderers")]
 
         [Tooltip("SpriteRenderer utama body SwitchPad.")]
@@ -27,7 +39,7 @@ namespace ProjectRocket.Presentation.Visual
         [Tooltip("SpriteRenderer indikator sakelar (opsional).")]
         [SerializeField] private SpriteRenderer indicatorRenderer;
 
-        [Tooltip("Komponen teks counter jumlah box.")]
+        [Tooltip("Komponen teks counter jumlah box (disembunyikan saat menggunakan visual Cue).")]
         [SerializeField] private TextMeshPro counterText;
 
         [Header("DropZone Sprites")]
@@ -37,6 +49,40 @@ namespace ProjectRocket.Presentation.Visual
         [SerializeField] private Sprite dropZoneBlue;
         [SerializeField] private Sprite dropZoneOrange;
         [SerializeField] private Sprite dropZoneAny;
+
+        [Header("Cue Sprites")]
+
+        [Tooltip("Pasangan sprite Cue untuk tipe warna Merah.")]
+        [SerializeField] private CueSpritePair cueRed;
+
+        [Tooltip("Pasangan sprite Cue untuk tipe warna Hijau.")]
+        [SerializeField] private CueSpritePair cueGreen;
+
+        [Tooltip("Pasangan sprite Cue untuk tipe warna Biru.")]
+        [SerializeField] private CueSpritePair cueBlue;
+
+        [Tooltip("Pasangan sprite Cue untuk tipe warna Orange.")]
+        [SerializeField] private CueSpritePair cueOrange;
+
+        [Header("Cue Layout & Positioning")]
+
+        [Tooltip("Transform penampung (container) sprite cue di atas SwitchPad.")]
+        [SerializeField] private Transform cueContainer;
+
+        [Tooltip("Offset lokal posisi Cue relatif terhadap SwitchPad root (di atas pad).")]
+        [SerializeField] private Vector2 cueOffset = new Vector2(0f, 3.4f);
+
+        [Tooltip("Jarak horizontal antar Cue.")]
+        [SerializeField] private float cueSpacingX = 1.8f;
+
+        [Tooltip("Jarak vertikal antar baris Cue jika lebih dari satu baris.")]
+        [SerializeField] private float cueSpacingY = 1.8f;
+
+        [Tooltip("Jumlah kolom maksimal per baris sebelum membuat baris baru di atasnya.")]
+        [SerializeField] private int maxColumnsPerRow = 4;
+
+        [Tooltip("Ukuran skala visual tiap sprite cue.")]
+        [SerializeField] private float cueScale = 1.45f;
 
         [Header("Thruster Renderers & Flames (Optional)")]
 
@@ -74,13 +120,19 @@ namespace ProjectRocket.Presentation.Visual
         [Tooltip("Frekuensi gerak melayang naik turun.")]
         [SerializeField] private float hoverFrequency = 2.5f;
 
-        [Tooltip("Amplitudo naik turun dalam satuan unit dunia (tetap halus agar tidak mengganggu landing/box).")]
+        [Tooltip("Amplitudo naik turun dalam satuan unit dunia.")]
         [SerializeField] private float hoverAmplitude = 0.04f;
 
         [Tooltip("Intensitas efek push/jitter visual thruster.")]
         [SerializeField] private float thrusterPushAmount = 0.02f;
 
+        [Header("Box Absorption Particle")]
+        [Tooltip("Material partikel spark letupan saat box diserap.")]
+        [SerializeField] private Material sparkParticleMaterial;
+
         private readonly ParticleSystem.Particle[] particleBuffer = new ParticleSystem.Particle[64];
+        private readonly List<SpriteRenderer> activeCueRenderers = new List<SpriteRenderer>();
+
         private Vector3 initialLocalPos;
         private Vector3 thrusterLeftInitialLocalPos;
         private Vector3 thrusterRightInitialLocalPos;
@@ -104,6 +156,7 @@ namespace ProjectRocket.Presentation.Visual
             {
                 stateProvider.OnSwitchStateChanged += HandleSwitchStateChanged;
                 stateProvider.OnCountChanged += HandleCountChanged;
+                stateProvider.OnBoxAbsorbed += HandleBoxAbsorbed;
                 if (Application.isPlaying)
                 {
                     ApplyStateImmediate(stateProvider.IsActive);
@@ -124,6 +177,7 @@ namespace ProjectRocket.Presentation.Visual
             {
                 stateProvider.OnSwitchStateChanged -= HandleSwitchStateChanged;
                 stateProvider.OnCountChanged -= HandleCountChanged;
+                stateProvider.OnBoxAbsorbed -= HandleBoxAbsorbed;
             }
 
             if (colorEntity != null)
@@ -329,8 +383,22 @@ namespace ProjectRocket.Presentation.Visual
                 counterText = GetComponentInChildren<TextMeshPro>(true);
             }
 
+            if (cueContainer == null)
+            {
+                Transform existing = transform.Find("CueGrid");
+                if (existing != null)
+                {
+                    cueContainer = existing;
+                }
+            }
+
 #if UNITY_EDITOR
+            if (sparkParticleMaterial == null)
+            {
+                sparkParticleMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/M_RocketSparkParticle.mat");
+            }
             LoadDropZoneSpritesIfMissing();
+            LoadCueSpritesIfMissing();
 #endif
         }
 
@@ -348,7 +416,50 @@ namespace ProjectRocket.Presentation.Visual
             if (dropZoneAny == null)
                 dropZoneAny = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/LevelComponent/Switch Pad/DropZone_Any 1.png");
         }
+
+        private void LoadCueSpritesIfMissing()
+        {
+            if (cueRed.empty == null)
+                cueRed.empty = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/LevelComponent/Switch Pad/CueRed_Empty.png");
+            if (cueRed.fill == null)
+                cueRed.fill = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/LevelComponent/Switch Pad/CueRed_Fill.png");
+
+            if (cueGreen.empty == null)
+                cueGreen.empty = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/LevelComponent/Switch Pad/CueGreen_Empty.png");
+            if (cueGreen.fill == null)
+                cueGreen.fill = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/LevelComponent/Switch Pad/CueGreen_Fill.png");
+
+            if (cueBlue.empty == null)
+                cueBlue.empty = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/LevelComponent/Switch Pad/CueBlue_Empty.png");
+            if (cueBlue.fill == null)
+                cueBlue.fill = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/LevelComponent/Switch Pad/CueBlue_Fill.png");
+
+            if (cueOrange.empty == null)
+                cueOrange.empty = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/LevelComponent/Switch Pad/CueOrange_Empty.png");
+            if (cueOrange.fill == null)
+                cueOrange.fill = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/LevelComponent/Switch Pad/CueOrange_Fill.png");
+        }
 #endif
+
+        /// <summary>
+        /// Mengambil pasangan sprite Cue (Empty & Fill) yang sesuai dengan tipe warna.
+        /// </summary>
+        public CueSpritePair GetCuePair(BoxColorType type)
+        {
+            switch (type)
+            {
+                case BoxColorType.Red:
+                    return cueRed;
+                case BoxColorType.Green:
+                    return cueGreen;
+                case BoxColorType.Blue:
+                    return cueBlue;
+                case BoxColorType.Orange:
+                    return cueOrange;
+                default:
+                    return default;
+            }
+        }
 
         /// <summary>
         /// Mengambil sprite DropZone yang sesuai dengan BoxColorType.
@@ -373,7 +484,7 @@ namespace ProjectRocket.Presentation.Visual
         }
 
         /// <summary>
-        /// Menerapkan warna dan visual DropZone & simbol secara menyeluruh.
+        /// Menerapkan warna dan visual DropZone, simbol, serta Cue grid secara menyeluruh.
         /// </summary>
         public void ApplyVisual()
         {
@@ -425,14 +536,166 @@ namespace ProjectRocket.Presentation.Visual
             ApplyCelShadedGradient(flameLeft, padColor);
             ApplyCelShadedGradient(flameRight, padColor);
 
-            // 5. Perbarui status indikator & counter
-            if (stateProvider != null)
+            // 5. Perbarui status Cue indikator (menggantikan text counter)
+            int current = stateProvider != null ? stateProvider.CurrentCount : 0;
+            int required = stateProvider != null ? stateProvider.RequiredCount : 1;
+            UpdateCueDisplay(current, required);
+
+            if (stateProvider != null && Application.isPlaying)
             {
-                UpdateCounterDisplay(stateProvider.CurrentCount, stateProvider.RequiredCount);
-                if (Application.isPlaying)
+                ApplyStateImmediate(stateProvider.IsActive);
+            }
+        }
+
+        /// <summary>
+        /// Memperbarui tata letak dan sprite Cue grid (Empty / Fill) di atas SwitchPad.
+        /// </summary>
+        /// <param name="current">Jumlah box yang sudah masuk.</param>
+        /// <param name="required">Jumlah box yang dibutuhkan.</param>
+        public void UpdateCueDisplay(int current, int required)
+        {
+            if (counterText != null)
+            {
+                counterText.gameObject.SetActive(false);
+            }
+
+            BoxColorType colorType = colorEntity != null ? colorEntity.ColorType : BoxColorType.Red;
+            if (colorType == BoxColorType.Any)
+            {
+                ClearCueRenderers();
+                return;
+            }
+
+            CueSpritePair pair = GetCuePair(colorType);
+            if (pair.empty == null && pair.fill == null)
+            {
+                return;
+            }
+
+            EnsureCueContainer();
+            EnsureCueRendererCount(required);
+
+            int rows = Mathf.CeilToInt((float)required / maxColumnsPerRow);
+
+            for (int i = 0; i < required; i++)
+            {
+                if (i >= activeCueRenderers.Count) break;
+                SpriteRenderer sr = activeCueRenderers[i];
+                if (sr == null) continue;
+
+                int row = i / maxColumnsPerRow;
+                int col = i % maxColumnsPerRow;
+                int itemsInThisRow = Mathf.Min(maxColumnsPerRow, required - row * maxColumnsPerRow);
+                float rowStartX = -(itemsInThisRow - 1) * cueSpacingX * 0.5f;
+
+                float posX = rowStartX + col * cueSpacingX;
+                float posY = cueOffset.y + (rows - 1 - row) * cueSpacingY;
+
+                sr.transform.localPosition = new Vector3(posX, posY, -0.1f);
+                sr.transform.localScale = Vector3.one * cueScale;
+
+                bool isFilled = i < current;
+                Sprite targetSprite = isFilled ? pair.fill : pair.empty;
+
+                // Animasi juice pop jika baru berubah menjadi filled saat Play Mode
+                if (Application.isPlaying && isFilled && sr.sprite == pair.empty)
                 {
-                    ApplyStateImmediate(stateProvider.IsActive);
+                    StartCoroutine(AnimateCueFillPop(sr.transform));
                 }
+
+                sr.sprite = targetSprite;
+                sr.color = Color.white;
+                sr.sortingLayerName = "Default";
+                sr.sortingOrder = 7;
+                sr.gameObject.SetActive(true);
+            }
+        }
+
+        private IEnumerator AnimateCueFillPop(Transform cueTr)
+        {
+            if (cueTr == null) yield break;
+
+            float duration = 0.22f;
+            float elapsed = 0f;
+            Vector3 baseScale = Vector3.one * cueScale;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float scaleMultiplier = t < 0.4f
+                    ? Mathf.Lerp(1.0f, 1.35f, t / 0.4f)
+                    : Mathf.Lerp(1.35f, 1.0f, (t - 0.4f) / 0.6f);
+
+                if (cueTr != null)
+                {
+                    cueTr.localScale = baseScale * scaleMultiplier;
+                }
+                yield return null;
+            }
+
+            if (cueTr != null)
+            {
+                cueTr.localScale = baseScale;
+            }
+        }
+
+        private void EnsureCueContainer()
+        {
+            if (cueContainer == null)
+            {
+                Transform existing = transform.Find("CueGrid");
+                if (existing == null)
+                {
+                    GameObject newGo = new GameObject("CueGrid");
+                    newGo.transform.SetParent(transform, false);
+                    newGo.transform.localPosition = new Vector3(cueOffset.x, 0f, -0.1f);
+                    newGo.transform.localScale = Vector3.one;
+                    existing = newGo.transform;
+                }
+                cueContainer = existing;
+            }
+        }
+
+        private void EnsureCueRendererCount(int count)
+        {
+            if (cueContainer == null) return;
+
+            activeCueRenderers.Clear();
+            for (int i = 0; i < cueContainer.childCount; i++)
+            {
+                Transform child = cueContainer.GetChild(i);
+                SpriteRenderer sr = child.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                {
+                    activeCueRenderers.Add(sr);
+                }
+            }
+
+            while (activeCueRenderers.Count < count)
+            {
+                int index = activeCueRenderers.Count;
+                GameObject cueGo = new GameObject($"Cue_{index}");
+                cueGo.transform.SetParent(cueContainer, false);
+                SpriteRenderer sr = cueGo.AddComponent<SpriteRenderer>();
+                activeCueRenderers.Add(sr);
+            }
+
+            for (int i = count; i < activeCueRenderers.Count; i++)
+            {
+                if (activeCueRenderers[i] != null)
+                {
+                    activeCueRenderers[i].gameObject.SetActive(false);
+                }
+            }
+        }
+
+        private void ClearCueRenderers()
+        {
+            if (cueContainer == null) return;
+            for (int i = 0; i < cueContainer.childCount; i++)
+            {
+                cueContainer.GetChild(i).gameObject.SetActive(false);
             }
         }
 
@@ -477,26 +740,96 @@ namespace ProjectRocket.Presentation.Visual
 
         private void HandleCountChanged(int current, int required)
         {
-            UpdateCounterDisplay(current, required);
+            UpdateCueDisplay(current, required);
         }
 
-        private void UpdateCounterDisplay(int current, int required)
+        private void HandleBoxAbsorbed(Vector3 position, Color color)
         {
-            if (counterText == null)
+            PlayBoxAbsorbedEffect(position, color);
+        }
+
+        /// <summary>
+        /// Memunculkan letupan partikel spark terang cerah (tanpa siluet gelap) saat Box hilang.
+        /// </summary>
+        /// <param name="position">Posisi letupan partikel.</param>
+        /// <param name="color">Warna modulasi kargo Box.</param>
+        public void PlayBoxAbsorbedEffect(Vector3 position, Color color)
+        {
+            GameObject burstObj = new GameObject("BoxAbsorbBurst");
+            burstObj.transform.position = position;
+
+            Color brightColor = Color.Lerp(color, Color.white, 0.45f);
+
+            // 1. Percikan spark utama berwarna cerah terang
+            ParticleSystem ps = burstObj.AddComponent<ParticleSystem>();
+            ParticleSystemRenderer psr = burstObj.GetComponent<ParticleSystemRenderer>();
+            psr.sortingLayerName = padRenderer != null ? padRenderer.sortingLayerName : "Default";
+            psr.sortingOrder = (padRenderer != null ? padRenderer.sortingOrder : 0) + 15;
+            if (sparkParticleMaterial != null)
             {
-                return;
+                psr.sharedMaterial = sparkParticleMaterial;
             }
 
-            if (required > 1)
+            var main = ps.main;
+            main.startColor = brightColor;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(3.6f, 6.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.28f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.28f, 0.42f);
+            main.loop = false;
+            main.playOnAwake = false;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 0;
+            emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 16) });
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.12f;
+
+            var sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            AnimationCurve sizeCurve = new AnimationCurve();
+            sizeCurve.AddKey(0f, 1f);
+            sizeCurve.AddKey(1f, 0f);
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+
+            // 2. Percikan spark inti putih terang (white-hot sparks, TIDAK ada partikel gelap)
+            GameObject coreSparksObj = new GameObject("BoxAbsorbCoreSparks");
+            coreSparksObj.transform.SetParent(burstObj.transform, false);
+
+            ParticleSystem corePs = coreSparksObj.AddComponent<ParticleSystem>();
+            ParticleSystemRenderer corePsr = coreSparksObj.GetComponent<ParticleSystemRenderer>();
+            corePsr.sortingLayerName = psr.sortingLayerName;
+            corePsr.sortingOrder = psr.sortingOrder + 1;
+            if (sparkParticleMaterial != null)
             {
-                counterText.gameObject.SetActive(true);
-                counterText.text = $"{current}/{required}";
-                counterText.color = current >= required ? Color.white : new Color(1f, 1f, 1f, 0.85f);
+                corePsr.sharedMaterial = sparkParticleMaterial;
             }
-            else
-            {
-                counterText.gameObject.SetActive(false);
-            }
+
+            var coreMain = corePs.main;
+            coreMain.startColor = Color.white;
+            coreMain.startSpeed = new ParticleSystem.MinMaxCurve(4.8f, 7.8f);
+            coreMain.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.22f);
+            coreMain.startLifetime = new ParticleSystem.MinMaxCurve(0.20f, 0.32f);
+            coreMain.loop = false;
+            coreMain.playOnAwake = false;
+
+            var coreEmission = corePs.emission;
+            coreEmission.rateOverTime = 0;
+            coreEmission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 12) });
+
+            var coreShape = corePs.shape;
+            coreShape.shapeType = ParticleSystemShapeType.Circle;
+            coreShape.radius = 0.08f;
+
+            var coreSizeOverLifetime = corePs.sizeOverLifetime;
+            coreSizeOverLifetime.enabled = true;
+            coreSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+
+            ps.Play();
+            corePs.Play();
+
+            Destroy(burstObj, 0.8f);
         }
 
         private void ApplyStateImmediate(bool isActive)

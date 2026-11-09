@@ -22,6 +22,7 @@ namespace ProjectRocket.Core
         int RequiredCount { get; }
         event Action<bool> OnSwitchStateChanged;
         event Action<int, int> OnCountChanged;
+        event Action<Vector3, Color> OnBoxAbsorbed;
     }
 
     /// <summary>

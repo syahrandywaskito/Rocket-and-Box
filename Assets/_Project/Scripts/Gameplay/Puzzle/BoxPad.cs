@@ -67,12 +67,12 @@ namespace ProjectRocket.Gameplay
         /// <summary>
         /// Mendapatkan jumlah Box berwarna cocok yang saat ini berada di atas pad.
         /// </summary>
-        public int OccupyingBoxCount => occupyingBoxes.Count;
+        public virtual int OccupyingBoxCount => occupyingBoxes.Count;
 
         /// <summary>
         /// Mendapatkan status apakah pad saat ini sedang ditempati oleh setidaknya satu Box dengan warna yang cocok.
         /// </summary>
-        public bool HasMatchingBox => occupyingBoxes.Count > 0;
+        public virtual bool HasMatchingBox => OccupyingBoxCount > 0;
 
         /// <summary>
         /// Menginisialisasi komponen dan mencari SpriteRenderer otomatis jika belum diisi.
