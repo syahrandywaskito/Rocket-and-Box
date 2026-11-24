@@ -92,7 +92,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 5
+  m_SortingOrder: 13
   m_MaskInteraction: 0
   m_Sprite: {fileID: 1901334652864425267, guid: 10fbb3cc34bb0a74fb0b208bb95ea37d, type: 3}
   m_Color: {r: 1, g: 0.18039216, b: 0.5411765, a: 1}
@@ -221,6 +221,7 @@ MonoBehaviour:
   hoverFrequency: 2.5
   hoverAmplitude: 0.04
   thrusterPushAmount: 0.02
+  sparkParticleMaterial: {fileID: 2100000, guid: ab0c654ca90cefb4ca6bdc29dcb1591e, type: 2}
 --- !u!60 &3080192799627817380
 PolygonCollider2D:
   m_ObjectHideFlags: 0
@@ -363,7 +364,7 @@ LineRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 5
   m_MaskInteraction: 0
   m_Positions:
   - {x: 0, y: -0.2, z: 0}
@@ -457,8 +458,14 @@ MonoBehaviour:
   outlineColor: {r: 0.078431375, g: 0.039215688, b: 0.20392157, a: 1}
   outlineThickness: 0.25
   sortingLayerName: Default
-  sortingOrder: 0
+  sortingOrder: 5
   lockWireAnchorInPlayMode: 1
+  signalSpeed: 6.8
+  minSignalDuration: 0.45
+  maxSignalDuration: 0.95
+  signalParticleSize: 0.35
+  signalPulseSprite: {fileID: 0}
+  signalParticleMaterial: {fileID: 2100000, guid: ab0c654ca90cefb4ca6bdc29dcb1591e, type: 2}
 --- !u!1 &1576630736508208931
 GameObject:
   m_ObjectHideFlags: 0
@@ -542,7 +549,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 5
+  m_SortingOrder: 13
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &1992702529973103743
@@ -723,7 +730,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 12
   m_MaskInteraction: 0
   m_Sprite: {fileID: -7427164644136116880, guid: 146a480024a70a247923de24aa10ad5e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -3087,7 +3094,7 @@ ParticleSystemRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -2
+  m_SortingOrder: 10
   m_MaskInteraction: 0
   m_RenderMode: 0
   m_MeshDistribution: 0
@@ -5403,7 +5410,7 @@ ParticleSystemRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -1
+  m_SortingOrder: 11
   m_MaskInteraction: 0
   m_RenderMode: 0
   m_MeshDistribution: 0
@@ -7719,7 +7726,7 @@ ParticleSystemRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -2
+  m_SortingOrder: 10
   m_MaskInteraction: 0
   m_RenderMode: 0
   m_MeshDistribution: 0
@@ -7831,7 +7838,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 6
+  m_SortingOrder: 14
   m_MaskInteraction: 0
   m_Sprite: {fileID: -2088915265042642434, guid: 48c994b39875b52499a79c3ceaee3012, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -8015,7 +8022,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 4
+  m_SortingOrder: 13
   m_MaskInteraction: 0
   m_Sprite: {fileID: -6901333631712039660, guid: d341f6a0e44a44e458c8e8dc80d1ce84, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -8108,7 +8115,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 6
+  m_SortingOrder: 14
   m_MaskInteraction: 0
   m_Sprite: {fileID: 8484409395679501257, guid: 24ba42ebe5727804d840ce3728363adf, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -10470,7 +10477,7 @@ ParticleSystemRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -1
+  m_SortingOrder: 11
   m_MaskInteraction: 0
   m_RenderMode: 0
   m_MeshDistribution: 0
@@ -10618,7 +10625,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 12
   m_MaskInteraction: 0
   m_Sprite: {fileID: -7427164644136116880, guid: 146a480024a70a247923de24aa10ad5e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
