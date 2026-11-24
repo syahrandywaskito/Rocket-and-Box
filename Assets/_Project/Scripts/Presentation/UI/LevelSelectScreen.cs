@@ -262,6 +262,8 @@ namespace ProjectRocket.Presentation.UI
             RefreshGrid();
         }
 
+        private DirectSaveDataFallback cachedFallbackData;
+
         private bool IsLevelCompleted(LevelData levelData)
         {
             if (levelData == null) return false;
@@ -273,30 +275,28 @@ namespace ProjectRocket.Presentation.UI
                 if (reader.IsLevelCompleted(levelData.LevelNumber)) return true;
             }
 
-            if (PlayerPrefs.HasKey("ProjectRocket_SaveData"))
+            DirectSaveDataFallback data = cachedFallbackData ?? LoadFallbackSaveData();
+            if (data != null)
             {
-                try
-                {
-                    string json = PlayerPrefs.GetString("ProjectRocket_SaveData", string.Empty);
-                    if (!string.IsNullOrEmpty(json))
-                    {
-                        var data = JsonUtility.FromJson<DirectSaveDataFallback>(json);
-                        if (data != null)
-                        {
-                            if (data.completedLevelKeys != null && data.completedLevelKeys.Contains(levelData.FormattedLevelLabel)) return true;
-                            if (data.completedLevelNumbers != null && data.completedLevelNumbers.Contains(levelData.LevelNumber)) return true;
-                            if (levelData.LevelNumber <= data.highestCompletedLevelNumber && data.highestCompletedLevelNumber > 0) return true;
-                        }
-                    }
-                }
-                catch
-                {
-                    // Fallback aman jika parsing gagal
-                }
+                if (data.completedLevelKeys != null && data.completedLevelKeys.Contains(levelData.FormattedLevelLabel)) return true;
+                if (data.completedLevelNumbers != null && data.completedLevelNumbers.Contains(levelData.LevelNumber)) return true;
             }
 
-            int highestCompleted = GetHighestCompletedLevel();
-            return levelData.LevelNumber <= highestCompleted && highestCompleted > 0;
+            return false;
+        }
+
+        private static DirectSaveDataFallback LoadFallbackSaveData()
+        {
+            if (!PlayerPrefs.HasKey("ProjectRocket_SaveData")) return null;
+            try
+            {
+                string json = PlayerPrefs.GetString("ProjectRocket_SaveData", string.Empty);
+                return !string.IsNullOrEmpty(json) ? JsonUtility.FromJson<DirectSaveDataFallback>(json) : null;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private int GetCompletedLevelCountInArea(AreaData area)
@@ -353,6 +353,20 @@ namespace ProjectRocket.Presentation.UI
             {
                 return;
             }
+
+            cachedFallbackData = (progressReader ?? ProgressReaderScope.Current) == null ? LoadFallbackSaveData() : null;
+            try
+            {
+                RefreshGridInternal();
+            }
+            finally
+            {
+                cachedFallbackData = null;
+            }
+        }
+
+        private void RefreshGridInternal()
+        {
 
             if (activeTiles.Count == 0)
             {
@@ -455,6 +469,7 @@ namespace ProjectRocket.Presentation.UI
                 {
                     tile.gameObject.SetActive(false);
                 }
+            }
             }
         }
 

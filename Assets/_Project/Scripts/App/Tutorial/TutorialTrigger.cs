@@ -55,8 +55,10 @@ namespace ProjectRocket.App
                 return;
             }
 
-            foreach (TutorialData tutorial in levelData.Tutorials)
+            int count = levelData.Tutorials.Count;
+            for (int i = 0; i < count; i++)
             {
+                TutorialData tutorial = levelData.Tutorials[i];
                 if (tutorial == null)
                 {
                     continue;

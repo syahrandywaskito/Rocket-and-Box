@@ -128,7 +128,14 @@ namespace ProjectRocket.Presentation.Visual
                 ApplyLineColors();
             }
 
-            UpdateTriggerCollider();
+            if (triggerCollider == null)
+            {
+                triggerCollider = GetComponent<CapsuleCollider2D>();
+            }
+            if (triggerCollider != null)
+            {
+                ConfigureTriggerCollider();
+            }
         }
 
         private void Initialize()
@@ -150,7 +157,11 @@ namespace ProjectRocket.Presentation.Visual
             {
                 triggerCollider = gameObject.AddComponent<CapsuleCollider2D>();
             }
+            ConfigureTriggerCollider();
+        }
 
+        private void ConfigureTriggerCollider()
+        {
             // PENTING: Collider sulur WAJIB berupa trigger sensor agar tidak ada tabrakan fisik/hambatan ke roket
             triggerCollider.isTrigger = true;
             triggerCollider.direction = CapsuleDirection2D.Vertical;
@@ -173,6 +184,10 @@ namespace ProjectRocket.Presentation.Visual
             lineRenderer.positionCount = pointCount;
         }
 
+        private Gradient cachedGradient;
+        private readonly GradientColorKey[] cachedColorKeys = new GradientColorKey[2];
+        private readonly GradientAlphaKey[] cachedAlphaKeys = new GradientAlphaKey[2];
+
         private void ApplyLineColors()
         {
             if (lineRenderer == null) return;
@@ -180,12 +195,13 @@ namespace ProjectRocket.Presentation.Visual
             lineRenderer.startColor = lineColor;
             lineRenderer.endColor = lineColor;
 
-            Gradient gradient = new Gradient();
-            gradient.SetKeys(
-                new GradientColorKey[] { new GradientColorKey(lineColor, 0.0f), new GradientColorKey(lineColor, 1.0f) },
-                new GradientAlphaKey[] { new GradientAlphaKey(lineColor.a, 0.0f), new GradientAlphaKey(lineColor.a, 1.0f) }
-            );
-            lineRenderer.colorGradient = gradient;
+            if (cachedGradient == null) cachedGradient = new Gradient();
+            cachedColorKeys[0] = new GradientColorKey(lineColor, 0.0f);
+            cachedColorKeys[1] = new GradientColorKey(lineColor, 1.0f);
+            cachedAlphaKeys[0] = new GradientAlphaKey(lineColor.a, 0.0f);
+            cachedAlphaKeys[1] = new GradientAlphaKey(lineColor.a, 1.0f);
+            cachedGradient.SetKeys(cachedColorKeys, cachedAlphaKeys);
+            lineRenderer.colorGradient = cachedGradient;
         }
 
         private void InitializeParticles()
@@ -247,6 +263,11 @@ namespace ProjectRocket.Presentation.Visual
 
         private void LateUpdate()
         {
+            if (Application.isPlaying && lineRenderer != null && !lineRenderer.isVisible)
+            {
+                return;
+            }
+
             if (particles == null || particles.Length != pointCount)
             {
                 InitializeParticles();

@@ -194,6 +194,11 @@ namespace ProjectRocket.Gameplay
                 return;
             }
 
+            if (box.IsCarried)
+            {
+                box.ReleaseFromCarrier();
+            }
+
             absorbingBoxes.Add(box);
             pendingBoxes.Remove(box);
 

@@ -24,6 +24,9 @@ namespace ProjectRocket.App
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")]
         private static extern void WebGL_RegisterVisibilityListener(string gameObjectName, string methodName);
+
+        [DllImport("__Internal")]
+        private static extern void WebGL_UnregisterVisibilityListener();
 #endif
 
         private void Start()
@@ -54,6 +57,19 @@ namespace ProjectRocket.App
             {
                 gameStateChannel.OnEventRaised -= HandleGameStateChanged;
             }
+        }
+
+        private void OnDestroy()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try
+            {
+                WebGL_UnregisterVisibilityListener();
+            }
+            catch (System.Exception)
+            {
+            }
+#endif
         }
 
         private void HandleGameStateChanged(GameState newState)

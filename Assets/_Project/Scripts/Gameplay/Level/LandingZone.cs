@@ -67,10 +67,16 @@ namespace ProjectRocket.Gameplay
         /// </summary>
         /// <param name="layer">Nomor layer yang diuji.</param>
         /// <returns>True jika layer termasuk badan roket yang sah.</returns>
+        private static int cachedTipLayer = -2;
+
         private bool IsRocketBodyLayer(int layer)
         {
-            int tipLayer = LayerMask.NameToLayer("Tip");
-            if (tipLayer != -1 && layer == tipLayer)
+            if (cachedTipLayer == -2)
+            {
+                cachedTipLayer = LayerMask.NameToLayer("Tip");
+            }
+
+            if (cachedTipLayer != -1 && layer == cachedTipLayer)
             {
                 return false;
             }

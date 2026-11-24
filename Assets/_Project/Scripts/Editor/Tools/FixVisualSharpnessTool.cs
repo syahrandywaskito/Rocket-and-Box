@@ -35,7 +35,7 @@ namespace ProjectRocket.Editor.Tools
             "YellowOtherButton_Solid_pressed.png"
         };
 
-        [InitializeOnLoadMethod]
+        // Auto-apply on domain reload dinonaktifkan agar tidak menimpa setting kompresi/mipmap secara diam-diam.
         private static void AutoApplyTextureSettings()
         {
             EditorApplication.delayCall += () =>

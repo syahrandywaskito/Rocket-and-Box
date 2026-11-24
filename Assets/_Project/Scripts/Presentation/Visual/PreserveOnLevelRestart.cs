@@ -18,6 +18,13 @@ namespace ProjectRocket.Presentation.Visual
         private static PreserveOnLevelRestart activeInstance;
         private static LevelData activeLevelData;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            activeInstance = null;
+            activeLevelData = null;
+        }
+
         private void Awake()
         {
             if (activeInstance != null && activeInstance != this)

@@ -110,8 +110,16 @@ namespace ProjectRocket.Gameplay
             Vector2 localAnchor = jointHost.transform.InverseTransformPoint(grabAnchorPoint.position);
             activeJoint.anchor = localAnchor;
 
-            // Hubungkan tepat di bagian atas tengah kargo
-            float boxTopOffset = box.Collider != null ? box.Collider.bounds.extents.y : 0.5f;
+            // Hubungkan tepat di bagian atas tengah kargo (pakai ukuran lokal BoxCollider2D agar kebal rotasi)
+            float boxTopOffset = 0.5f;
+            if (box.Collider is BoxCollider2D boxCol)
+            {
+                boxTopOffset = (boxCol.size.y * 0.5f) + boxCol.offset.y;
+            }
+            else if (box.Collider != null)
+            {
+                boxTopOffset = box.Collider.bounds.extents.y;
+            }
             activeJoint.connectedAnchor = new Vector2(0f, boxTopOffset);
             activeJoint.enableCollision = false;
 
@@ -130,19 +138,19 @@ namespace ProjectRocket.Gameplay
         /// </summary>
         public void DetachBox()
         {
+            // 1. Selalu bersihkan joint fisika meskipun box sudah dihancurkan
+            if (activeJoint != null)
+            {
+                Destroy(activeJoint);
+                activeJoint = null;
+            }
+
             if (currentAttachedBox == null)
             {
                 return;
             }
 
             Box detachedBox = currentAttachedBox;
-
-            // 1. Hancurkan joint kaitan fisika
-            if (activeJoint != null)
-            {
-                Destroy(activeJoint);
-                activeJoint = null;
-            }
 
             // 2. Pulihkan deteksi tabrakan fisik dengan roket
             SetRocketCollisionIgnored(detachedBox.Collider, false);

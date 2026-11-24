@@ -9,6 +9,13 @@ Shader "ProjectRocket/UIRocketCutout"
         _CutoutScale ("Cutout Scale", Float) = 0.0
         _CutoutAspect ("Cutout Width/Height Aspect", Float) = 0.6667
         _ScreenAspect ("Screen Width/Height Aspect", Float) = 1.7778
+
+        _StencilComp ("Stencil Comparison", Float) = 8
+        _Stencil ("Stencil ID", Float) = 0
+        _StencilOp ("Stencil Operation", Float) = 0
+        _StencilWriteMask ("Stencil Write Mask", Float) = 255
+        _StencilReadMask ("Stencil Read Mask", Float) = 255
+        _ColorMask ("Color Mask", Float) = 15
     }
 
     SubShader
@@ -22,11 +29,21 @@ Shader "ProjectRocket/UIRocketCutout"
             "CanUseSpriteAtlas" = "True"
         }
 
+        Stencil
+        {
+            Ref [_Stencil]
+            Comp [_StencilComp]
+            Pass [_StencilOp]
+            ReadMask [_StencilReadMask]
+            WriteMask [_StencilWriteMask]
+        }
+
         Cull Off
         Lighting Off
         ZWrite Off
         ZTest [unity_GUIZTestMode]
         Blend SrcAlpha OneMinusSrcAlpha
+        ColorMask [_ColorMask]
 
         Pass
         {
@@ -35,8 +52,10 @@ Shader "ProjectRocket/UIRocketCutout"
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.0
+            #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
 
             #include "UnityCG.cginc"
+            #include "UnityUI.cginc"
 
             struct appdata_t
             {
@@ -47,14 +66,16 @@ Shader "ProjectRocket/UIRocketCutout"
 
             struct v2f
             {
-                float4 vertex   : SV_POSITION;
-                fixed4 color    : COLOR;
-                float2 texcoord : TEXCOORD0;
+                float4 vertex        : SV_POSITION;
+                fixed4 color         : COLOR;
+                float2 texcoord      : TEXCOORD0;
+                float4 worldPosition : TEXCOORD1;
             };
 
             sampler2D _MainTex;
             sampler2D _CutoutTex;
             fixed4 _Color;
+            float4 _ClipRect;
             float4 _CutoutCenter;
             float _CutoutScale;
             float _CutoutAspect;
@@ -63,6 +84,7 @@ Shader "ProjectRocket/UIRocketCutout"
             v2f vert(appdata_t v)
             {
                 v2f OUT;
+                OUT.worldPosition = v.vertex;
                 OUT.vertex = UnityObjectToClipPos(v.vertex);
                 OUT.texcoord = v.texcoord;
                 OUT.color = v.color * _Color;
@@ -72,6 +94,10 @@ Shader "ProjectRocket/UIRocketCutout"
             fixed4 frag(v2f IN) : SV_Target
             {
                 fixed4 outsideColor = IN.color;
+
+                #ifdef UNITY_UI_CLIP_RECT
+                outsideColor.a *= UnityGet2DClipping(IN.worldPosition.xy, _ClipRect);
+                #endif
 
                 if (_CutoutScale <= 0.0005)
                 {

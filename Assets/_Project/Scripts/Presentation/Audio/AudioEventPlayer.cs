@@ -147,7 +147,7 @@ namespace ProjectRocket.Presentation
         public void SetBusVolume(AudioBus bus, float linearGain)
         {
             busVolumes.SetGain(bus, linearGain);
-            if (bus == AudioBus.Music)
+            if (bus == AudioBus.Music && musicCrossfader != null)
             {
                 musicCrossfader.ApplyBusGain(busVolumes.GetGain(AudioBus.Music));
             }
@@ -226,6 +226,11 @@ namespace ProjectRocket.Presentation
         {
             AudioVoiceSettings voiceSettings;
             if (!TryBuildVoiceSettings(definition, state, request, out voiceSettings))
+            {
+                return;
+            }
+
+            if (musicCrossfader == null)
             {
                 return;
             }

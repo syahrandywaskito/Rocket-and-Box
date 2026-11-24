@@ -35,6 +35,13 @@ namespace ProjectRocket.Presentation.UI
 
         private NavigationInputMode currentInputMode = NavigationInputMode.Mouse;
         private bool mouseActivityThisFrame;
+        private static readonly Selectable[] SelectablesBuffer = new Selectable[128];
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            Instance = null;
+        }
 
         /// <summary>Mode input yang sedang aktif (Mouse / Keyboard).</summary>
         public NavigationInputMode CurrentInputMode => currentInputMode;
@@ -47,6 +54,11 @@ namespace ProjectRocket.Presentation.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void AutoBootstrap()
         {
+            if (Application.platform != RuntimePlatform.WebGLPlayer && !Application.isEditor)
+            {
+                return;
+            }
+
             if (Instance == null)
             {
                 var existing = Object.FindAnyObjectByType<WebPCNavigationFocusDetector>();
@@ -222,10 +234,24 @@ namespace ProjectRocket.Presentation.UI
             }
 
             // 2. Fallback: cari elemen Selectable aktif pertama di hierarchy scene yang mengizinkan navigasi (bukan None)
-            var allSelectables = targetSelectables != null ? targetSelectables : (System.Collections.Generic.IReadOnlyList<Selectable>)Selectable.allSelectablesArray;
-            for (int i = 0; i < allSelectables.Count; i++)
+            if (targetSelectables != null)
             {
-                var s = allSelectables[i];
+                for (int i = 0; i < targetSelectables.Count; i++)
+                {
+                    var s = targetSelectables[i];
+                    if (s != null && s.isActiveAndEnabled && s.IsInteractable() && s.gameObject.activeInHierarchy && s.navigation.mode != Navigation.Mode.None)
+                    {
+                        es.SetSelectedGameObject(s.gameObject);
+                        break;
+                    }
+                }
+                return;
+            }
+
+            int selectableCount = Selectable.AllSelectablesNoAlloc(SelectablesBuffer);
+            for (int i = 0; i < selectableCount; i++)
+            {
+                var s = SelectablesBuffer[i];
                 if (s != null && s.isActiveAndEnabled && s.IsInteractable() && s.gameObject.activeInHierarchy && s.navigation.mode != Navigation.Mode.None)
                 {
                     es.SetSelectedGameObject(s.gameObject);

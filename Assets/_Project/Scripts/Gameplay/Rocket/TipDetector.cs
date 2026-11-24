@@ -142,10 +142,16 @@ namespace ProjectRocket.Gameplay
         /// </summary>
         /// <param name="layer">Nomor layer yang diuji.</param>
         /// <returns>True jika layer termasuk target rintangan berbahaya.</returns>
+        private static int cachedLandingAreaLayer = -2;
+
         private bool IsHazardLayer(int layer)
         {
-            int landingAreaLayer = LayerMask.NameToLayer("LandingArea");
-            if (landingAreaLayer != -1 && layer == landingAreaLayer)
+            if (cachedLandingAreaLayer == -2)
+            {
+                cachedLandingAreaLayer = LayerMask.NameToLayer("LandingArea");
+            }
+
+            if (cachedLandingAreaLayer != -1 && layer == cachedLandingAreaLayer)
             {
                 return false;
             }

@@ -21,6 +21,12 @@ namespace ProjectRocket.Data
 
         private static BoxColorPalette cachedInstance;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            cachedInstance = null;
+        }
+
         /// <summary>
         /// Mengambil instance palet utama dari Resources atau memuat otomatis.
         /// </summary>

@@ -1,7 +1,7 @@
 # AUDIO_ECHOFORGE.md — Port EchoForge (Godot) ke Project Rocket (Unity)
 
 Dokumen referensi dan integrasi untuk developer dan AI agent. Terletak di `Assets/Documentation/`. Baca bersama `AGENTS.md` dan `ARCHITECTURE.md` (6.1, 9.1, 9.2, 9.4).
-Status: **Selesai diintegrasikan (M8c) dan diuji di WebGL PC & Mobile (M10)**. Seluruh **70/70 EditMode test Core lulus** (termasuk 13 test audio). Klip audio fisik (`.wav`/`.ogg`) pada 5 asset `AudioEventDefinition` menunggu diisi oleh developer.
+Status: **Terintegrasi (M8c) dan diuji di WebGL PC & Mobile (M10); disinkronkan pada 2026-11-24 (`ba73e93c`)**. Suite **139 EditMode test** pada 23 file mencakup **13 test audio** (`AudioBusVolumesTests`, `AudioClipSelectorTests`, `AudioEventRuntimeStateTests`). Direktori `Assets/_Project/Audio/` saat ini masih kosong dan klip audio fisik (`.wav`/`.ogg`) pada 5 asset `AudioEventDefinition` (`clips: []`) masih menunggu diisi oleh developer.
 
 ---
 
@@ -18,7 +18,7 @@ Status: **Selesai diintegrasikan (M8c) dan diuji di WebGL PC & Mobile (M10)**. S
 | 2 player musik crossfade | `MusicCrossfader` | Presentation |
 | `AudioTrigger` / `AudioTrigger2D` | `AudioTrigger` / `AudioTrigger2D` | Presentation |
 | bus `SFX`/`BGM`/`UI` | enum `AudioBus` (`Sfx`/`Music`/`Ui`) + `AudioBusVolumes` | Data / Core |
-| `audio_settings.cfg` mandiri | **Tidak dibawa.** Volume tetap lewat `SaveService` (A-36 dan OQ-33); `AudioEventPlayer.SetBusVolume` hanya menerapkan | |
+| `audio_settings.cfg` mandiri | **Tidak dibawa.** `SettingsScreen` & `SaveService` menyimpan volume ke `PlayerPrefs` (`SaveData` + key legacy); `AudioEventPlayer` membaca `PlayerPrefs` dan menerapkan `SetBusVolume` saat `OnSettingsChanged` | Data / Presentation / App |
 
 ## 2. Perbedaan yang disengaja
 
@@ -41,9 +41,10 @@ Assets/_Project/Scripts/Data/Audio/          AudioBus, AudioSelectionMode, Audio
                                              AudioPlayRequestEventChannel
 Assets/_Project/Scripts/Core/Audio/          AudioRandomizer, AudioClipSelector, AudioEventRuntimeState,
                                              AudioBusVolumes, AudioDecibelConverter
-Assets/_Project/Scripts/Presentation/Audio/  AudioVoiceSettings, AudioVoice, AudioVoicePool, MusicCrossfader,
-                                             AudioEventPlayer, AudioTrigger, AudioTrigger2D, AudioPlayer,
-                                             AudioButtonClick, PersistAcrossScenes
+Assets/_Project/Scripts/Presentation/Audio/  Namespace ProjectRocket.Presentation.Audio: AudioButtonClick, AudioPlayer
+                                             Namespace ProjectRocket.Presentation: AudioVoiceSettings, AudioVoice,
+                                             AudioVoicePool, MusicCrossfader, AudioEventPlayer, AudioTrigger,
+                                             AudioTrigger2D, PersistAcrossScenes
 Assets/_Project/Tests/EditMode/Audio/        AudioClipSelectorTests, AudioEventRuntimeStateTests, AudioBusVolumesTests
 Assets/_Project/Data/Audio/                  AudioLibrary.asset
 Assets/_Project/Data/Audio/Events/           sfx_thruster_loop.asset, sfx_explosion.asset, sfx_win.asset,
@@ -58,7 +59,7 @@ Dependensi mengikuti ARCHITECTURE 3: Core hanya ke Data, Presentation ke Data da
 1. Asset `OnAudioPlayRequested.asset` berada di `Assets/_Project/Data/EventChannels/` (`AudioPlayRequestEventChannel` mewarisi `EventChannel<AudioPlayRequest>`, API: `RaiseEvent` / `OnEventRaised`).
 2. `AudioLibrary.asset` berada di `Assets/_Project/Data/Audio/`, sedangkan lima `AudioEventDefinition` (`sfx_thruster_loop`, `sfx_explosion`, `sfx_win`, `ui_click`, `music_level`) berada di `Assets/_Project/Data/Audio/Events/`. Event `ui_click` memakai bus `Ui` dengan `ignoreListenerPause = true`.
 3. Di `MainMenu.unity`, GameObject `AudioSystem` memiliki `PersistAcrossScenes` (`DontDestroyOnLoad`), `AudioEventPlayer`, `AudioPlayer`, dan child `MusicCrossfader` yang semuanya sudah ditautkan ke `AudioLibrary` dan `OnAudioPlayRequested`.
-4. `AudioPlayer` menerjemahkan event game (`OnRocketDestroyed`, `OnLevelCompleted`, `OnControlInputChanged`, `OnGameStateChanged`, `OnSettingsChanged`) menjadi `AudioPlayRequest` dan menerapkan volume `SaveService` ke `AudioEventPlayer.SetBusVolume(AudioBus.Music / Sfx / Ui)`.
+4. `AudioPlayer` menerjemahkan event game (`OnControlInputChanged`, `OnRocketDestroyed`, `OnLevelCompleted`) menjadi `AudioPlayRequest` ke `OnAudioPlayRequested` (juga memanggil `UnlockAudio()` di `Start()` untuk memulai `music_level`). Sementara itu, `AudioEventPlayer` mendengarkan `OnSettingsChanged` secara langsung dan membaca `PlayerPrefs` (`SettingsScreen.MusicVolumeKey`, `SettingsScreen.SfxVolumeKey`) untuk menerapkan `SetBusVolume(AudioBus.Music / Sfx / Ui)` (bus `Ui` mengikuti volume `Sfx`).
 5. Seluruh `Button` UI di `MainMenu.unity` dan `Game.unity` dilengkapi komponen `AudioButtonClick` yang mengirim `ui_click` ke `OnAudioPlayRequested`.
 
 ## 5. Contoh Pemakaian

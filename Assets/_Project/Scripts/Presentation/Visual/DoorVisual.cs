@@ -253,15 +253,14 @@ namespace ProjectRocket.Presentation.Visual
             }
         }
 
-        private Color GetAssociatedLockColor()
-        {
-            if (stateProvider != null)
-            {
-                return stateProvider.LockColor;
-            }
-
-            return Color.white;
-        }
+        private static readonly AnimationCurve SharedSparkSizeCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+        private static readonly ParticleSystem.Burst[] SharedTenBurst = { new ParticleSystem.Burst(0f, 10) };
+        private static readonly ParticleSystem.Burst[] SharedSixBurst = { new ParticleSystem.Burst(0f, 6) };
+        private static readonly AnimationCurve SharedPuffCurve = new AnimationCurve(
+            new Keyframe(0f, 0.35f),
+            new Keyframe(0.20f, 1.0f),
+            new Keyframe(0.75f, 0.85f),
+            new Keyframe(1f, 0f));
 
         private IEnumerator AnimateOpenPop()
         {
@@ -378,10 +377,6 @@ namespace ProjectRocket.Presentation.Visual
             int baseOrder = (doorRenderer != null ? doorRenderer.sortingOrder : 0) + sparkSortingOrderOffset;
             string sLayer = string.IsNullOrEmpty(sortingLayerName) ? "Default" : sortingLayerName;
 
-            AnimationCurve sizeCurve = new AnimationCurve();
-            sizeCurve.AddKey(0f, 1f);
-            sizeCurve.AddKey(1f, 0f);
-
             // 1. Lapisan Outline Cel-Shaded Gelap (#140A34)
             GameObject outlineObj = new GameObject("OutlineSparks");
             outlineObj.transform.SetParent(burstObj.transform, false);
@@ -401,7 +396,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var outlineEmission = outlinePs.emission;
             outlineEmission.rateOverTime = 0;
-            outlineEmission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 10) });
+            outlineEmission.SetBursts(SharedTenBurst);
 
             var outlineShape = outlinePs.shape;
             outlineShape.shapeType = ParticleSystemShapeType.Circle;
@@ -409,7 +404,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var outlineSol = outlinePs.sizeOverLifetime;
             outlineSol.enabled = true;
-            outlineSol.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+            outlineSol.size = new ParticleSystem.MinMaxCurve(1f, SharedSparkSizeCurve);
 
             // 2. Lapisan Inti Berwarna Pad Solid (#FDF1FF)
             GameObject coreObj = new GameObject("CoreSparks");
@@ -430,7 +425,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var coreEmission = corePs.emission;
             coreEmission.rateOverTime = 0;
-            coreEmission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 10) });
+            coreEmission.SetBursts(SharedTenBurst);
 
             var coreShape = corePs.shape;
             coreShape.shapeType = ParticleSystemShapeType.Circle;
@@ -438,7 +433,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var coreSol = corePs.sizeOverLifetime;
             coreSol.enabled = true;
-            coreSol.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+            coreSol.size = new ParticleSystem.MinMaxCurve(1f, SharedSparkSizeCurve);
 
             // 3. Lapisan Kilau Putih Spekular (Highlight Spark)
             GameObject whiteObj = new GameObject("WhiteSparks");
@@ -459,7 +454,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var whiteEmission = whitePs.emission;
             whiteEmission.rateOverTime = 0;
-            whiteEmission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 6) });
+            whiteEmission.SetBursts(SharedSixBurst);
 
             var whiteShape = whitePs.shape;
             whiteShape.shapeType = ParticleSystemShapeType.Circle;
@@ -467,7 +462,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var whiteSol = whitePs.sizeOverLifetime;
             whiteSol.enabled = true;
-            whiteSol.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+            whiteSol.size = new ParticleSystem.MinMaxCurve(1f, SharedSparkSizeCurve);
 
             // Jalankan partikel
             outlinePs.Play();
@@ -487,16 +482,9 @@ namespace ProjectRocket.Presentation.Visual
             string sLayer = string.IsNullOrEmpty(sortingLayerName) ? "Default" : sortingLayerName;
             Material mat = steamParticleMaterial ?? sparkParticleMaterial;
 
-            // Kurva kepulan membesar lalu mengecil hilang (puff growth)
-            AnimationCurve puffCurve = new AnimationCurve();
-            puffCurve.AddKey(0f, 0.35f);
-            puffCurve.AddKey(0.20f, 1.0f);
-            puffCurve.AddKey(0.75f, 0.85f);
-            puffCurve.AddKey(1f, 0f);
-
             // Semburan ke kiri (-X) dan kanan (+X)
-            CreateSteamVentPair(steamObj.transform, Vector3.left, celOutlineColor, steamColor, baseOrder, sLayer, mat, puffCurve);
-            CreateSteamVentPair(steamObj.transform, Vector3.right, celOutlineColor, steamColor, baseOrder, sLayer, mat, puffCurve);
+            CreateSteamVentPair(steamObj.transform, Vector3.left, celOutlineColor, steamColor, baseOrder, sLayer, mat, SharedPuffCurve);
+            CreateSteamVentPair(steamObj.transform, Vector3.right, celOutlineColor, steamColor, baseOrder, sLayer, mat, SharedPuffCurve);
 
             Destroy(steamObj, 0.70f);
         }
@@ -528,7 +516,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var outEmission = outPs.emission;
             outEmission.rateOverTime = 0;
-            outEmission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 6) });
+            outEmission.SetBursts(SharedSixBurst);
 
             var outShape = outPs.shape;
             outShape.shapeType = ParticleSystemShapeType.Cone;

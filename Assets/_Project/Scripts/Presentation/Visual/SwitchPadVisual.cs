@@ -699,6 +699,19 @@ namespace ProjectRocket.Presentation.Visual
             }
         }
 
+        private static readonly Gradient SharedThrusterGradient = new Gradient { mode = GradientMode.Fixed };
+        private static readonly GradientColorKey[] SharedThrusterColorKeys = new GradientColorKey[3];
+        private static readonly GradientAlphaKey[] SharedThrusterAlphaKeys = {
+            new GradientAlphaKey(1.0f, 0.0f),
+            new GradientAlphaKey(1.0f, 0.98f),
+            new GradientAlphaKey(0.0f, 1.0f)
+        };
+        private static readonly Color ThrusterYellow = new Color(1f, 0.8784314f, 0.4f, 1f);
+        private static readonly Color ThrusterOrange = new Color(0.95686275f, 0.54901963f, 0.16470589f, 1f);
+        private static readonly AnimationCurve SharedAbsorbSizeCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+        private static readonly ParticleSystem.Burst[] SharedAbsorbOuterBurst = { new ParticleSystem.Burst(0f, 16) };
+        private static readonly ParticleSystem.Burst[] SharedAbsorbCoreBurst = { new ParticleSystem.Burst(0f, 12) };
+
         /// <summary>
         /// Menerapkan cel-shaded color gradient pada semburan api thruster.
         /// </summary>
@@ -712,25 +725,12 @@ namespace ProjectRocket.Presentation.Visual
             var colorOverLifetime = ps.colorOverLifetime;
             colorOverLifetime.enabled = true;
 
-            Color yellow = new Color(1f, 0.8784314f, 0.4f, 1f);
-            Color orange = new Color(0.95686275f, 0.54901963f, 0.16470589f, 1f);
+            SharedThrusterColorKeys[0] = new GradientColorKey(ThrusterYellow, 0.25f);
+            SharedThrusterColorKeys[1] = new GradientColorKey(ThrusterOrange, 0.55f);
+            SharedThrusterColorKeys[2] = new GradientColorKey(padColor, 1.0f);
 
-            Gradient grad = new Gradient();
-            grad.mode = GradientMode.Fixed;
-            grad.SetKeys(
-                new GradientColorKey[] {
-                    new GradientColorKey(yellow, 0.25f),
-                    new GradientColorKey(orange, 0.55f),
-                    new GradientColorKey(padColor, 1.0f)
-                },
-                new GradientAlphaKey[] {
-                    new GradientAlphaKey(1.0f, 0.0f),
-                    new GradientAlphaKey(1.0f, 0.98f),
-                    new GradientAlphaKey(0.0f, 1.0f)
-                }
-            );
-
-            colorOverLifetime.color = new ParticleSystem.MinMaxGradient(grad);
+            SharedThrusterGradient.SetKeys(SharedThrusterColorKeys, SharedThrusterAlphaKeys);
+            colorOverLifetime.color = new ParticleSystem.MinMaxGradient(SharedThrusterGradient);
         }
 
         private void HandleSwitchStateChanged(bool isActive)
@@ -780,7 +780,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var emission = ps.emission;
             emission.rateOverTime = 0;
-            emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 16) });
+            emission.SetBursts(SharedAbsorbOuterBurst);
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Circle;
@@ -788,10 +788,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var sizeOverLifetime = ps.sizeOverLifetime;
             sizeOverLifetime.enabled = true;
-            AnimationCurve sizeCurve = new AnimationCurve();
-            sizeCurve.AddKey(0f, 1f);
-            sizeCurve.AddKey(1f, 0f);
-            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, SharedAbsorbSizeCurve);
 
             // 2. Percikan spark inti putih terang (white-hot sparks, TIDAK ada partikel gelap)
             GameObject coreSparksObj = new GameObject("BoxAbsorbCoreSparks");
@@ -816,7 +813,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var coreEmission = corePs.emission;
             coreEmission.rateOverTime = 0;
-            coreEmission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 12) });
+            coreEmission.SetBursts(SharedAbsorbCoreBurst);
 
             var coreShape = corePs.shape;
             coreShape.shapeType = ParticleSystemShapeType.Circle;
@@ -824,7 +821,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var coreSizeOverLifetime = corePs.sizeOverLifetime;
             coreSizeOverLifetime.enabled = true;
-            coreSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+            coreSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, SharedAbsorbSizeCurve);
 
             ps.Play();
             corePs.Play();

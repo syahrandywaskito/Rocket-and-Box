@@ -209,9 +209,9 @@ MonoBehaviour:
   cueScale: 1.45
   thrusterLeftRenderer: {fileID: 6868273932060163925}
   thrusterRightRenderer: {fileID: 2023696703750147925}
-  flameLeft: {fileID: 0}
+  flameLeft: {fileID: 5229370935031483864}
   flameRight: {fileID: 3781241305941040314}
-  flameLeftOutline: {fileID: 0}
+  flameLeftOutline: {fileID: 4253933484446680439}
   flameRightOutline: {fileID: 1006108275592823985}
   flameOutlineColor:
     serializedVersion: 2
@@ -566,7 +566,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshPro
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -823,7 +823,7 @@ GameObject:
   - component: {fileID: 4253933484446680439}
   - component: {fileID: 5970571117352558519}
   m_Layer: 0
-  m_Name: FlameRightOutline
+  m_Name: FlameLeftOutline
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1091,7 +1091,7 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 1000
+    maxNumParticles: 48
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0
@@ -3177,7 +3177,7 @@ ParticleSystem:
   emitterVelocityMode: 1
   looping: 1
   prewarm: 0
-  playOnAwake: 1
+  playOnAwake: 0
   useUnscaledTime: 0
   autoRandomSeed: 1
   startDelay:
@@ -3407,7 +3407,7 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 1000
+    maxNumParticles: 48
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0
@@ -5723,7 +5723,7 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 1000
+    maxNumParticles: 48
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0
@@ -8206,7 +8206,7 @@ GameObject:
   - component: {fileID: 5229370935031483864}
   - component: {fileID: 6266964058308016463}
   m_Layer: 0
-  m_Name: FlameRight
+  m_Name: FlameLeft
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -8244,7 +8244,7 @@ ParticleSystem:
   emitterVelocityMode: 1
   looping: 1
   prewarm: 0
-  playOnAwake: 1
+  playOnAwake: 0
   useUnscaledTime: 0
   autoRandomSeed: 1
   startDelay:
@@ -8474,7 +8474,7 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 1000
+    maxNumParticles: 48
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0

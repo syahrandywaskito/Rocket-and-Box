@@ -1,4 +1,4 @@
-# Project Rocket — Art Guidelines (v0.23)
+# Project Rocket — Art Guidelines (v0.25)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan seluruh arah art sebelumnya**: pencil vector (PRD lama), gambar level penuh di Krita, dan pixel art + smoothing shader (eksperimen tile 16/32/64 px, **dibatalkan**).
@@ -27,7 +27,9 @@ Referensi gaya: **Conservation of Bass** (Emlise, happysquared, sunnydazey, Hoko
 
 - **Vektor flat minimal, dibuat di Figma**, diekspor sebagai **PNG** (bukan pixel art).
 - Bentuk sederhana, warna solid, sudut dan tepi bersih. Tepi halus datang dari bentuk vektor yang di-rasterisasi saat ekspor, **bukan dari shader**.
-- **Tidak ada shader smoothing custom untuk sprite dunia.** Sprite dunia memakai material sprite bawaan URP 2D dan filter Bilinear/Trilinear (Bagian 8). **Pengecualian shader UI:** [`UIRocketCutout.shader`](file:///E:/Unity%20Project/Project-Rocket/Assets/_Project/Art/Shaders/UIRocketCutout.shader) (mask lubang siluet roket pada `LevelTransitionScreen`) dan [`UISpriteHighlight.shader`](file:///E:/Unity%20Project/Project-Rocket/Assets/_Project/Art/Shaders/UISpriteHighlight.shader) (efek sapuan highlight diagonal berkilau pada bintang selesai level `LevelCompletedStar.png`).
+- **Tidak ada shader smoothing pixel-art.** Namun sejumlah **shader kustom URP 2D & UI** aktif dipakai untuk efek visual non-smoothing di `Assets/_Project/Art/Shaders/`:
+  - **World / Gameplay shaders:** `FlagWaveLit.shader` (bendera StartPad), `FoliageLit.shader` (pohon & semak Area 1), `OutlinedLine2D.shader` (kabel `SwitchPadWire`), `RocketScanLit.shader` (efek scan holografik roket saat `Won`), dan `VineLineLit.shader` (sulur `VineRopeVisual`). *(Catatan: `SmoothPixelSprite.shader` masih ada di folder sebagai sisa eksperimen lama yang sudah dibatalkan.)*
+  - **UI shaders:** [`UIRocketCutout.shader`](file:///E:/Unity%20Project/Project-Rocket/Assets/_Project/Art/Shaders/UIRocketCutout.shader) (mask lubang siluet roket pada `LevelTransitionScreen`) dan [`UISpriteHighlight.shader`](file:///E:/Unity%20Project/Project-Rocket/Assets/_Project/Art/Shaders/UISpriteHighlight.shader) (efek sapuan highlight diagonal berkilau pada bintang selesai level `LevelCompletedStar.png`).
 - Level dibangun dari **tile 360 x 360 px = 1 unit** dengan Unity 2D Tilemap (Bagian 6).
 - **[ASSUMPTION]** Gaya tetap flat minimal (Bagian 1.3). Belum ada keputusan kembali ke gaya pencil/sketsa.
 
@@ -47,14 +49,14 @@ Referensi gaya: **Conservation of Bass** (Emlise, happysquared, sunnydazey, Hoko
 | Item | Nilai |
 |---|---|
 | Aplikasi | **Figma** [DECIDED] (menggantikan Krita) |
-| Format ekspor | **PNG transparan, 1x** [DECIDED]. SVG tidak diimpor ke Unity (paket Vector Graphics tidak dipakai tanpa persetujuan) |
+| Format ekspor | **PNG transparan, 1x** [DECIDED]. SVG tidak diimpor ke Unity (meski `com.unity.modules.vectorgraphics@1.0.0` terpasang sebagai modul bawaan di `manifest.json`) |
 | **Tile** | **360 x 360 px = 1 unit** [DECIDED]; Grid Tilemap 1 x 1 unit |
-| **Skala aset dunia** | **360 px = 1 unit, jadi Pixels Per Unit (PPU) = 360** [DECIDED] |
+| **Skala aset dunia** | **360 px = 1 unit, target Pixels Per Unit (PPU) = 360** [DECIDED] *(catatan: pada repo aktual baru sebagian aset memakai PPU 360; aset lain masih bervariasi PPU 100/500/450/40/64)* |
 | Level Frame | 32 x 18 unit. **Tidak dibuat sebagai kanvas di Figma**: level disusun dengan Tile Palette di Unity |
 | Resolusi referensi layar | 1280 x 720 hanya untuk **UI** (Canvas Scaler) dan ukuran Game view. **Bukan ukuran aset** |
 | Latar aset | **Transparan** |
 
-**Seberapa kecil art tampil di layar** (frame 18 unit selalu muat tinggi layar): 720p = 40 px layar per unit (art 9x lebih kecil dari asli), 1080p = 60 px (6x), 1440p = 80 px (4,5x). Karena art diperkecil jauh, import wajib memakai **mipmap** (Bagian 8).
+**Seberapa kecil art tampil di layar** (frame 18 unit selalu muat tinggi layar): 720p = 40 px layar per unit (art 9x lebih kecil dari asli), 1080p = 60 px (6x), 1440p = 80 px (4,5x). Untuk menjaga ketajaman garis dan warna solid saat kamera bergerak, sprite gameplay (`Rocket/`, `LevelComponent/`) saat ini diatur **`Uncompressed` RGBA32, `Bilinear`, tanpa Mipmaps** via `FixVisualSharpnessTool`, sedangkan sprite tombol/UI non-background memakai **`Trilinear` + Mipmap `KaiserFilter` + padding 2 px** (Bagian 8).
 
 ---
 
@@ -74,7 +76,7 @@ Berangkat dari palet tema Monokai klasik; bukan palet persis game referensi. Sim
 | Box / Pad (warna 3) | `#AE81FF` |
 | Box / Pad (warna 4) | `#E6DB74` |
 
-Warna Box/Pad di sini hanya **panduan menggambar** sprite per warna. Engine tidak menyimpan kode warna, hanya **ID warna** (Blue, Red, Yellow, ...).
+Warna Box/Pad di sini dipakai sebagai titik awal palet, sedangkan **implementasi aktual sistem 4 warna puzzle + `Any`** menggunakan `BoxColorDefinition` (`Red` `#FF2E8A`, `Green` `#3CFFAE`, `Blue` `#759CEA`, `Orange` `#FFB49E`, `Any` `#FDF1FF`) yang memodulasi `SpriteRenderer.color` dan mengganti sprite simbol aksesibilitas (`BoxSymbol`).
 
 ---
 
@@ -151,25 +153,25 @@ Catatan:
 | Item | Aturan |
 |---|---|
 | Ukuran | 360 x 360 px, PPU 360, tepat 1 unit |
-| Daftar tile | **Belum ditetapkan.** Minimal dibutuhkan: tile **platform** (solid) dan tile **boundary** (lebih gelap dari platform). Tile tepi, sudut, atau miring (slope) ditambahkan bila level membutuhkannya. Agent **tidak boleh mengarang** daftar tile; tanyakan ke developer |
+| Daftar tile | `Level_01..04.prefab` saat ini aktif memakai **campuran dua spritesheet** di `Art/Environment/Tilemap Area 1/`: **`Tilemap Area 1.png`** (`28 / 69` aset `Tilemap Area 1_*.asset` aktif — `2.686` sel terlukis [`95,7%`], `84` referensi sprite langsung; `41 / 69` belum dipakai level; dikemas dalam `Tilemap Area 1 Atlas.spriteatlasv2` yang memiliki `0` referensi eksternal) dan **`Tilemap Project Rocket(1).png`** (`14 / 74` aset `Tilemap Project Rocket(1)_*.asset` direferensikan: `12` aktif dengan `m_RefCount > 0` [`122` sel = `4,3%`] + `2` entri sisa `rc=0`, `33` referensi sprite langsung; `60 / 74` belum dipakai level). `New Tile Palette.prefab` memuat `60 + 74 = 134` sel palet Editor |
 | Sambungan | Aturan 4.4 (sisi sambung terisi penuh) |
 | Warna | Hanya palet (Bagian 3) |
-| Sprite per tile | Satu PNG per tile (Sprite Single) **[ASSUMPTION]** |
+| Sprite per tile | Spritesheet multiple (`Tilemap Area 1.png` dan `Tilemap Project Rocket(1).png`, aktif dipakai campuran di `Level_01..04.prefab`, menunggu migrasi konsolidasi ke satu sheet) **[DECIDED aktual]** |
 | Pivot | Center |
-| Rule Tile / Tilemap Extras | **Belum dipakai.** Perlu izin developer karena mengubah `Packages/manifest.json` |
+| Rule Tile / Tilemap Extras | Paket `com.unity.2d.tilemap.extras@9.0.0` dan `com.unity.2d.spriteshape@16.0.0` terpasang di `Packages/manifest.json`, dan `Tilemap Area 1 Atlas.spriteatlasv2` tersedia di `Art/Environment/`; namun level aktif (`Level_01..04`) memakai tile grid biasa tanpa Rule Tile |
 
-### 6.3 Objek yang Dipakai Ulang (Satu Gambar)
+### 6.3 Objek yang Dipakai Ulang (Base Sprite + Modulasi Warna & Simbol)
 
-| Objek | Gambar | Catatan |
+| Objek | Gambar Aktual | Catatan |
 |---|---|---|
-| Box | `Box_<Warna>.png` (mis. `Box_Red.png`) | **Satu sprite per warna**, simbol pembeda sudah digambar di dalamnya **[DECIDED v0.4]** |
-| Box Spawn Pad | `SpawnPad.png / Pad_Home_<Warna>.png` | Satu sprite per warna, simbol di dalamnya |
-| Switch Pad | `Pad_Switch_<Warna>.png` | Satu sprite per warna; bentuknya berbeda dari Box Spawn Pad |
-| Pintu | `Door.png` | Satu gambar |
-| Landing Zone | `LandingZone.png` | Platform hijau. **Area Pendaratan (trigger) tidak digambar** di art |
-| Start Pad | `StartPad.png` | Netral |
+| Box | `BodyBox(1).png` + `SteelCorner(1).png` + `BoxSymbol_*.png` | **Base sprite netral dimodulasi `SpriteRenderer.color`** via `BoxColorDefinition`/`BoxColorPalette`; child `BoxSymbol` berganti sprite simbol (`Rectangle`, `Triangle`, `Circle`, `Star`) sesuai warna **[DECIDED aktual]** |
+| Box Spawn Pad | `SpawnPad.png`/`_F2.png`, `SpawnPadBody(1).png`/`_F2.png`, `ThrusterBoxSpawnPad(3).png`/`_F2.png` + `BoxSymbol_*.png` | Base sprite + modulasi warna `SpriteRenderer.color`; `PadSymbol` dijaga putih murni |
+| Switch Pad | `SwitchPad_F1 1.png`/`_F2 1.png`, `DropZone_<Color/Any>.png`, `Cue<Color>_Empty/Fill.png` | Base sprite + modulasi warna (`Red`, `Green`, `Blue`, `Orange`, dan `Any` `#FDF1FF`) + grid sprite `Cue` |
+| Pintu | `WallClose_F1/F2.png`, `WallOpen_F1/F2.png` | Sprite 9-sliced (`SpriteDrawMode.Sliced`, 2-frame 4 FPS) |
+| Landing Zone | `LandingPad_F1/F2.png`, `LandingPadTower_F1 1/F2 1.png`, `LandingPadPower_F1 1/F2 1.png`, `LandingPadSignal_F1/F2.png` | 2-frame line-boil 4 FPS + `SignalLightPulse` (`FlameParticleCircle.png`). **Area Pendaratan (trigger) tidak digambar** di art |
+| Start Pad | `Startpad_F1.png`/`StartPad_F2.png`, `Tiang_F1 1/F2 1.png`, `Flag_F1/F2.png` | 2-frame line-boil 4 FPS + `FlagWaveLit.shader` pada bendera |
 
-Menambah warna baru berarti menggambar tiga sprite baru (Box, Box Spawn Pad, Switch Pad) lalu membuat satu `BoxColorDefinition` (ID) dan satu `BoxColorVisualSet` di Unity.
+Menambah warna baru cukup menambahkan `BoxColorDefinition` baru (ID, `modulateColor`, `symbolSprite`) dan mendaftarkannya ke `Resources/BoxColorPalette.asset` (opsional `BoxColorVisualSet` masih tersedia di kode, namun `BoxColorVisualSet_Red.asset` saat ini kosong karena runtime memakai modulasi warna).
 
 ### 6.4 Collision
 
@@ -192,21 +194,21 @@ Dekorasi tanpa collision (tile atau sprite hias), background di luar frame, dan 
 
 ---
 
-## 7. Animasi: Transformasi di Engine & 2-Frame Line-Boil Roket [DECIDED]
+## 7. Animasi: Transformasi di Engine & 2-Frame Line-Boil [DECIDED]
 
-Animasi di engine menggunakan **transformasi** (posisi, rotasi, skala, warna/alpha) atau **partikel**, ditambah **animasi sprite 2-frame *line-boil* (`4 FPS`) khusus pada Roket** dan urutan sprite untuk tutorial pop-up. Mekanisme teknisnya ada di ARCHITECTURE 5.4.
+Animasi di engine menggunakan **transformasi** (posisi, rotasi, skala, warna/alpha) atau **partikel**, ditambah **animasi sprite 2-frame *line-boil* (`4 FPS`) pada Roket, StartPad, BoxSpawnPad, LandingZone, SwitchPad (thruster), dan Door**, serta urutan sprite untuk tutorial pop-up. Mekanisme teknisnya ada di ARCHITECTURE 5.4.
 
 ### 7.1 Implikasi untuk Art
 
-- **Roket (2-Frame *Line-Boil*, Skala Dasar `0.35`):**
-  - Badan roket memakai 2 frame: `Rocker_body_F1.png` dan `Rocker_body_F2.png` (`Body_animation.anim`, `4 FPS`, `0.50s` loop).
-  - Thruster memakai 2 frame: `Thruster_F1.png` dan `Thruster_F2.png` (`thruster_animation.anim`, `4 FPS`, `0.50s` loop) pada `ThrusterLeft` & `ThrusterRight`.
+- **Roket (2-Frame *Line-Boil*, Skala Dasar `0.35`, `sortingOrder = 12`):**
+  - Badan roket memakai 2 frame: `Rocker_body_F1.png` dan `Rocker_body_F2.png` (`Body_animation.anim`, `4 FPS`, `0.50s` loop) + efek shader scan holografik saat `Won` (`RocketScanLit.shader` / `M_Rocket.mat`).
+  - Thruster memakai 2 frame: `Thruster_F1.png` dan `Thruster_F2.png` (`thruster_animation.anim`, `4 FPS`, `0.50s` loop) pada `ThrusterLeft` & `ThrusterRight` (`sortingOrder = 12`).
   - Siluet cutout transisi level memakai `Rocker_cutout.png`.
 - **Partikel Thruster, Debu Pendaratan & Spark Flat Cel-Shaded + Cohesive Silhouette Outline:**
-  - **Partikel Api Thruster (`FlameLeft` / `FlameRight`):** memakai tekstur lingkaran putih bertepi tajam (`FlameParticleCircle.png`, `128x128 px`, alpha hard-edge) dan material `M_RocketFlameParticle.mat` dengan `GradientMode.Fixed` (*stepped color bands* `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A`, alpha `100%` solid opaque, hilang lewat *Size over Lifetime* mengecil ke `0`). Di belakangnya (`sortingOrder = -2`), `FlameLeftOutline` dan `FlameRightOutline` merender siluet partikel berwarna `#140A34` (`particleOutlineThickness = 0.30`) sehingga membentuk garis tepi luar yang menyatu tanpa garis tumpang-tindih di bagian dalam api.
-  - **Partikel Debu Pendaratan (`DustLeft` / `DustRight`):** memakai tekstur dan material yang sama (`FlameParticleCircle.png` + `M_RocketFlameParticle.mat`) dengan `GradientMode.Fixed` abu-abu debu bertingkat (`#D8D6DF` abu-abu terang → `#9E9AA8` abu-abu sedang → `#686473` abu-abu gelap, alpha `100%`, mengecil ke `0`) serta siluet outline `#140A34` pada `DustLeftOutline` / `DustRightOutline` (`sortingOrder = -2`, `dustOutlineThickness = 0.11`). Kecepatan semburan menyamping, jumlah butiran, dan ukurannya diskalakan secara dinamis dari ketinggian jatuh roket (`LandingDustEffect`).
-  - **Partikel Debu Pendaratan Box (`Box.prefab` / `LandingDust`):** memakai tekstur dan material yang sama (`FlameParticleCircle.png` + `M_RocketFlameParticle.mat`) dengan `GradientMode.Fixed` abu-abu debu bertingkat (`#D8D6DF` abu-abu terang → `#9E9AA8` abu-abu sedang → `#686473` abu-abu gelap, alpha `100%`, mengecil ke `0`) serta siluet outline `#140A34` pada `LandingDustOutline` (`sortingOrder = -2`, `outlineThickness = 0.09`). Semburan debu ganda menyusur tanah ke arah kiri dan kanan saat Box jatuh menabrak permukaan keras (`BoxLandingDustEffect`).
-  - **Partikel Spark Ledakan & Spawn Pop (`SpawnSpark`, `ExplosionSparks`):** memakai tekstur spark bintang 4-sudut tajam (`SparkParticleSharp.png`, `128x128 px`) dan material `M_RocketSparkParticle.mat` dengan gradasi warna api kuning-oranye tajam serta siluet outline `#140A34` pada `*Outline` masing-masing (`sortingOrder = -2`).
+  - **Partikel Api Thruster (`FlameLeft` / `FlameRight`, `sortingOrder = 11`):** memakai tekstur lingkaran putih bertepi tajam (`FlameParticleCircle.png`, `128x128 px`, alpha hard-edge) dan material `M_RocketFlameParticle.mat` dengan `GradientMode.Fixed` (*stepped color bands* `#FFE066` → `#F48C2A` → `#FF2E8A` → `#8E729A`, alpha `100%` solid opaque, hilang lewat *Size over Lifetime* mengecil ke `0`). Di belakangnya (`sortingOrder = 10` di `Rocket.prefab`), `FlameLeftOutline` dan `FlameRightOutline` merender siluet partikel berwarna `#140A34` (`particleOutlineThickness = 0.30`) sehingga membentuk garis tepi luar yang menyatu tanpa garis tumpang-tindih di bagian dalam api.
+  - **Partikel Debu Pendaratan (`DustLeft` / `DustRight`, `sortingOrder = 11`):** memakai tekstur dan material yang sama (`FlameParticleCircle.png` + `M_RocketFlameParticle.mat`) dengan `GradientMode.Fixed` abu-abu debu bertingkat (`#D8D6DF` abu-abu terang → `#9E9AA8` abu-abu sedang → `#686473` abu-abu gelap, alpha `100%`, mengecil ke `0`) serta siluet outline `#140A34` pada `DustLeftOutline` / `DustRightOutline` (`sortingOrder = 10`, `dustOutlineThickness = 0.11`). Kecepatan semburan menyamping, jumlah butiran, dan ukurannya diskalakan secara dinamis dari ketinggian jatuh roket (`LandingDustEffect`).
+  - **Partikel Debu Pendaratan Box (`Box.prefab` / `LandingDust`, `sortingOrder = -1`):** memakai tekstur dan material yang sama (`FlameParticleCircle.png` + `M_RocketFlameParticle.mat`) dengan `GradientMode.Fixed` abu-abu debu bertingkat (`#D8D6DF` abu-abu terang → `#9E9AA8` abu-abu sedang → `#686473` abu-abu gelap, alpha `100%`, mengecil ke `0`) serta siluet outline `#140A34` pada `LandingDustOutline` (`sortingOrder = -2`, `outlineThickness = 0.09`). Semburan debu ganda menyusur tanah ke arah kiri dan kanan saat Box jatuh menabrak permukaan keras (`BoxLandingDustEffect`).
+  - **Partikel Spark Ledakan & Spawn Pop (`SpawnSpark` `15`/`14`, `ExplosionSmoke` `18`/`17`, `ExplosionSparks` `20`/`19` pada `Rocket.prefab`):** memakai tekstur spark bintang 4-sudut tajam (`SparkParticleSharp.png`, `128x128 px`) dan material `M_RocketSparkParticle.mat` dengan gradasi warna api kuning-oranye tajam serta siluet outline `#140A34` pada `*Outline` masing-masing (`SpawnSparkOutline` `14`, `ExplosionSmokeOutline` `17`, `ExplosionSparksOutline` `19`).
 - **Collider tidak ikut beranimasi**, dan saat mendarat `RocketVisual` menerapkan kompensasi tumpuan bawah (`footAnchorCompensationY`) agar `BoxCollider2D` thruster tidak terangkat dari tanah.
 
 ### 7.2 Daftar Animasi (MVP) [DECIDED]
@@ -215,15 +217,15 @@ Animasi di engine menggunakan **transformasi** (posisi, rotasi, skala, warna/alp
 |---|---|
 | Badan & Thruster roket (idle/terbang) | 2-frame *line-boil* (`4 FPS`, `0.50s` loop) + deformasi prosedural squish & stretch saat Thrust ditekan (`RocketVisual`) |
 | Roket mendarat (Landing Squish & Dust) | *Single-cycle damped squash & stretch* (`0.38s`) + kepulan debu pendaratan menyamping ber-outline dengan kecepatan dinamis sesuai ketinggian jatuh saat bertumpu pada thruster (`RocketVisual`, `LandingDustEffect`) |
-| Nyala thruster (`FlameLeft` / `FlameRight` + `*Outline`) | `ParticleSystem` flat cel-shaded (*World Space*, *stepped color*, mengecil ke `0`) di `sortingOrder = -1` + siluet outline `#140A34` menyatu di `sortingOrder = -2` (`ThrusterEffects`) |
-| Roket hancur | Partikel asap abu-abu & spark api dengan siluet outline `#140A34` + lontaran serpihan komponen sprite thruster asli berbobot fisika (`ExplosionEffect`) + guncangan kamera (`LevelCameraFitter`) |
-| Pintu | Bergeser atau berskala saat buka/tutup (`DoorVisual`) |
-| Box / Pad | "Pop" skala kecil saat Box menempel atau lepas (`BoxVisual`, `SwitchPadVisual`) |
-| Box mendarat (Landing Dust) | Semburan ganda debu pendaratan cel-shaded menyusur tanah ber-outline `#140A34` ke arah kiri dan kanan saat menabrak tanah/permukaan keras (`BoxLandingDustEffect`) |
+| Nyala thruster (`FlameLeft` / `FlameRight` + `*Outline`) | `ParticleSystem` flat cel-shaded (*World Space*, *stepped color*, mengecil ke `0`) di `sortingOrder = 11` + siluet outline `#140A34` menyatu di `sortingOrder = 10` (`ThrusterEffects`) |
+| Roket hancur | Partikel asap abu-abu (`18`/`17`) & spark api (`20`/`19`) dengan siluet outline `#140A34` + lontaran serpihan komponen sprite thruster asli berbobot fisika (`ExplosionEffect`) + guncangan kamera (`LevelCameraFitter`) |
+| Pintu | Animasi 2-frame 9-slice (`WallClose/Open_F1/F2`, `4 FPS`) + pop mekanik, flash energi, percikan spark terminal & steam puff `#FDF1FF`, serta camera shake (`Door`, `DoorVisual`) |
+| Box / Pad | "Pop" skala kecil saat Box menempel atau lepas (`BoxVisual`, `SwitchPadVisual`); kabel `SwitchPadWire` ber-outline `#140A34` dengan runner sinyal cel-shaded (`6.8 unit/s`, `0.45–0.95s`) |
+| Box mendarat (Landing Dust) | Semburan ganda debu pendaratan cel-shaded menyusur tanah ber-outline `#140A34` (`LandingDust` `-1`, `LandingDustOutline` `-2`) ke arah kiri dan kanan saat menabrak tanah/permukaan keras (`BoxLandingDustEffect`) |
 | Tali Box | Digambar lewat kode (`LineRenderer`), bukan sprite; saat lepas ditarik ke roket lalu hilang (±0,15 detik) (`RopeVisual`) |
 | Roket spawn | 3-fase pop-out elastis (stretch-squash-settle) dengan micro tilt-snap rotasi dan staggered thruster flare/splay (`RocketSpawnTimer`) + semburan spark runcing ber-outline |
-| Transisi antar scene (`MainMenu` ⇄ `Game`) | Sapuan (wipe) satu tirai solid dari **kiri ke kanan** (mendukung slot `transitionSprite` `1280 x 720` opsional) menutupi lalu membuka viewport (`SceneTransitionScreen`) |
-| Transisi antar level (di dalam `Game`) | **Cutout siluet roket (`Rocker_cutout.png` + `UIRocketCutout.shader`)** yang berpusat pada posisi roket saat berada di `LandingZone` (mengecil menutup posisi roket, area luar hitam), tanpa layar win (`LevelTransitionScreen`) |
+| Transisi antar scene (`MainMenu` ⇄ `Game`) | Sapuan (wipe) satu tirai solid `#140A34` dari **kiri ke kanan** (mendukung slot `transitionSprite` `1280 x 720` opsional) menutupi lalu membuka viewport (`SceneTransitionScreen`) |
+| Transisi antar level (di dalam `Game`) | **Cutout siluet roket (`Rocker_cutout.png` + `UIRocketCutout.shader`)** yang berpusat pada posisi roket saat berada di `LandingZone` (mengecil menutup posisi roket, area luar `#140A34`), tanpa layar win (`LevelTransitionScreen`) |
 
 Semua nilai (durasi, kurva, kekuatan) dituning di engine.
 
@@ -231,39 +233,39 @@ Semua nilai (durasi, kurva, kekuatan) dituning di engine.
 
 ### 7.3 Animasi Tutorial (Pop-up) [DECIDED: pendekatan; ASSUMPTION: ukuran]
 
-- **Mode utama:** urutan sprite per frame yang diputar berulang (animasi sederhana). Unity tidak memutar GIF langsung. **Mode cadangan:** animasi transformasi di engine. Sistem mendukung keduanya.
-- Penamaan: `Tutorial_<Mekanik>_01.png`, `_02.png`, dst. (mis. `Tutorial_Thrust_01.png`). Disarankan 4 sampai 8 frame, 8 sampai 12 fps, loop.
-- Ukuran frame awal **16:9, 480 x 270 px** **[ASSUMPTION]**; dituning sesuai ukuran pop-up. Ini sprite **UI** (mengikuti Canvas Scaler 1280 x 720), **bukan** aset dunia, jadi tidak memakai PPU 360.
-- Varian Touch memakai ikon tombol (`Icon_*`); varian Keyboard memakai teks huruf tombol. Teks tidak digambar di sprite.
-- Lokasi: `Assets/_Project/Art/UI/Tutorial/`.
+- **Mode utama:** urutan sprite per frame yang diputar berulang (`TutorialData.animationFrames`). Unity tidak memutar GIF langsung. **Mode cadangan:** animasi transformasi di engine. Sistem mendukung keduanya.
+- **Implementasi aktual (`Assets/_Project/Art/Tutorial/`):**
+  - **Tutorial 1 (`Tutorial_BasicControls.asset`):** 9 frame `Tutorial 1/Tutorial_1_F1.png` s/d `Tutorial_1_F9.png`, **`3 FPS`** (dipasang di `LevelData_01`).
+  - **Tutorial 2 (`Tutorial_CargoBox.asset`):** 14 frame `Tutorial 2/Tutorial_2_F1.png` s/d `Tutorial_2_F14.png`, **`6 FPS`** (dipasang di `LevelData_04`).
+- Sprite **UI** mengikuti Canvas Scaler 1280 x 720, **bukan** aset dunia, jadi tidak memakai PPU 360.
+- Varian Touch memakai deskripsi teks tombol virtual (`[Left Button]`, `[Right Buttons]`); varian Keyboard memakai ikon inline `PCButtonIcons_Atlas.asset` (`<sprite name="IconButton_*">`).
 
 ### 7.4 Tali Box [DECIDED]
 
 - Tali **tidak digambar di Figma**; dirender lewat `LineRenderer` flat (satu warna, tanpa tekstur), ujung membulat.
-- Lebar awal sekitar **0,08 unit (±3 px di 720p)**; **warna diatur developer** lewat `RopeConfig` (tidak perlu aset gambar).
-- Urutan render: di belakang roket, di depan latar level.
+- Lebar awal rancangan sekitar 0,08 unit; **nilai aktual di `RopeConfig.asset` saat ini adalah `0.28` unit**, dengan warna dan offset diatur developer lewat `RopeConfig` (tidak perlu aset gambar).
+- Urutan render: `sortingOrder = 17` pada `Rocket.prefab/RopeVisual` (di depan roket pada sorting layer default; dapat diatur di prefab sesuai kebutuhan visual).
 - Tali tidak boleh meniru Tip (hindari pink); tetap terbaca sebagai tali, bukan benda bahaya.
 
 ---
 
 ## 8. Ekspor dan Import ke Unity
 
-Berlaku untuk **sprite dunia** (tile, roket, Box, Pad, Pintu, Landing Zone, Start Pad). Sprite UI mengikuti Canvas Scaler dan tidak memakai PPU 360.
+Pengaturan di bawah mencerminkan konfigurasi aktif `FixVisualSharpnessTool.cs` untuk sprite gameplay (`Rocket/`, `LevelComponent/`) vs sprite UI (`UI/`):
 
-| Item | Nilai |
+| Item | Nilai Aktual |
 |---|---|
 | Format | **PNG transparan** dari Figma, ekspor **1x** |
-| Pixels Per Unit | **360** [DECIDED] (tile 360 px = 1 unit) |
-| Jika diekspor 2x | **PPU = 720** (ukuran di dunia game tetap sama) |
-| Filter Mode | **Trilinear** (Bilinear + mipmap). **Bukan Point** [ASSUMPTION] |
-| Generate Mip Maps | **Aktif** [ASSUMPTION, VERIFY]. Art tampil 4,5x sampai 9x lebih kecil dari ukuran asli (Bagian 2); tanpa mipmap tepi bergerigi atau berkilau |
-| Kompresi | Kualitas tinggi atau None (warna flat tampak bergaris jika dikompres keras); cek ukuran build WebGL |
-| Max Size | Tidak lebih kecil dari sisi terpanjang aset (jangan mengecilkan tanpa sengaja) |
+| Pixels Per Unit | Target **360** [DECIDED] (tile 360 px = 1 unit; catatan: pada repo aktual baru sebagian aset memakai PPU 360 sementara aset lain masih 100/500/450/40/64) |
+| Filter Mode | **Sprite Gameplay (`Rocket/`, `LevelComponent/`):** **Bilinear** (tanpa Mipmap) • **Sprite UI non-background (`UI/`):** **Trilinear** (dengan Mipmap) • **Background UI:** **Bilinear** |
+| Generate Mip Maps | **Sprite Gameplay (`Rocket/`, `LevelComponent/`):** **Mati (`false`)** agar tidak blur saat downscale kamera • **Sprite UI non-background (`UI/`):** **Aktif (`KaiserFilter`)** + padding 2 px untuk tombol rotasi/tilt |
+| Kompresi | **`Uncompressed` (RGBA32)** untuk `Rocket/`, `LevelComponent/`, dan tombol UI non-background; background UI tetap terkompresi untuk hemat memori WebGL |
+| Max Size | Tidak lebih kecil dari sisi terpanjang aset (umumnya 2048) |
 | Wrap Mode | Clamp |
 | Mesh Type | Full Rect untuk tile |
-| Sprite Mode | Single (satu aset); Multiple hanya jika memakai spritesheet |
-| Read/Write | Mati |
-| Shader | **Tidak ada shader custom untuk sprite dunia** (pakai material bawaan URP 2D). Pengecualian UI: `UIRocketCutout.shader` untuk mask transisi level |
+| Sprite Mode | Single (satu aset); Multiple untuk spritesheet (mis. `Tilemap Area 1.png`, `Tilemap Project Rocket(1).png`, `PCButtonIcons_Atlas.png`) |
+| Read/Write | Mati (`0`) |
+| Shader | **World/Gameplay shaders:** `FlagWaveLit.shader`, `FoliageLit.shader`, `OutlinedLine2D.shader`, `RocketScanLit.shader`, `VineLineLit.shader` (dan sisa obsolete `SmoothPixelSprite.shader`). **UI shaders:** `UIRocketCutout.shader`, `UISpriteHighlight.shader` |
 
 Nilai bertanda [ASSUMPTION] dikonfirmasi lewat uji di PC dan HP nyata pada **M10**.
 
@@ -275,37 +277,43 @@ Aset memakai pola **`Kategori_Nama_Keadaan_Frame`** (PascalCase dipisah undersco
 
 | Contoh / Aset Aktual | Arti |
 |---|---|
-| `Tile_Platform_Fill.png`, `Tile_Boundary.png` | Tile 360 x 360 (nama tile final menyusul, 6.2) |
+| `Tilemap Project Rocket(1).png`, `Tilemap Area 1.png` | Spritesheet tilemap (`3600x3600` px) + asset `.asset` tile di `Art/Environment/Tilemap Area 1/` |
 | `Rocker_body_F1.png`, `Rocker_body_F2.png` | Badan roket (termasuk Tip), 2 frame animasi *line-boil* (`4 FPS`) |
 | `Thruster_F1.png`, `Thruster_F2.png` | Pendorong kiri & kanan roket, 2 frame animasi *line-boil* (`4 FPS`) |
 | `Rocker_cutout.png` | Siluet roket untuk mask lubang transparan pada `LevelTransitionScreen` |
-| `FlameParticleCircle.png` | Tekstur lingkaran putih tajam (`128x128 px`) untuk partikel api thruster dan debu flat cel-shaded |
+| `FlameParticleCircle.png`, `CircleParticle.png` | Tekstur lingkaran putih tajam (`128x128 px`) untuk partikel api/debu cel-shaded & partikel ambient lembut |
 | `SparkParticleSharp.png` | Tekstur partikel spark bintang 4-sudut tajam (`128x128 px`) untuk semburan spark spawn dan ledakan |
-| `Box_<Warna>.png` | Box per warna, dengan simbol pembeda |
-| `Pad_Switch_<Warna>.png`, `SpawnPad.png / Pad_Home_<Warna>.png` | Pad per warna, dengan simbol pembeda |
-| `Icon_Thrust.png`, `Icon_TurnLeft.png`, `Icon_TurnRight.png` | Ikon tombol untuk tutorial varian Touch |
+| `BodyBox(1).png` + `SteelCorner(1).png` + `BoxSymbol_*.png` | Base sprite Box netral (dimodulasi `SpriteRenderer.color`) + simbol aksesibilitas |
+| `SwitchPad_F1 1.png`/`_F2 1.png`, `DropZone_*.png`, `Cue*`, `SpawnPad*.png` | Base sprite Switch Pad (dengan overlay `DropZone_*` & grid `Cue*`) dan Box Spawn Pad |
+| `WallClose_F1/F2.png`, `WallOpen_F1/F2.png` | Sprite Pintu 9-slice 2-frame tertutup & terbuka |
 | `AreaButtonUnpressed_Open.png`, `AreaButtonPressed_Open.png` | Tombol navigasi Area level select berstatus terbuka (unpressed & pressed) dengan panah terintegrasi |
 | `AreaButton_Locked.png`, `LeveLockIcon_Light.png` | Tombol navigasi Area level select berstatus terkunci dan ikon gembok pelengkap |
-| `Door.png` | Pintu (satu gambar) |
 | `IconButton_<Key>.png` | Ikon sprite tombol PC (`A`, `D`, `W`, `ArrowUp`, `ArrowLeft`, `ArrowRight`) di `Art/Icon/` |
 | `PCButtonIcons_Atlas.asset` | TextMesh Pro Sprite Asset atlas yang memetakan ikon tombol PC untuk inline rendering via tag `<sprite name="...">` pada teks tutorial |
-| `MainMenuButtonFrame_Solid.png` | Frame panel solid dialog popup tutorial 9-sliced (860 x 520 px) |
-| `PlayButton_Solid.png` | Sprite solid tombol Continue pada popup tutorial (280 x 78 px, font 30px) |
+| `MainMenuButtonFrame_Solid.png` | Frame panel solid dialog popup tutorial 9-sliced |
+| `PlayButton_Solid.png`, `VirtualButtonUp/Left/Right.png` | Tombol Continue / Play solid & tombol virtual kontrol sentuh |
 
 Lokasi di repo:
 
 ```
 Assets/_Project/Art/
- ├─ Animation/            (subfolder: Rocket/, BoxSpawnPad/, StartPad/, LandingPad/)
- ├─ Icon/                 (IconButton_*.png, PCButtonIcons_Atlas.asset)
- ├─ LevelComponent/       (SpawnPad*.png, Tiang_F*.png, Flag_F*.png, BodyBox*.png, SteelCorner*.png, Box Symbol/)
- ├─ Materials/            (M_RocketFlameParticle.mat, M_RocketSparkParticle.mat, M_LevelCutout.mat, M_Flag_Waving.mat)
+ ├─ Animation/            (subfolder: BoxSpawnPad/, LandingPad/, Rocket/, StartPad/)
+ ├─ Environment/          (Background Area 1.1.png, Tilemap Project Rocket(1).png, Tilemap Area 1.png,
+ │                         Tilemap Area 1 Atlas.spriteatlasv2, Area 1 Props/, Tilemap Area 1/ + New Tile Palette.prefab)
+ ├─ Icon/                 (IconButton_*.png, PCButtonIcons_Atlas.png, PCButtonIcons_Atlas.asset)
+ ├─ LevelComponent/       (Box Symbol/, Landing Pad/, Start Pad/, Switch Pad/, Wall/)
+ ├─ Materials/            (M_AreaOneBush_Foliage, M_AreaOneTree_Foliage, M_AreaOneVine_Line, M_BackgroundDustParticle,
+ │                         M_Flag_Waving, M_LevelCompletedStarHighlight, M_LevelCutout, M_MenuStarParticle,
+ │                         M_Rocket, M_RocketFlameParticle, M_RocketSparkParticle, M_SwitchPadWire, M_TilemapOutline)
  ├─ Rocket/               (Rocker_body_F1/F2.png, Thruster_F1/F2.png, Rocker_cutout.png,
- │                         FlameParticleCircle.png, SparkParticleSharp.png)
- ├─ Shaders/              (UIRocketCutout.shader, FlagWaveLit.shader)
- ├─ Tiles/                (Tile_*.png, asset Tile, LevelPalette.prefab)
- ├─ Backgrounds/          (direncanakan untuk background di luar frame)
- └─ UI/                   (direncanakan untuk ikon UI & tutorial)
+ │                         FlameParticleCircle.png, SparkParticleSharp.png, CircleParticle.png)
+ ├─ Shaders/              (FlagWaveLit, FoliageLit, OutlinedLine2D, RocketScanLit, SmoothPixelSprite [obsolete],
+ │                         UIRocketCutout, UISpriteHighlight, VineLineLit)
+ ├─ Tutorial/             (Tutorial 1/Tutorial_1_F1..F9.png, Tutorial 2/Tutorial_2_F1..F14.png)
+ └─ UI/                   (AreaButton*, BlueButton*, ButtonCue, DisabledButton_Solid, KnobCircle, LevelCompletedStar,
+                           LeveLockIcon*, Main Menu Background*, MainMenuButtonFrame_Solid, MainMenuRocket,
+                           OtherButton_Solid*, PauseIcon, Planet One Background, PlanetOne, PlayButton_Solid*,
+                           RestartIcon, SelectLevel*, SettingsLogo, SliderBarRounded, TtileGame, VirtualButton*, Yellow*)
 
 ArtSource/                (opsional, di root repo, di luar Assets: cadangan ekspor .fig)
 ```
@@ -342,9 +350,9 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 - [ ] Tile: sisi sambung terisi penuh sampai tepi 360 px, tanpa margin transparan
 - [ ] Objek non-tile: latar transparan, margin kecil (Bagian 4.5)
 - [ ] Nama sesuai pola Bagian 9
-- [ ] Sprite per warna lengkap (Box, Box Spawn Pad, Switch Pad) dengan simbol pembeda; pivot sesuai Bagian 7
+- [ ] Sprite & simbol aksesibilitas lengkap (`BoxColorDefinition` + `BoxColorPalette` + simbol di `Box Symbol/`); pivot sesuai Bagian 7
 - [ ] Tip kontras dan terlihat jelas
-- [ ] Import: PPU 360, Trilinear, mipmap aktif, kompresi, Clamp sesuai Bagian 8
+- [ ] Import: Gameplay (`Rocket/`, `LevelComponent/`) = `Uncompressed RGBA32`, `Bilinear`, tanpa Mipmaps; UI non-background = `Uncompressed`, `Trilinear`, Mipmap `KaiserFilter` + padding 2 px sesuai Bagian 8
 - [ ] Disimpan di folder yang benar (Bagian 9)
 
 ---
@@ -354,16 +362,16 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 | Hal | Status |
 |---|---|
 | Aplikasi **Figma**, vektor, ekspor PNG 1x | **[DECIDED]** (menggantikan Krita) |
-| **Tile 360 x 360 px = 1 unit, PPU 360**, Grid Tilemap 1 x 1 | **[DECIDED]** |
-| Tanpa pixel art dan tanpa shader smoothing; eksperimen tile pixel dibatalkan (pengecualian shader UI: `UIRocketCutout.shader` untuk mask transisi level) | **[DECIDED]** |
+| **Tile 360 x 360 px = 1 unit, PPU 360**, Grid Tilemap 1 x 1 | **[DECIDED]** *(catatan: sejumlah aset lama/UI masih memakai PPU berbeda di `.meta`)* |
+| Tanpa pixel art dan tanpa shader smoothing; eksperimen tile pixel dibatalkan (shader non-smoothing URP 2D & UI aktif di `Art/Shaders/`: `FlagWaveLit`, `FoliageLit`, `OutlinedLine2D`, `RocketScanLit`, `VineLineLit`, `UIRocketCutout`, `UISpriteHighlight`; `SmoothPixelSprite.shader` masih tersisa sebagai file obsolete) | **[DECIDED]** |
 | Arah flat minimal ala Conservation of Bass | [DECIDED] sebelumnya; tetap berlaku (lihat 1.2) |
 | Level = Tilemap + CompositeCollider2D (Platform dan Boundary) | **[DECIDED]** (PRD 7.4) |
-| Objek memakai satu gambar yang sama dan dipakai terus; sprite per warna tanpa tint | [DECIDED] |
-| Animasi lewat transformasi di engine + 2-frame *line-boil* (`4 FPS`) pada Roket, StartPad, Pole, Flag + partikel thruster flat cel-shaded | **[DECIDED]** |
-| Puzzle Box 4 Warna (Merah `#FF2E8A`, Hijau `#3CFFAE`, Biru `#759CEA`, Orange `#FFB49E`) dengan modulasi warna dan simbol aksesibilitas | **[DECIDED v0.11]** |
+| Objek puzzle memakai **base sprite netral dengan modulasi warna `SpriteRenderer.color`** + sprite simbol terpisah (`BoxColorDefinition` & `BoxColorPalette`) | **[DECIDED aktual]** |
+| Animasi lewat transformasi di engine + 2-frame *line-boil* (`4 FPS`) pada Roket, StartPad, BoxSpawnPad, LandingZone, SwitchPad (thruster), dan Door + partikel thruster flat cel-shaded | **[DECIDED]** |
+| Puzzle Box 4 Warna (Merah `#FF2E8A`, Hijau `#3CFFAE`, Biru `#759CEA`, Orange `#FFB49E`) + `Any` (`#FDF1FF`) dengan modulasi warna dan simbol aksesibilitas | **[DECIDED v0.11/v0.40]** |
 | Palet dan ukuran awal elemen (Bagian 3 dan 5) | Nilai awal; **dituning saat playtest** |
-| Import: Trilinear + mipmap aktif, kompresi | [ASSUMPTION], uji di M10 |
-| Satu PNG per tile; margin objek 8 px; `colliderType` Grid untuk tile kotak | [ASSUMPTION] |
+| Import aktual via `FixVisualSharpnessTool`: Gameplay (`Bilinear`, tanpa mipmap, `Uncompressed RGBA32`); UI tombol (`Trilinear`, mipmap `KaiserFilter`, `Uncompressed`, padding 2 px) | **[DECIDED aktual]** |
+| Spritesheet multiple (`Tilemap Area 1.png` [`28/69` `Tilemap Area 1_*.asset` aktif] dan `Tilemap Project Rocket(1).png` [`14/74` `Tilemap Project Rocket(1)_*.asset` direferensikan, `12` dengan `rc>0`] di `Level_01..04.prefab`); margin objek 8 px; seluruh `143` tile `.asset` aktual memakai `m_ColliderType: 1` (`Sprite`), sementara `Grid` hanya asumsi dokumen awal | **[DECIDED aktual]** |
 | Struktur file Figma dan cadangan `ArtSource/` | [ASSUMPTION] |
 | Seam antar tile: Sprite Atlas dengan padding bila perlu | [VERIFY] |
 | Daftar tile final, dekorasi, background, tema area | **Belum diputuskan** (6.2, 6.6) |
@@ -396,3 +404,4 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 | 0.22 | 2026-11-09 | **Kabel SwitchPad-ke-Door (`OutlinedLine2D`), Ketajaman Sprite Gameplay & Eliminasi Kompresi Blok (1.2, 8, 9):** Dokumentasi material kabel `M_SwitchPadWire.mat` dan shader `OutlinedLine2D.shader` (outline `#140A34`, warna modulasi inti mengikuti warna SwitchPad, sorting order 0 di belakang pad & door, lebar 0.22 unit). Ketetapan kualitas grafis: seluruh tekstur gameplay 2D di `LevelComponent` dan `Rocket` wajib disetel ke `Uncompressed` (RGBA32), `FilterMode.Bilinear`, dan tanpa Mipmaps (`enableMipMap = false`) demi mengeliminasi blur downscaling kamera orthographic dan artefak kompresi blok 4x4 DXT5/ASTC saat animasi dan pergerakan objek berlangsung. |
 | 0.23 | 2026-11-09 | **Aset Cue Grid SwitchPad & Partikel Spark Terang Tanpa Outline Gelap (7, 8, 9):** Dokumentasi aset sprite grid indikator status kargo di `Assets/_Project/Art/LevelComponent/Switch Pad/` (`CueRed_Empty/Fill`, `CueGreen_Empty/Fill`, `CueBlue_Empty/Fill`, `CueOrange_Empty/Fill`, skala visual 1.45, jarak 1.8). Spesifikasi partikel penyerapan box dan transmisi kabel: penggunaan partikel spark cerah (`M_RocketSparkParticle.mat`) dengan inti putih panas tanpa siluet outline gelap `#140A34`, trail laser unlit, dan letupan terminal Door berkecepatan 3.6 unit/s. |
 | 0.24 | 2026-11-10 | **Partikel Debu Pendaratan Box (`LandingDust`) (7.1, 7.2):** Dokumentasi partikel cel-shaded landing dust pada `Box.prefab` (`FlameParticleCircle.png` + `M_RocketFlameParticle.mat`, gradasi abu-abu bertingkat `#D8D6DF` → `#9E9AA8` → `#686473`, outline `#140A34` pada `LandingDustOutline` di `sortingOrder = -2`, `outlineThickness = 0.09`, dikendalikan `BoxLandingDustEffect` saat Box menabrak tanah/permukaan keras). |
+| 0.25 | 2026-11-24 | **Sinkronisasi Penuh Repositori (`ba73e93c`):** Pembaruan header ke `v0.25`. Sinkronisasi daftar lengkap shader (`FlagWaveLit`, `FoliageLit`, `OutlinedLine2D`, `RocketScanLit`, `VineLineLit`, `UIRocketCutout`, `UISpriteHighlight`, + `SmoothPixelSprite` obsolete) & 13 material di `Art/Materials/`; pembaruan struktur folder aktual `Assets/_Project/Art/` (`Environment/`, `Tutorial/`, `UI/`, `LevelComponent/Wall`, `LevelComponent/Switch Pad`, `Rocket/CircleParticle.png`); klarifikasi sistem base sprite + modulasi `SpriteRenderer.color` vs `BoxColorVisualSet`; pembaruan tabel import agar konsisten dengan `FixVisualSharpnessTool.cs` (Gameplay `Uncompressed RGBA32`/`Bilinear`/No Mipmap; UI non-background `Trilinear`/`KaiserFilter` Mipmap + 2px padding); pembaruan sorting order `Rocket.prefab` (`10..20`), warna `#140A34` pada cutout transisi, tutorial sprite sequence (`Tutorial 1` 3 FPS, `Tutorial 2` 14 frame 6 FPS), lebar tali aktual `0.28` unit, serta catatan paket `tilemap.extras`/`spriteshape`/`vectorgraphics` & `Tilemap Area 1 Atlas.spriteatlasv2`. |

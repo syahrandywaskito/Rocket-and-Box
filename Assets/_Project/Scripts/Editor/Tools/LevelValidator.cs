@@ -226,7 +226,11 @@ namespace ProjectRocket.Editor.Tools
                 bool hasMatchingSpawnPad = false;
                 foreach (var sp in spawnPads)
                 {
-                    if (sp.AcceptedColor == color) { hasMatchingSpawnPad = true; break; }
+                    if (sp.AcceptedColorType == color.ColorType || sp.AcceptedColorType == BoxColorType.Any)
+                    {
+                        hasMatchingSpawnPad = true;
+                        break;
+                    }
                 }
                 if (!hasMatchingSpawnPad)
                 {
@@ -236,7 +240,11 @@ namespace ProjectRocket.Editor.Tools
                 bool hasMatchingSwitch = false;
                 foreach (var sp in switchPads)
                 {
-                    if (sp.AcceptedColor == color) { hasMatchingSwitch = true; break; }
+                    if (sp.AcceptedColorType == color.ColorType || sp.AcceptedColorType == BoxColorType.Any)
+                    {
+                        hasMatchingSwitch = true;
+                        break;
+                    }
                 }
                 if (!hasMatchingSwitch)
                 {

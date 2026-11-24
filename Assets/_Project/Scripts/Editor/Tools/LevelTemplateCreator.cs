@@ -32,7 +32,6 @@ namespace ProjectRocket.Editor.Tools
             GenerateDefaultTemplatePrefab();
         }
 
-        [InitializeOnLoadMethod]
         private static void AutoEnsureTilemapTemplate()
         {
             if (!System.IO.File.Exists(TemplatePrefabPath) || !IsTilemapTemplate(TemplatePrefabPath))

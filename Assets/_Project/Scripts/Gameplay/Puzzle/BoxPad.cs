@@ -17,11 +17,6 @@ namespace ProjectRocket.Gameplay
         /// <summary>Definisi warna kargo yang diterima oleh pad ini.</summary>
         [SerializeField] private BoxColorDefinition acceptedColor;
 
-        [Header("References")]
-
-        /// <summary>SpriteRenderer pad untuk mewarnai visual pad sesuai warna yang diterima.</summary>
-        [SerializeField] private SpriteRenderer padRenderer;
-
         /// <summary>Event saat definisi warna pad berubah.</summary>
         public event System.Action OnColorDefinitionChanged;
 
@@ -79,11 +74,6 @@ namespace ProjectRocket.Gameplay
         /// </summary>
         protected virtual void Awake()
         {
-            if (padRenderer == null)
-            {
-                padRenderer = GetComponentInChildren<SpriteRenderer>();
-            }
-
             SyncAcceptedColor();
         }
 
@@ -108,10 +98,6 @@ namespace ProjectRocket.Gameplay
                         acceptedColor = def;
                     }
                 }
-            }
-            else if (acceptedColor != null && acceptedColor.ColorType != acceptedColorType)
-            {
-                acceptedColorType = acceptedColor.ColorType;
             }
 
             OnColorDefinitionChanged?.Invoke();

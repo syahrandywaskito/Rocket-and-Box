@@ -70,9 +70,6 @@ namespace ProjectRocket.Presentation
         /// <summary>Sprite dasar untuk serpihan puing roket.</summary>
         [SerializeField] private Sprite debrisSprite;
 
-        /// <summary>Material URP 2D untuk serpihan puing.</summary>
-        [SerializeField] private Material debrisMaterial;
-
         [Header("Camera Shake & Haptics")]
 
         /// <summary>Amplitudo guncangan kamera saat roket meledak.</summary>
@@ -254,21 +251,25 @@ namespace ProjectRocket.Presentation
 #endif
         }
 
+        private LevelCameraFitter cachedCameraFitter;
+
         /// <summary>
         /// Memicu guncangan kamera utama saat terjadi benturan ledakan.
         /// </summary>
         private void TriggerCameraShake()
         {
-            UnityEngine.Camera mainCam = UnityEngine.Camera.main;
-            if (mainCam == null)
+            if (cachedCameraFitter == null)
             {
-                return;
+                UnityEngine.Camera mainCam = UnityEngine.Camera.main;
+                if (mainCam != null)
+                {
+                    cachedCameraFitter = mainCam.GetComponent<LevelCameraFitter>();
+                }
             }
 
-            LevelCameraFitter cameraFitter = mainCam.GetComponent<LevelCameraFitter>();
-            if (cameraFitter != null)
+            if (cachedCameraFitter != null)
             {
-                cameraFitter.TriggerScreenShake(crashShakeAmplitude, crashShakeDuration);
+                cachedCameraFitter.TriggerScreenShake(crashShakeAmplitude, crashShakeDuration);
             }
         }
 

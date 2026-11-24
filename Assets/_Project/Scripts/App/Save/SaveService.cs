@@ -44,11 +44,7 @@ namespace ProjectRocket.App
         public bool IsLevelCompleted(int levelNumber)
         {
             if (currentSaveData == null || levelNumber <= 0) return false;
-            if (currentSaveData.completedLevelNumbers != null && currentSaveData.completedLevelNumbers.Contains(levelNumber))
-            {
-                return true;
-            }
-            return levelNumber <= currentSaveData.highestCompletedLevelNumber;
+            return currentSaveData.completedLevelNumbers != null && currentSaveData.completedLevelNumbers.Contains(levelNumber);
         }
 
         /// <summary>
@@ -98,8 +94,11 @@ namespace ProjectRocket.App
             }
         }
 
+        private bool hasPendingSettingsSave;
+
         private void OnDisable()
         {
+            FlushPendingSettingsSave();
             if (onLevelCompletedChannel != null)
             {
                 onLevelCompletedChannel.OnEventRaised -= HandleLevelCompleted;
@@ -113,6 +112,25 @@ namespace ProjectRocket.App
             if (onSettingsChangedChannel != null)
             {
                 onSettingsChangedChannel.OnEventRaised -= HandleSettingsChanged;
+            }
+        }
+
+        private void OnApplicationPause(bool pauseStatus)
+        {
+            if (pauseStatus) FlushPendingSettingsSave();
+        }
+
+        private void OnApplicationQuit()
+        {
+            FlushPendingSettingsSave();
+        }
+
+        private void FlushPendingSettingsSave()
+        {
+            if (hasPendingSettingsSave)
+            {
+                hasPendingSettingsSave = false;
+                Save();
             }
         }
 
@@ -210,7 +228,7 @@ namespace ProjectRocket.App
 
             currentSaveData.musicVolume = PlayerPrefs.GetFloat(LegacyMusicVolumeKey, currentSaveData.musicVolume);
             currentSaveData.sfxVolume = PlayerPrefs.GetFloat(LegacySfxVolumeKey, currentSaveData.sfxVolume);
-            Save();
+            hasPendingSettingsSave = true;
         }
 
         /// <summary>
@@ -332,8 +350,21 @@ namespace ProjectRocket.App
         {
             if (currentSaveData != null)
             {
+                DeleteLegacyTutorialKeys(currentSaveData.seenTutorialIds);
                 currentSaveData.seenTutorialIds.Clear();
                 Save();
+            }
+        }
+
+        private static void DeleteLegacyTutorialKeys(List<string> tutorialIds)
+        {
+            if (tutorialIds == null) return;
+            for (int i = 0; i < tutorialIds.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(tutorialIds[i]))
+                {
+                    PlayerPrefs.DeleteKey(LegacyTutorialKeyPrefix + tutorialIds[i]);
+                }
             }
         }
 
@@ -388,6 +419,11 @@ namespace ProjectRocket.App
         /// </summary>
         public void ResetSaveData()
         {
+            if (currentSaveData != null)
+            {
+                DeleteLegacyTutorialKeys(currentSaveData.seenTutorialIds);
+            }
+            hasPendingSettingsSave = false;
             currentSaveData = new SaveData();
             Save();
         }

@@ -260,7 +260,12 @@ namespace ProjectRocket.Presentation.UI
                 }
 
                 currentFrameIndex = (currentFrameIndex + 1) % frames.Length;
-                yield return new WaitForSecondsRealtime(frameInterval);
+                float elapsed = 0f;
+                while (elapsed < frameInterval)
+                {
+                    elapsed += Time.unscaledDeltaTime;
+                    yield return null;
+                }
             }
         }
 

@@ -150,6 +150,43 @@ namespace ProjectRocket.Gameplay
         /// berada di dalam area pendaratan secara bersamaan dan tidak keluar batas horizontal pad.
         /// </summary>
         /// <returns>True jika seluruh bagian roket lengkap berada di dalam landing pad.</returns>
+        private enum RocketPartKind { Unknown, Body, Tip, ThrusterLeft, ThrusterRight }
+        private readonly System.Collections.Generic.Dictionary<Collider2D, RocketPartKind> cachedPartKinds = new System.Collections.Generic.Dictionary<Collider2D, RocketPartKind>();
+        private static int cachedTipLayer = -2;
+
+        private RocketPartKind GetPartKind(Collider2D col)
+        {
+            if (cachedPartKinds.TryGetValue(col, out RocketPartKind kind))
+            {
+                return kind;
+            }
+
+            string objName = col.gameObject.name;
+            if (objName == "Rocket" || col.GetComponent<RocketBodyActivator>() != null)
+            {
+                kind = RocketPartKind.Body;
+            }
+            else if (objName == "Tip" || col.GetComponent<TipDetector>() != null)
+            {
+                kind = RocketPartKind.Tip;
+            }
+            else if (objName == "ThrusterLeft")
+            {
+                kind = RocketPartKind.ThrusterLeft;
+            }
+            else if (objName == "ThrusterRight")
+            {
+                kind = RocketPartKind.ThrusterRight;
+            }
+            else
+            {
+                kind = RocketPartKind.Unknown;
+            }
+
+            cachedPartKinds[col] = kind;
+            return kind;
+        }
+
         public bool CheckAllPartsInside()
         {
             if (activeRocketColliders.Count == 0)
@@ -180,12 +217,12 @@ namespace ProjectRocket.Gameplay
                     }
                 }
 
-                string objName = col.gameObject.name;
-                if (objName == "Rocket" || col.GetComponent<RocketBodyActivator>() != null)
+                RocketPartKind kind = GetPartKind(col);
+                if (kind == RocketPartKind.Body)
                 {
                     hasBody = true;
                 }
-                else if (objName == "Tip" || col.GetComponent<TipDetector>() != null)
+                else if (kind == RocketPartKind.Tip)
                 {
                     // Jika Tip menyentuh permukaan solid LandingZone, pendaratan tidak sah (roket hancur)
                     if (platformCollider != null && col.IsTouching(platformCollider))
@@ -194,7 +231,7 @@ namespace ProjectRocket.Gameplay
                     }
                     hasTip = true;
                 }
-                else if (objName == "ThrusterLeft")
+                else if (kind == RocketPartKind.ThrusterLeft)
                 {
                     // Pendaratan wajib menggunakan kedua thruster menapak pada permukaan solid LandingZone
                     if (platformCollider == null || col.IsTouching(platformCollider))
@@ -202,7 +239,7 @@ namespace ProjectRocket.Gameplay
                         hasThrusterLeft = true;
                     }
                 }
-                else if (objName == "ThrusterRight")
+                else if (kind == RocketPartKind.ThrusterRight)
                 {
                     if (platformCollider == null || col.IsTouching(platformCollider))
                     {
@@ -222,8 +259,12 @@ namespace ProjectRocket.Gameplay
         /// <returns>True jika layer merupakan bagian roket yang sah.</returns>
         private bool IsRocketLayer(int layer)
         {
-            int tipLayer = LayerMask.NameToLayer("Tip");
-            if (tipLayer != -1 && layer == tipLayer)
+            if (cachedTipLayer == -2)
+            {
+                cachedTipLayer = LayerMask.NameToLayer("Tip");
+            }
+
+            if (cachedTipLayer != -1 && layer == cachedTipLayer)
             {
                 return true;
             }

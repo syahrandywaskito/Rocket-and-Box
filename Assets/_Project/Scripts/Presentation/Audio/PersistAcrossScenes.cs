@@ -8,24 +8,36 @@ namespace ProjectRocket.Presentation
     /// </summary>
     public sealed class PersistAcrossScenes : MonoBehaviour
     {
+        private static readonly System.Collections.Generic.HashSet<string> ActivePersistedNames = new System.Collections.Generic.HashSet<string>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            ActivePersistedNames.Clear();
+        }
+
         /// <summary>
         /// Menghancurkan diri jika sudah ada salinan lain yang bertahan; jika tidak, ditandai agar tidak ikut dihancurkan saat pindah scene.
         /// </summary>
         private void Awake()
         {
-            PersistAcrossScenes[] instances = FindObjectsByType<PersistAcrossScenes>(FindObjectsInactive.Include);
-            for (int index = 0; index < instances.Length; index++)
+            if (!ActivePersistedNames.Add(gameObject.name))
             {
-                PersistAcrossScenes other = instances[index];
-                if (other != this && other.gameObject.name == gameObject.name && other.gameObject.scene.name == "DontDestroyOnLoad")
-                {
-                    Destroy(gameObject);
-                    return;
-                }
+                gameObject.SetActive(false);
+                Destroy(gameObject);
+                return;
             }
 
             transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            if (gameObject.scene.name == "DontDestroyOnLoad")
+            {
+                ActivePersistedNames.Remove(gameObject.name);
+            }
         }
     }
 }

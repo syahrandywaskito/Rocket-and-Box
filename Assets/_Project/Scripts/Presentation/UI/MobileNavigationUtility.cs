@@ -25,6 +25,14 @@ namespace ProjectRocket.Presentation.UI
 #endif
 
         private static bool? forcedMobileOverride = null;
+        private static bool? cachedWebGLMobile = null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            forcedMobileOverride = null;
+            cachedWebGLMobile = null;
+        }
 
         /// <summary>
         /// Mengatur paksa mode mobile (misal saat event ControlScheme berubah).
@@ -56,10 +64,17 @@ namespace ProjectRocket.Presentation.UI
                 }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
+                if (cachedWebGLMobile.HasValue)
+                {
+                    return cachedWebGLMobile.Value;
+                }
+
                 try
                 {
-                    if (WebGL_IsMobileUserAgent() == 1) return true;
-                    if (WebGL_HasCoarsePointer() == 1 && WebGL_GetMaxTouchPoints() > 0) return true;
+                    bool result = WebGL_IsMobileUserAgent() == 1
+                        || (WebGL_HasCoarsePointer() == 1 && WebGL_GetMaxTouchPoints() > 0);
+                    cachedWebGLMobile = result;
+                    return result;
                 }
                 catch (System.Exception ex)
                 {

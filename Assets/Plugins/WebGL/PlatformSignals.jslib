@@ -29,13 +29,27 @@ mergeInto(LibraryManager.library, {
         var gameObjectName = UTF8ToString(gameObjectNamePtr);
         var methodName = UTF8ToString(methodNamePtr);
         if (typeof document !== 'undefined') {
-            document.addEventListener('visibilitychange', function() {
+            if (typeof Module !== 'undefined' && Module._prVisibilityHandler) {
+                document.removeEventListener('visibilitychange', Module._prVisibilityHandler);
+            }
+            var handler = function() {
                 if (document.hidden) {
                     SendMessage(gameObjectName, methodName, 1);
                 } else {
                     SendMessage(gameObjectName, methodName, 0);
                 }
-            });
+            };
+            if (typeof Module !== 'undefined') {
+                Module._prVisibilityHandler = handler;
+            }
+            document.addEventListener('visibilitychange', handler);
+        }
+    },
+
+    WebGL_UnregisterVisibilityListener: function() {
+        if (typeof document !== 'undefined' && typeof Module !== 'undefined' && Module._prVisibilityHandler) {
+            document.removeEventListener('visibilitychange', Module._prVisibilityHandler);
+            Module._prVisibilityHandler = null;
         }
     },
 

@@ -313,7 +313,6 @@ namespace ProjectRocket.Presentation.UI
         {
             MusicVolume = Mathf.Clamp01(volume);
             PlayerPrefs.SetFloat(MusicVolumeKey, MusicVolume);
-            PlayerPrefs.Save();
             NotifySettingsChanged();
         }
 
@@ -321,8 +320,12 @@ namespace ProjectRocket.Presentation.UI
         {
             SfxVolume = Mathf.Clamp01(volume);
             PlayerPrefs.SetFloat(SfxVolumeKey, SfxVolume);
-            PlayerPrefs.Save();
             NotifySettingsChanged();
+        }
+
+        private void OnDisable()
+        {
+            PlayerPrefs.Save();
         }
 
         private void HandleBackClicked()

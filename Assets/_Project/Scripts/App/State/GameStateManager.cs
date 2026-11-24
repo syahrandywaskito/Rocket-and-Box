@@ -8,6 +8,7 @@ namespace ProjectRocket.App
     /// <summary>
     /// Menghosting mesin status permainan dan mengevaluasi hasil menang/kalah di LateUpdate secara adil.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     public class GameStateManager : MonoBehaviour
     {
         [Header("Incoming Event Channels")]
@@ -112,13 +113,11 @@ namespace ProjectRocket.App
             }
         }
 
-        /// <summary>
-        /// Membuat instansiasi GameStateMachine dan OutcomeResolver serta menyambungkan event-nya.
-        /// </summary>
-        private void InitializeCoreSystems()
-        {
-            EnsureCoreSystems();
-        }
+        private Coroutine activeDelayCoroutine;
+        private WaitForSeconds cachedRestartWait;
+        private float cachedRestartWaitSeconds = -1f;
+        private WaitForSeconds cachedWinWait;
+        private float cachedWinWaitSeconds = -1f;
 
         /// <summary>
         /// Mendaftarkan listener ke seluruh incoming event channel saat komponen aktif.
@@ -134,9 +133,19 @@ namespace ProjectRocket.App
         /// </summary>
         private void OnDisable()
         {
+            StopActiveDelayCoroutine();
             Time.timeScale = 1f;
             AudioListener.pause = false;
             UnsubscribeFromEvents();
+        }
+
+        private void StopActiveDelayCoroutine()
+        {
+            if (activeDelayCoroutine != null)
+            {
+                StopCoroutine(activeDelayCoroutine);
+                activeDelayCoroutine = null;
+            }
         }
 
         /// <summary>
@@ -144,11 +153,6 @@ namespace ProjectRocket.App
         /// </summary>
         private void SubscribeToEvents()
         {
-            if (controlInputChannel != null)
-            {
-                controlInputChannel.OnEventRaised += HandleControlInputChanged;
-            }
-
             if (onTipCrashedChannel != null)
             {
                 onTipCrashedChannel.OnEventRaised += HandleTipCrashed;
@@ -195,11 +199,6 @@ namespace ProjectRocket.App
         /// </summary>
         private void UnsubscribeFromEvents()
         {
-            if (controlInputChannel != null)
-            {
-                controlInputChannel.OnEventRaised -= HandleControlInputChanged;
-            }
-
             if (onTipCrashedChannel != null)
             {
                 onTipCrashedChannel.OnEventRaised -= HandleTipCrashed;
@@ -314,11 +313,6 @@ namespace ProjectRocket.App
             }
         }
 
-        private void HandleControlInputChanged(RocketControlInput input)
-        {
-            // Kontrol input diproses saat state Playing (state Ready sudah dihapus di v0.17).
-        }
-
         /// <summary>
         /// Meneruskan laporan tabrakan Tip ke OutcomeResolver.
         /// </summary>
@@ -343,6 +337,7 @@ namespace ProjectRocket.App
         /// <param name="levelData">Data level yang berhasil dimuat.</param>
         private void HandleLevelLoaded(LevelData levelData)
         {
+            StopActiveDelayCoroutine();
             EnsureCoreSystems();
             Time.timeScale = 1f;
             AudioListener.pause = false;
@@ -410,7 +405,8 @@ namespace ProjectRocket.App
                 onRocketDestroyedChannel.RaiseEvent();
             }
 
-            StartCoroutine(DelayRestartRoutine());
+            StopActiveDelayCoroutine();
+            activeDelayCoroutine = StartCoroutine(DelayRestartRoutine());
         }
 
         /// <summary>
@@ -425,7 +421,8 @@ namespace ProjectRocket.App
                 onLevelCompletedChannel.RaiseEvent();
             }
 
-            StartCoroutine(DelayWinRoutine());
+            StopActiveDelayCoroutine();
+            activeDelayCoroutine = StartCoroutine(DelayWinRoutine());
         }
 
         /// <summary>
@@ -436,7 +433,13 @@ namespace ProjectRocket.App
         private IEnumerator DelayWinRoutine()
         {
             float delay = rocketConfig != null ? rocketConfig.WinTransitionDelaySeconds : winDelaySeconds;
-            yield return new WaitForSeconds(delay);
+            if (cachedWinWait == null || !Mathf.Approximately(cachedWinWaitSeconds, delay))
+            {
+                cachedWinWaitSeconds = delay;
+                cachedWinWait = new WaitForSeconds(delay);
+            }
+            yield return cachedWinWait;
+            activeDelayCoroutine = null;
 
             if (gameSession != null && !gameSession.HasNextLevelInCatalog && onLevelSelectRequestedChannel != null)
             {
@@ -456,7 +459,13 @@ namespace ProjectRocket.App
         /// <returns>Enumerator coroutine.</returns>
         private IEnumerator DelayRestartRoutine()
         {
-            yield return new WaitForSeconds(restartDelaySeconds);
+            if (cachedRestartWait == null || !Mathf.Approximately(cachedRestartWaitSeconds, restartDelaySeconds))
+            {
+                cachedRestartWaitSeconds = restartDelaySeconds;
+                cachedRestartWait = new WaitForSeconds(restartDelaySeconds);
+            }
+            yield return cachedRestartWait;
+            activeDelayCoroutine = null;
 
             Time.timeScale = 1f;
             AudioListener.pause = false;

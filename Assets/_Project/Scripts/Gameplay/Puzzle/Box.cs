@@ -26,9 +26,6 @@ namespace ProjectRocket.Gameplay
         /// <summary>Collider2D kargo untuk deteksi kontak pad dan rintangan.</summary>
         [SerializeField] private Collider2D boxCollider;
 
-        /// <summary>SpriteRenderer visual kargo untuk menerapkan warna dari BoxColorDefinition.</summary>
-        [SerializeField] private SpriteRenderer boxRenderer;
-
         /// <summary>Status apakah kargo ini sedang dikaitkan dan dibawa oleh roket.</summary>
         private bool isCarried;
 
@@ -104,11 +101,6 @@ namespace ProjectRocket.Gameplay
                 boxCollider = GetComponent<Collider2D>();
             }
 
-            if (boxRenderer == null)
-            {
-                boxRenderer = GetComponentInChildren<SpriteRenderer>();
-            }
-
             SyncColorDefinition();
         }
 
@@ -138,10 +130,6 @@ namespace ProjectRocket.Gameplay
                         colorDefinition = def;
                     }
                 }
-            }
-            else if (colorDefinition != null && colorDefinition.ColorType != colorType)
-            {
-                colorType = colorDefinition.ColorType;
             }
 
             OnColorDefinitionChanged?.Invoke();

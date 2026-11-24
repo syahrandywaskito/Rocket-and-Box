@@ -78,6 +78,43 @@ namespace ProjectRocket.Gameplay
         private GameObject activeSignalRunner;
         private bool isTransmitting;
 
+        private static Material sharedTrailMaterial;
+        private static Sprite cachedFallbackPulseSprite;
+        private static readonly AnimationCurve SharedSparkSizeCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+        private static readonly ParticleSystem.Burst[] SharedArrivalBurst = { new ParticleSystem.Burst(0f, 14) };
+        private static readonly ParticleSystem.Burst[] SharedArrivalCoreBurst = { new ParticleSystem.Burst(0f, 8) };
+        private static readonly WaitForSeconds CachedArrivalPause = new WaitForSeconds(0.06f);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            sharedTrailMaterial = null;
+            cachedFallbackPulseSprite = null;
+        }
+
+        private static Material GetSharedTrailMaterial()
+        {
+            if (sharedTrailMaterial == null)
+            {
+                Shader shader = Shader.Find("Sprites/Default");
+                if (shader != null)
+                {
+                    sharedTrailMaterial = new Material(shader);
+                }
+            }
+            return sharedTrailMaterial;
+        }
+
+        private Sprite GetPulseSprite()
+        {
+            if (signalPulseSprite != null) return signalPulseSprite;
+            if (cachedFallbackPulseSprite == null)
+            {
+                cachedFallbackPulseSprite = Resources.Load<Sprite>("UI/Skin/Knob.psd");
+            }
+            return cachedFallbackPulseSprite;
+        }
+
         public bool IsTransmitting => isTransmitting;
 
         private LineRenderer lineRenderer;
@@ -508,6 +545,9 @@ namespace ProjectRocket.Gameplay
             activeSignalRunner = new GameObject("WireSignalRunner");
             activeSignalRunner.transform.position = points[0];
 
+            Material trailMat = GetSharedTrailMaterial();
+            Sprite pulseSprite = GetPulseSprite();
+
             // 1. Trail Renderer Outline Gelap (#140A34) - Cel Shaded Ribbon
             GameObject outlineTrailObj = new GameObject("TrailOutline");
             outlineTrailObj.transform.SetParent(activeSignalRunner.transform, false);
@@ -515,7 +555,7 @@ namespace ProjectRocket.Gameplay
             trailOutline.time = 0.18f;
             trailOutline.startWidth = signalParticleSize * 1.55f;
             trailOutline.endWidth = 0.05f;
-            trailOutline.material = new Material(Shader.Find("Sprites/Default"));
+            if (trailMat != null) trailOutline.sharedMaterial = trailMat;
             trailOutline.startColor = celOutlineColor;
             trailOutline.endColor = celOutlineColor;
             trailOutline.sortingLayerName = sortingLayerName;
@@ -526,7 +566,7 @@ namespace ProjectRocket.Gameplay
             trailCore.time = 0.15f;
             trailCore.startWidth = signalParticleSize * 0.95f;
             trailCore.endWidth = 0.02f;
-            trailCore.material = new Material(Shader.Find("Sprites/Default"));
+            if (trailMat != null) trailCore.sharedMaterial = trailMat;
             trailCore.startColor = coreColor;
             trailCore.endColor = coreColor;
             trailCore.sortingLayerName = sortingLayerName;
@@ -536,7 +576,7 @@ namespace ProjectRocket.Gameplay
             GameObject outlineBeadObj = new GameObject("CelOutline");
             outlineBeadObj.transform.SetParent(activeSignalRunner.transform, false);
             SpriteRenderer outlineSr = outlineBeadObj.AddComponent<SpriteRenderer>();
-            outlineSr.sprite = signalPulseSprite ?? Resources.Load<Sprite>("UI/Skin/Knob.psd");
+            outlineSr.sprite = pulseSprite;
             outlineSr.color = celOutlineColor;
             outlineSr.sortingLayerName = sortingLayerName;
             outlineSr.sortingOrder = sortingOrder + 4;
@@ -546,7 +586,7 @@ namespace ProjectRocket.Gameplay
             GameObject coreBeadObj = new GameObject("CelCore");
             coreBeadObj.transform.SetParent(activeSignalRunner.transform, false);
             SpriteRenderer coreSr = coreBeadObj.AddComponent<SpriteRenderer>();
-            coreSr.sprite = signalPulseSprite ?? Resources.Load<Sprite>("UI/Skin/Knob.psd");
+            coreSr.sprite = pulseSprite;
             coreSr.color = coreColor;
             coreSr.sortingLayerName = sortingLayerName;
             coreSr.sortingOrder = sortingOrder + 5;
@@ -556,7 +596,7 @@ namespace ProjectRocket.Gameplay
             GameObject specObj = new GameObject("CelHighlight");
             specObj.transform.SetParent(activeSignalRunner.transform, false);
             SpriteRenderer specSr = specObj.AddComponent<SpriteRenderer>();
-            specSr.sprite = signalPulseSprite ?? Resources.Load<Sprite>("UI/Skin/Knob.psd");
+            specSr.sprite = pulseSprite;
             specSr.color = Color.white;
             specSr.sortingLayerName = sortingLayerName;
             specSr.sortingOrder = sortingOrder + 6;
@@ -591,10 +631,7 @@ namespace ProjectRocket.Gameplay
 
             var sparkSizeOverLifetime = sparkPs.sizeOverLifetime;
             sparkSizeOverLifetime.enabled = true;
-            AnimationCurve sparkCurve = new AnimationCurve();
-            sparkCurve.AddKey(0f, 1f);
-            sparkCurve.AddKey(1f, 0f);
-            sparkSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sparkCurve);
+            sparkSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, SharedSparkSizeCurve);
 
             sparkPs.Play();
 
@@ -640,7 +677,7 @@ namespace ProjectRocket.Gameplay
             SpawnArrivalSparkBurst(arrivalPos, coreColor);
 
             // Jeda mikro agar letupan terlihat mantap sebelum pintu terbuka
-            yield return new WaitForSeconds(0.06f);
+            yield return CachedArrivalPause;
 
             if (activeSignalRunner != null)
             {
@@ -683,10 +720,6 @@ namespace ProjectRocket.Gameplay
 
             Color32 celOutlineColor = new Color32(20, 10, 52, 255);
 
-            AnimationCurve sizeCurve = new AnimationCurve();
-            sizeCurve.AddKey(0f, 1f);
-            sizeCurve.AddKey(1f, 0f);
-
             // 1. Siluet outline partikel spark (#140A34) - Cel Shaded Outline
             GameObject outlineSparksObj = new GameObject("WireArrivalOutlineSparks");
             outlineSparksObj.transform.SetParent(burstObj.transform, false);
@@ -710,7 +743,7 @@ namespace ProjectRocket.Gameplay
 
             var outlineEmission = outlinePs.emission;
             outlineEmission.rateOverTime = 0;
-            outlineEmission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 14) });
+            outlineEmission.SetBursts(SharedArrivalBurst);
 
             var outlineShape = outlinePs.shape;
             outlineShape.shapeType = ParticleSystemShapeType.Circle;
@@ -718,7 +751,7 @@ namespace ProjectRocket.Gameplay
 
             var outlineSizeOverLifetime = outlinePs.sizeOverLifetime;
             outlineSizeOverLifetime.enabled = true;
-            outlineSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+            outlineSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, SharedSparkSizeCurve);
 
             // 2. Percikan spark inti cel-shaded berwarna solid pad
             ParticleSystem ps = burstObj.AddComponent<ParticleSystem>();
@@ -740,7 +773,7 @@ namespace ProjectRocket.Gameplay
 
             var emission = ps.emission;
             emission.rateOverTime = 0;
-            emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 14) });
+            emission.SetBursts(SharedArrivalBurst);
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Circle;
@@ -748,7 +781,7 @@ namespace ProjectRocket.Gameplay
 
             var sizeOverLifetime = ps.sizeOverLifetime;
             sizeOverLifetime.enabled = true;
-            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, SharedSparkSizeCurve);
 
             // 3. Percikan spark inti putih terang (cel highlight)
             GameObject coreObj = new GameObject("WireArrivalCoreSparks");
@@ -773,7 +806,7 @@ namespace ProjectRocket.Gameplay
 
             var coreEmission = corePs.emission;
             coreEmission.rateOverTime = 0;
-            coreEmission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 8) });
+            coreEmission.SetBursts(SharedArrivalCoreBurst);
 
             var coreShape = corePs.shape;
             coreShape.shapeType = ParticleSystemShapeType.Circle;
@@ -781,7 +814,7 @@ namespace ProjectRocket.Gameplay
 
             var coreSizeOverLifetime = corePs.sizeOverLifetime;
             coreSizeOverLifetime.enabled = true;
-            coreSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+            coreSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, SharedSparkSizeCurve);
 
             outlinePs.Play();
             ps.Play();
