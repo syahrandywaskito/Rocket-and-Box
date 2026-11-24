@@ -198,7 +198,7 @@ namespace ProjectRocket.Tests.EditMode
         }
 
         [Test]
-        public void TutorialCargoBox_HasFourteenAnimationFramesConfiguredAndConfiguredOnLevelThree()
+        public void TutorialCargoBox_HasFourteenAnimationFramesConfiguredAndConfiguredOnLevelFour()
         {
             var tutorial = AssetDatabase.LoadAssetAtPath<TutorialData>("Assets/_Project/Data/Tutorials/Tutorial_CargoBox.asset");
             Assert.IsNotNull(tutorial, "Tutorial_CargoBox.asset should exist.");
@@ -212,8 +212,12 @@ namespace ProjectRocket.Tests.EditMode
 
             var level3 = AssetDatabase.LoadAssetAtPath<LevelData>("Assets/_Project/Data/Levels/LevelData_03.asset");
             Assert.IsNotNull(level3, "LevelData_03.asset should exist.");
-            Assert.IsNotNull(level3.Tutorials, "Level 3 tutorials list should not be null.");
-            Assert.IsTrue(level3.Tutorials.Contains(tutorial), "Level 3 must contain Tutorial_CargoBox.");
+            Assert.IsFalse(level3.Tutorials != null && level3.Tutorials.Contains(tutorial), "Level 3 must not contain Tutorial_CargoBox.");
+
+            var level4 = AssetDatabase.LoadAssetAtPath<LevelData>("Assets/_Project/Data/Levels/LevelData_04.asset");
+            Assert.IsNotNull(level4, "LevelData_04.asset should exist.");
+            Assert.IsNotNull(level4.Tutorials, "Level 4 tutorials list should not be null.");
+            Assert.IsTrue(level4.Tutorials.Contains(tutorial), "Level 4 must contain Tutorial_CargoBox.");
         }
 
         [Test]

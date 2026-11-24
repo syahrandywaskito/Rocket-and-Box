@@ -17,4 +17,5 @@ MonoBehaviour:
   levelInAreaNumber: 4
   levelDisplayName: 1-4
   levelPrefab: {fileID: 2757200997822879360, guid: 793b90ff306c4b4409e5aebd9589c69e, type: 3}
-  tutorials: []
+  tutorials:
+  - {fileID: 11400000, guid: 509aec29c75767d4896d0e5f45e1e3c3, type: 2}
