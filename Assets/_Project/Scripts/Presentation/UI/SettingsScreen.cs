@@ -177,6 +177,7 @@ namespace ProjectRocket.Presentation.UI
 
         private void OnDisable()
         {
+            PlayerPrefs.Save();
             if (onControlSchemeChangedChannel != null)
             {
                 onControlSchemeChangedChannel.OnEventRaised -= HandleControlSchemeChanged;
@@ -321,11 +322,6 @@ namespace ProjectRocket.Presentation.UI
             SfxVolume = Mathf.Clamp01(volume);
             PlayerPrefs.SetFloat(SfxVolumeKey, SfxVolume);
             NotifySettingsChanged();
-        }
-
-        private void OnDisable()
-        {
-            PlayerPrefs.Save();
         }
 
         private void HandleBackClicked()

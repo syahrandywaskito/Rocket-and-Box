@@ -470,7 +470,6 @@ namespace ProjectRocket.Presentation.UI
                     tile.gameObject.SetActive(false);
                 }
             }
-            }
         }
 
         /// <summary>
