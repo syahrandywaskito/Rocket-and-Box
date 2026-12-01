@@ -1,4 +1,4 @@
-﻿# Project Rocket — Architecture & Code Guidelines (v0.49)
+﻿# Project Rocket — Architecture & Code Guidelines (v0.50)
 
 > Dokumen ini menjelaskan **bagaimana kode dan aset disusun**.
 > Untuk **apa yang dibuat** (gameplay, aturan, level), lihat `PROJECT_ROCKET_PRD.md`.
@@ -56,7 +56,7 @@ Kode produksi dibagi menjadi 5 layer + Editor + Test (ditambah 2 assembly eksper
 | **App** | `ProjectRocket.App` | Composition root di scene: `LevelLoader`, `SceneLoader`, `GameStateManager`, input (`Unity.InputSystem`), `SaveService`, `TutorialTrigger`, `TabVisibilityWatcher` | Data, Core, Gameplay |
 | **Editor** | `ProjectRocket.Editor` | Tool editor: `LevelValidator`, gizmo, inspector kustom (`SwitchPadWireEditor`, `ScreenRouterEditor`), setup tools, sharpness/template tools | semua (hanya Editor) |
 | **Tests** | `ProjectRocket.Tests.EditMode` | 23 file unit test EditMode (**139 test**) | seluruh assembly proyek (`nunit.framework`) |
-| **Experiments** *(obsolete)* | `Rocket.Experiments` & `Rocket.Experiments.Editor` | Sisa eksperimen `TileExperiment` (catatan: `Rocket.Experiments` masih mengikutkan semua platform) | — |
+| **Experiments** *(obsolete)* | `Rocket.Experiments` & `Rocket.Experiments.Editor` | Sisa eksperimen `TileExperiment` (keduanya hanya aktif di platform `Editor`) | — |
 
 **Aturan dependensi (tidak boleh dilanggar):**
 
@@ -93,9 +93,9 @@ Assets/
 │   │   ├── Shaders/             (FlagWaveLit, FoliageLit, OutlinedLine2D, RocketScanLit, UIRocketCutout, UISpriteHighlight, VineLineLit, SmoothPixelSprite [obsolete])
 │   │   ├── Tutorial/            (Tutorial 1/Tutorial_1_F1..F9.png, Tutorial 2/Tutorial_2_F1..F14.png)
 │   │   └── UI/                  (tombol, ikon, latar menu, planet, slider, virtual touch buttons)
-│   ├── Audio/                   (direktori klip audio .wav/.ogg; saat ini masih kosong)
+│   ├── Audio/                   (BGM/MainBGM.ogg; SFX/button_click.wav, button_hover 1.ogg, rocket_explode.ogg, rocket_thruster.ogg)
 │   ├── Data/                    (asset ScriptableObject)
-│   │   ├── Audio/               (AudioLibrary.asset + Events/: music_level, sfx_explosion, sfx_thruster_loop, sfx_win, ui_click)
+│   │   ├── Audio/               (AudioLibrary.asset + Events/: music_level, sfx_explosion, sfx_thruster_loop, sfx_win, ui_click, ui_hover)
 │   │   ├── BoxColors/           (BoxColor_Red, BoxColor_Green, BoxColor_Blue, BoxColor_Orange, BoxColor_Any)
 │   │   ├── BoxColorVisualSet/   (BoxColorVisualSet_Red.asset [placeholder kosong])
 │   │   ├── Config/              (RocketConfig.asset, LevelFrameConfig.asset, RopeConfig.asset)
@@ -261,7 +261,7 @@ Penamaan dan aturan event: lihat 13.4.
 | `OnRocketSpawnFinished` | tidak ada | `RocketSpawnTimer` | `GameStateManager` |
 | `OnLevelTransitionStarted` | tidak ada | `GameStateManager` (setelah `winTransitionDelaySeconds`) | `LevelTransitionScreen` |
 | `OnLevelTransitionCovered` | tidak ada | `LevelTransitionScreen` (cutout sudah menutup penuh) | `LevelLoader` |
-| `OnSceneTransitionStarted` | tidak ada | `SceneLoader` (saat berpindah scene `MainMenu` ⇄ `Game`) | `SceneTransitionScreen` |
+| `OnSceneTransitionStarted` | tidak ada | `SceneLoader` (saat berpindah scene `MainMenu` ⇄ `Game`) | `SceneTransitionScreen`, `AudioEventPlayer` (ducking BGM) |
 | `OnSceneTransitionCovered` | tidak ada | `SceneTransitionScreen` (tirai wipe sudah menutup penuh) | `SceneLoader` |
 | `OnLevelSelectRequested` | tidak ada | `LevelLoader` (tidak ada level berikutnya), `PauseMenuScreen` | `SceneLoader` |
 | `OnNextLevelRequested` | tidak ada | UI / peminta level lanjut (`OnNextLevelRequested.asset`) | `LevelLoader` |
@@ -513,11 +513,11 @@ Setiap kelas hanya punya **satu tugas**. Jika sebuah kelas mulai mengerjakan dua
 | `SceneTransitionScreen` | **Transisi Antar Scene (Wipe Kiri → Kanan).** Menyapu viewport dari kiri ke kanan menggunakan panel tirai `#140A34` (atau `transitionSprite` `1280 x 720`) khusus perpindahan `MainMenu` ⇄ `Game`. Bertahan lintas scene (`PersistAcrossScenes`) **[DECIDED v0.25; direvisi PRD v0.29]** |
 | `TutorialPopupScreen` | Menampilkan tutorial dengan panel solid 860x520 (`MainMenuButtonFrame_Solid.png`), tombol Continue 280x78 (`PlayButton_Solid.png`, font 30px) + `MenuButtonJuice`, animasi sprite sequence (`animationDisplay`), konten bahasa Inggris + highlight `#FF2E8A` + `PCButtonIcons_Atlas.asset`, integrasi fokus Web PC, dan pop-in/pop-out unscaled time; me-raise `OnTutorialClosed` |
 | `AudioPlayer` | (`ProjectRocket.Presentation.Audio`) Menerjemahkan event game (`OnControlInputChanged`, `OnRocketDestroyed`, `OnLevelCompleted`) menjadi `OnAudioPlayRequested` dan memanggil `UnlockAudio()` di `Start()` |
-| `AudioEventPlayer` | **Pemutar audio pusat (port EchoForge).** Mendengarkan `OnAudioPlayRequested` dan `OnSettingsChanged`, membaca volume dari `PlayerPrefs` (`SettingsScreen.MusicVolumeKey`/`SfxVolumeKey`), memilih klip, menerapkan cooldown/`maxInstances`/prioritas, memutar lewat `AudioVoicePool` atau `MusicCrossfader`, dan menerapkan `SetBusVolume` **[ASSUMPTION A-59]** |
+| `AudioEventPlayer` | **Pemutar audio pusat (port EchoForge).** Mendengarkan `OnAudioPlayRequested`, `OnSettingsChanged`, `OnSceneTransitionStarted`, dan `SceneManager.sceneLoaded`; membaca volume dari `PlayerPrefs` (`SettingsScreen.MusicVolumeKey`/`SfxVolumeKey`), memilih klip, menerapkan cooldown/`maxInstances`/prioritas, memutar lewat `AudioVoicePool` atau `MusicCrossfader` (termasuk `FadeDuck` saat transisi scene), dan menerapkan `SetBusVolume` **[ASSUMPTION A-59]** |
 | `AudioVoice`, `AudioVoicePool` | Satu pemutar `AudioSource` yang dipakai ulang (jeda awal, fade in/out) dan pool yang membuatnya di awal |
-| `MusicCrossfader` | Dua `AudioSource` musik untuk crossfade antar lagu |
+| `MusicCrossfader` | Dua `AudioSource` musik untuk crossfade antar lagu + `FadeDuck(targetGain, fadeSeconds)` (unscaled time) saat transisi scene |
 | `AudioTrigger`, `AudioTrigger2D` | Komponen pemicu suara tanpa skrip yang mengirim `OnAudioPlayRequested` |
-| `AudioButtonClick` | (`ProjectRocket.Presentation.Audio`) Komponen pemicu suara klik (`ui_click`) pada `Button` melalui `OnAudioPlayRequested` |
+| `AudioButtonClick` | (`ProjectRocket.Presentation.Audio`) Komponen pemicu suara klik (`ui_click`) dan hover (`ui_hover` via `IPointerEnterHandler`) pada `Button` melalui `OnAudioPlayRequested` |
 | `PersistAcrossScenes` | Menjaga GameObject sistem (`AudioSystem`, `SceneTransitionSystem`) bertahan antar scene (`DontDestroyOnLoad`) |
 | `TouchButtonsUI`, `VirtualTouchButton` | Tombol touch on-screen (tampil hanya saat `ControlScheme` = Touch) dengan pelacakan multi-touch `activePointerId` |
 | `ScreenRouter`, `ScreenLinkedVisibility` | Mengelola panel layar aktif (`ScreenRouter.Instance`) dengan integrasi `TutorialPopupScreen` & `WebPCNavigationFocusDetector`, serta sinkronisasi visibilitas objek pendamping layar (`ScreenLinkedVisibility`) |
@@ -612,7 +612,7 @@ Detail aturan ada di PRD 5.4. Berikut pemetaannya ke layer Unity:
 - Gunakan **layer/tag, bukan nama objek**, untuk membedakan benda.
 - `Rigidbody2D` roket memakai **Collision Detection: Continuous**, agar roket tidak menembus collider tilemap yang tipis.
 - Matriks tabrakan target desain (Edit → Project Settings → Physics 2D): `Tip` hanya menganggap berbahaya `Platform`, `Boundary`, `Door`, dan `Box` (sedangkan `LandingZone` & `StartPad` Safe Zone).
-- **Status implementasi aktual (`HEAD ba73e93c`):** `ProjectSettings/Physics2DSettings.asset` `m_LayerCollisionMatrix` saat ini masih bernilai `ffffffff...` (seluruh 32x32 layer bertabrakan tanpa pengecualian), dan `TipDetector.cs` / `Rocket.prefab` menetapkan `hazardLayers = 32513` (mencakup `Default`, `Platform`, `Boundary`, `LandingZone`, `Box`, `BoxPad`, `Door`, `StartPad`), hanya mengecualikan trigger `LandingArea` dan `Box` yang sedang dibawa.
+- **Status implementasi aktual (`HEAD 2d9e763`):** `ProjectSettings/Physics2DSettings.asset` (`serializedVersion: 11`) sudah memakai `m_LayerCollisionMatrix` selektif, namun `TipDetector.cs` / `Rocket.prefab` masih menetapkan `hazardLayers = 32513` (mencakup `Default`, `Platform`, `Boundary`, `LandingZone`, `Box`, `BoxPad`, `Door`, `StartPad`), hanya mengecualikan trigger `LandingArea` dan `Box` yang sedang dibawa.
 - Box yang sedang dibawa **mengabaikan tabrakan** dengan roket pembawanya selama menempel (`Physics2D.IgnoreCollision`).
 - Prefab `LandingZone` = **platform solid** (layer `LandingZone`) + child **`LandingArea`** (trigger, layer `LandingArea`) di sisi atasnya. Implementasi aktual `LandingArea.CheckAllPartsInside()` mewajibkan keempat bagian (`Rocket`, `Tip`, `ThrusterLeft`, `ThrusterRight`) berada di dalam batas horizontal `LandingArea`, kedua thruster menapak `LandingZone`, dan `Tip` tidak menyentuh `LandingZone`.
 
@@ -966,3 +966,4 @@ Asumsi lain yang masih bertanda **[ASSUMPTION]** di dokumen ini (misalnya pendek
 | 0.47 | 2026-11-09 | **Penyerapan Box Alami, Cue Grid System & Transmisi Data Kabel ke Pintu (4, 5.4, 9.3, 9.4):** Implementasi penyerapan Box berbasis tabrakan fisik mendarat (`OnCollisionEnter2D`/`OnCollisionStay2D` pada `SwitchPad`), animasi squash vertikal in-place tanpa geser ke tengah, dan semburan spark terang tanpa partikel gelap (`SwitchPadVisual`). Sistem grid indikator Cue di atas SwitchPad (`Cue<Color>_Empty/Fill`, skala 1.45, jarak 1.8). Modul transmisi sinyal data kabel (`SwitchPadWire.TransmitSignal`) berkecepatan 3.6 unit/s dengan white-hot core, unlit trail, semburan spark elektrik, letupan terminal pada Door, dan penundaan pembukaan pintu sampai sinyal tiba. Suite pengujian unit `SwitchPadCueTests.cs` (6 test lulus 100%). |
 | 0.48 | 2026-11-10 | **Partikel Debu Pendaratan Box & Pembersihan Technical Debt Audit (5.4, 9.4):** Implementasi `BoxLandingDustEffect` pada `Box.prefab` (`LandingDust` & `LandingDustOutline`, material `M_RocketFlameParticle.mat`, palet abu-abu selaras roket `#D8D6DF` → `#9E9AA8` → `#686473`, outline `#140A34` tanpa alokasi GC). Pembersihan dead code input lama (`MovementInput*`), penghapusan ghost interface `IBoxColorProvider`, eliminasi reflection pada `SwitchPadWire` menjadi direct property access `door.SwitchPad`, penanganan obsolete API `FindObjectsSortMode` di Unity 6, dan guard `AudioPlayer` untuk thruster audio clip kosong. Penambahan unit tests EditMode `BoxLandingDustEffectTests`. |
 | 0.49 | 2026-11-24 | **Sinkronisasi Penuh Repositori (`ba73e93c`):** Pembaruan header ke `v0.49`. Pembaruan Bagian 2–4 (daftar 8 shader, status `RocketControls.inputactions` belum ada / `Keyboard.current` di `KeyboardInputSource`, `MainMenu` `ScreenSpaceCamera` & `SceneTransitionSystem` `1920x1080`, 9 `.asmdef`, pohon folder lengkap `Assets/` termasuk `Art/Environment`, `Art/Tutorial`, `Art/UI`, `Data/Tutorials`, `Resources`, `Experiments`, `Font`, `Report`, `Settings`); Bagian 5–7 (`RocketScanEffect`, sorting order `Rocket.prefab` `10..20`, `OnNextLevelRequested`/`OnMainMenuRequested`/`OnTouchInputChangedChannel`, listener `AudioEventPlayer` pada `OnSettingsChanged`, lokasi fisik `Core/Events`, scene `Game.unity`, `FixVisualSharpnessTool` Gameplay No Mipmap/Bilinear/Uncompressed + MSAA `1x Disabled` + FXAA, 5 script `Editor/Setup/`, Mobile Hybrid Camera `LevelCameraFitter` + `LevelCameraMath`); Bagian 9–16 (relokasi `GameState`/`RocketControlInput` ke Core, `SwitchPadWire` ke Gameplay dengan `6.8 unit/s`, `SwitchPadWireEditor` ke Editor, `BoxColorDefinition`/`BoxColorPalette` ke Data, perbaikan field `RocketConfig`/`SaveData`/`RopeConfig`, penambahan kelas Data/Core/Gameplay/Presentation yang hilang, `#orientation-overlay` JS di `index.html`, rekonsiliasi matriks Physics2D & `TipDetector.hazardLayers = 32513`, status pengecualian singleton/`Resources`/paket manifest, koreksi catatan v0.31 `UnloadUnusedAssets`, serta 139 EditMode test di 23 file). |
+| 0.50 | 2026-12-02 | **Sinkronisasi Audio, Eksperimen Assembly & Physics2D (`2d9e763`):** Pembaruan header ke `v0.50`. Pembaruan Bagian 3 (`Rocket.Experiments` kini `Editor`-only); Bagian 4 (`Assets/_Project/Audio/` terisi `MainBGM.ogg`, `button_click.wav`, `button_hover 1.ogg`, `rocket_explode.ogg`, `rocket_thruster.ogg`; event baru `ui_hover.asset`); Bagian 6.1 & 9.4 (`AudioEventPlayer` + `MusicCrossfader.FadeDuck` meredam BGM saat `OnSceneTransitionStarted` dan mengembalikan saat `SceneManager.sceneLoaded`; `AudioButtonClick` mendukung `ui_hover` via `IPointerEnterHandler`); Bagian 10 (koreksi catatan `Physics2DSettings.asset` yang sudah memakai `m_LayerCollisionMatrix` selektif). |
