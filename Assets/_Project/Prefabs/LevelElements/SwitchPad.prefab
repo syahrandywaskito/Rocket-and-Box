@@ -165,7 +165,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: ProjectRocket.Gameplay::ProjectRocket.Gameplay.SwitchPad
   acceptedColorType: 0
   acceptedColor: {fileID: 11400000, guid: 116789c5251184f8b91bff6f94193779, type: 2}
-  padRenderer: {fileID: 2120000000000030}
   requiredBoxCount: 1
 --- !u!114 &5508459929075727516
 MonoBehaviour:

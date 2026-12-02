@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using ProjectRocket.Core;
 using ProjectRocket.Data;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ProjectRocket.Presentation
 {
@@ -29,6 +30,15 @@ namespace ProjectRocket.Presentation
 
         /// <summary>Channel yang menandakan slider volume Settings berubah (OnSettingsChanged).</summary>
         [SerializeField] private VoidEventChannel settingsChangedChannel;
+
+        /// <summary>Channel yang menandakan transisi antar scene dimulai (untuk meredam musik sementara).</summary>
+        [SerializeField] private VoidEventChannel sceneTransitionStartedChannel;
+
+        /// <summary>Durasi pudar turun musik saat transisi scene dimulai (detik).</summary>
+        [SerializeField, Min(0f)] private float transitionFadeOutSeconds = 0.45f;
+
+        /// <summary>Durasi pudar naik musik setelah scene baru selesai dimuat (detik).</summary>
+        [SerializeField, Min(0f)] private float transitionFadeInSeconds = 0.65f;
 
         [Header("Pool")]
 
@@ -83,6 +93,13 @@ namespace ProjectRocket.Presentation
             {
                 settingsChangedChannel.OnEventRaised += HandleSettingsChanged;
             }
+
+            if (sceneTransitionStartedChannel != null)
+            {
+                sceneTransitionStartedChannel.OnEventRaised += HandleSceneTransitionStarted;
+            }
+
+            SceneManager.sceneLoaded += HandleSceneLoaded;
         }
 
         /// <summary>
@@ -99,6 +116,13 @@ namespace ProjectRocket.Presentation
             {
                 settingsChangedChannel.OnEventRaised -= HandleSettingsChanged;
             }
+
+            if (sceneTransitionStartedChannel != null)
+            {
+                sceneTransitionStartedChannel.OnEventRaised -= HandleSceneTransitionStarted;
+            }
+
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
         }
 
         /// <summary>
@@ -115,6 +139,28 @@ namespace ProjectRocket.Presentation
         private void HandleSettingsChanged()
         {
             ApplySavedVolumes();
+        }
+
+        /// <summary>
+        /// Meredam musik sementara saat transisi antar scene dimulai.
+        /// </summary>
+        private void HandleSceneTransitionStarted()
+        {
+            if (musicCrossfader != null)
+            {
+                musicCrossfader.FadeDuck(0f, transitionFadeOutSeconds);
+            }
+        }
+
+        /// <summary>
+        /// Mengembalikan volume musik dengan fade in setelah scene baru selesai dimuat.
+        /// </summary>
+        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (musicCrossfader != null)
+            {
+                musicCrossfader.FadeDuck(1f, transitionFadeInSeconds);
+            }
         }
 
         /// <summary>

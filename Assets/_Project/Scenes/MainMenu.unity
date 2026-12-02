@@ -154,6 +154,9 @@ MonoBehaviour:
   playRequestedChannel: {fileID: 11400000, guid: 9417851d75aabfc4c882ab8bf52fd2e7, type: 2}
   musicCrossfader: {fileID: 1551500038}
   settingsChangedChannel: {fileID: 11400000, guid: adf3a809f470e3a4f8491d469fbd79f5, type: 2}
+  sceneTransitionStartedChannel: {fileID: 11400000, guid: dc461b207e8fad1439ea838bcfa06ee7, type: 2}
+  transitionFadeOutSeconds: 0.45
+  transitionFadeInSeconds: 0.65
   voiceCount: 16
   listenerPlaneZ: -10
 --- !u!114 &78669944

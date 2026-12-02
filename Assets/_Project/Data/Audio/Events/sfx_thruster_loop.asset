@@ -15,7 +15,8 @@ MonoBehaviour:
   id: sfx_thruster_loop
   displayName: sfx_thruster_loop
   description: 
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 984dc255c82406c4cafc466109920f8a, type: 3}
   selectionMode: 0
   noImmediateRepeat: 1
   bus: 0

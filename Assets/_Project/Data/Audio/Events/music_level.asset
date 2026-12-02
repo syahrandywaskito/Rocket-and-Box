@@ -15,7 +15,8 @@ MonoBehaviour:
   id: music_level
   displayName: music_level
   description: 
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 617614aa58832ae45ad99a7aceac482e, type: 3}
   selectionMode: 0
   noImmediateRepeat: 1
   bus: 1
@@ -23,7 +24,7 @@ MonoBehaviour:
   spatialMinDistance: 1
   spatialMaxDistance: 40
   ignoreListenerPause: 0
-  volumeDb: 0
+  volumeDb: -6.5
   volumeRandomDb: 0
   pitchScale: 1
   pitchRandom: 0

@@ -15,7 +15,8 @@ MonoBehaviour:
   id: ui_click
   displayName: ui_click
   description: 
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: e91ba23cc9ad8c84c9f9173e54792299, type: 3}
   selectionMode: 0
   noImmediateRepeat: 1
   bus: 2
@@ -23,10 +24,10 @@ MonoBehaviour:
   spatialMinDistance: 1
   spatialMaxDistance: 40
   ignoreListenerPause: 1
-  volumeDb: 0
+  volumeDb: -5
   volumeRandomDb: 0
   pitchScale: 1
-  pitchRandom: 0
+  pitchRandom: 0.25
   loop: 0
   cooldownSeconds: 0
   maxInstances: 4

@@ -43,6 +43,15 @@ namespace ProjectRocket.Presentation
         /// <summary>Pengali volume bus Musik (slider) yang sedang berlaku.</summary>
         private float busGain = 1f;
 
+        /// <summary>Pengali volume sementara saat transisi scene (1 = normal, 0 = hening).</summary>
+        private float duckGain = 1f;
+
+        /// <summary>Target pengali volume ducking.</summary>
+        private float duckTargetGain = 1f;
+
+        /// <summary>Kecepatan perubahan ducking (per detik).</summary>
+        private float duckGainPerSecond;
+
         /// <summary>Nomor generasi lagu; naik setiap lagu baru agar handle lama tidak mengendalikan lagu baru.</summary>
         public int Generation { get; private set; }
 
@@ -69,6 +78,7 @@ namespace ProjectRocket.Presentation
                 TickChannel(channels[index]);
             }
 
+            TickDuck();
             enabled = HasRunningFade();
         }
 
@@ -116,10 +126,28 @@ namespace ProjectRocket.Presentation
         public void ApplyBusGain(float newBusGain)
         {
             busGain = newBusGain;
-            for (int index = 0; index < ChannelCount; index++)
+            ApplyAllVolumes();
+        }
+
+        /// <summary>
+        /// Meredam atau mengembalikan volume musik sementara dengan fade mulus (dipakai saat transisi scene).
+        /// </summary>
+        /// <param name="targetGain">Target pengali volume (0 = hening, 1 = normal).</param>
+        /// <param name="fadeSeconds">Durasi fade dalam detik (unscaled).</param>
+        public void FadeDuck(float targetGain, float fadeSeconds)
+        {
+            duckTargetGain = Mathf.Clamp01(targetGain);
+            if (fadeSeconds <= 0f)
             {
-                ApplyVolume(channels[index]);
+                duckGain = duckTargetGain;
+                duckGainPerSecond = 0f;
+                ApplyAllVolumes();
+                enabled = HasRunningFade();
+                return;
             }
+
+            duckGainPerSecond = Mathf.Abs(duckTargetGain - duckGain) / fadeSeconds;
+            enabled = true;
         }
 
         /// <summary>
@@ -292,6 +320,11 @@ namespace ProjectRocket.Presentation
         /// <returns>True jika Update masih diperlukan.</returns>
         private bool HasRunningFade()
         {
+            if (!Mathf.Approximately(duckGain, duckTargetGain))
+            {
+                return true;
+            }
+
             for (int index = 0; index < ChannelCount; index++)
             {
                 MusicChannel channel = channels[index];
@@ -302,6 +335,31 @@ namespace ProjectRocket.Presentation
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Menggerakkan fade ducking transisi menggunakan unscaledDeltaTime.
+        /// </summary>
+        private void TickDuck()
+        {
+            if (Mathf.Approximately(duckGain, duckTargetGain))
+            {
+                return;
+            }
+
+            duckGain = Mathf.MoveTowards(duckGain, duckTargetGain, duckGainPerSecond * Time.unscaledDeltaTime);
+            ApplyAllVolumes();
+        }
+
+        /// <summary>
+        /// Memperbarui volume semua channel musik.
+        /// </summary>
+        private void ApplyAllVolumes()
+        {
+            for (int index = 0; index < ChannelCount; index++)
+            {
+                ApplyVolume(channels[index]);
+            }
         }
 
         /// <summary>
@@ -323,7 +381,7 @@ namespace ProjectRocket.Presentation
         /// <param name="channel">Channel yang diperbarui.</param>
         private void ApplyVolume(MusicChannel channel)
         {
-            channel.Source.volume = Mathf.Clamp01(channel.Settings.BaseVolume * channel.Gain * busGain);
+            channel.Source.volume = Mathf.Clamp01(channel.Settings.BaseVolume * channel.Gain * busGain * duckGain);
         }
     }
 }

@@ -115,7 +115,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: ProjectRocket.Gameplay::ProjectRocket.Gameplay.BoxSpawnPad
   acceptedColorType: 0
   acceptedColor: {fileID: 11400000, guid: 116789c5251184f8b91bff6f94193779, type: 2}
-  padRenderer: {fileID: 2120000000000020}
   initialBox: {fileID: 0}
 --- !u!60 &732900831552198027
 PolygonCollider2D:

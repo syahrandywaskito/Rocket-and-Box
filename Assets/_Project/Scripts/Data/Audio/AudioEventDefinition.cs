@@ -59,10 +59,10 @@ namespace ProjectRocket.Data
         [Header("Volume")]
 
         /// <summary>
-        /// Volume dasar dalam desibel. Maksimum 0 dB karena AudioSource.volume tidak bisa melebihi 1
-        /// (perbedaan dari Godot yang mengizinkan hingga +24 dB).
+        /// Volume dasar dalam desibel. Nilai di atas 0 dB efektif saat bus gain di bawah 1
+        /// (AudioSource.volume tetap dibatasi maksimum 1 oleh Unity).
         /// </summary>
-        [SerializeField, Range(-80f, 0f)] private float volumeDb = 0f;
+        [SerializeField, Range(-80f, 24f)] private float volumeDb = 0f;
 
         /// <summary>Variasi acak volume (plus minus, dB) agar suara tidak monoton.</summary>
         [SerializeField, Range(0f, 24f)] private float volumeRandomDb = 0f;

@@ -15,7 +15,8 @@ MonoBehaviour:
   id: sfx_explosion
   displayName: sfx_explosion
   description: 
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 332c974db77a5384aa410a5388582fff, type: 3}
   selectionMode: 0
   noImmediateRepeat: 1
   bus: 0
