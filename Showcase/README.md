@@ -4,18 +4,22 @@
 
 ## Deliverables
 
-- **Reels/TikTok trailer (90s, 1080x1920, 30 FPS):** [`Rocket_And_Box_Reels_90s.mp4`](Rocket_And_Box_Reels_90s.mp4)
-- **Poster:** [`Rocket_And_Box_Reels_Poster.jpg`](Rocket_And_Box_Reels_Poster.jpg)
+- **Reels/TikTok trailer (30s, 1080x1920, 30 FPS):** [`Rocket_And_Box_Reels_30s.mp4`](Rocket_And_Box_Reels_30s.mp4)
+- **Poster:** [`Rocket_And_Box_Reels_30s_Poster.jpg`](Rocket_And_Box_Reels_30s_Poster.jpg)
 - **Showcase document (DOCX):** [`Rocket_And_Box_Showcase.docx`](Rocket_And_Box_Showcase.docx)
 - **WebGL build:** GitHub Release `showcase-v1` → `RocketAndBox_WebGL.zip`
 - **Windows build:** GitHub Release `showcase-v1` → `RocketAndBox_Windows.zip`
 - **Source code:** https://github.com/syahrandywaskito/Project-Rocket
 
+The 30-second trailer uses the developer's own gameplay recording and its original game audio, with a few subtle SFX accents aligned to the cuts. The 90-second extended cut is archived in [`archive/`](archive/).
+
 ## Trailer Structure
 
-- **Hook:** one tiny rocket, one big adventure.
-- **Gameplay/Features:** 3 controls, no fuel/timer, cargo puzzle, crash/fail state, landing.
-- **Call to Action:** play free in your browser, link in bio.
+- **0-6s Hook:** one tiny rocket, one big adventure, plus title reveal.
+- **6-20s Gameplay/Features:** 3 controls, no fuel/timer, cargo puzzle.
+- **20-23s Fail state:** one mistake and it is over.
+- **23-26s Landing:** stick the landing.
+- **26-30s CTA:** play free in your browser, link in bio.
 
 ## Controls
 
@@ -30,7 +34,7 @@
 
 - Art/animation: original Project Rocket assets.
 - Font: Fredoka One — SIL Open Font License 1.1.
-- BGM/SFX: no license metadata in the repo; assumed developer-owned. Confirm before commercial publication.
+- BGM/SFX: taken from the developer's gameplay recording; no license metadata in the repo. Assumed developer-owned; confirm before commercial publication.
 - Unity packages: Unity Companion License / package terms.
 - `com.anklebreaker.unity-mcp`: editor-only, not a gameplay feature.
 
