@@ -93,6 +93,9 @@ Thumbs.db
 
 # ai stuff
 .agents/
+.opencode/
+Assets/MCP/
+*.md
 
 # Temporary screenshots & recovery inspection
 /[Aa]ssets/Screenshots/
