@@ -217,7 +217,7 @@ TilemapRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 13
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 0, y: 0, z: 0}
@@ -354,7 +354,7 @@ MonoBehaviour:
   outlineColor: {r: 0.078431375, g: 0.039215688, b: 0.20392157, a: 1}
   lineWidth: 0.08
   sortingLayerName: Default
-  sortingOrder: 5
+  sortingOrder: 14
   ignoreScreenBounds: 1
   screenBoundsThreshold: {x: 31.5, y: 17.5}
   cornerVertices: 2
@@ -479,7 +479,7 @@ TilemapRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 13
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 0, y: 0, z: 0}

@@ -26,7 +26,7 @@ namespace ProjectRocket.Presentation.Visual
         [SerializeField] private string sortingLayerName = "Default";
 
         [Tooltip("Sorting order (harus lebih tinggi dari TilemapRenderer agar tampil di depan).")]
-        [SerializeField] private int sortingOrder = 5;
+        [SerializeField] private int sortingOrder = 14;
 
         [Header("Filtering")]
         [Tooltip("Jika dicentang, batas frame layar terluar (layar 32x18) tidak akan digambar outlinenya.")]

@@ -1,4 +1,4 @@
-# Project Rocket — Art Guidelines (v0.25)
+# Project Rocket — Art Guidelines (v0.26)
 
 > Panduan art untuk developer, artist, dan AI agent.
 > Dokumen ini **menggantikan seluruh arah art sebelumnya**: pencil vector (PRD lama), gambar level penuh di Krita, dan pixel art + smoothing shader (eksperimen tile 16/32/64 px, **dibatalkan**).
@@ -145,7 +145,7 @@ Catatan:
 
 - **Level dibangun dari tile 360 x 360 px** memakai **Unity 2D Tilemap** (Tile Palette) di dalam prefab level (PRD 7.4, ARCHITECTURE 7.4). Figma hanya membuat **tile** dan **sprite objek**.
 - **Tidak ada gambar level penuh.** SpriteShape, pixel art, dan shader smoothing tidak dipakai.
-- Dua Tilemap per level: `PlatformTilemap` (layer `Platform`) dan `BoundaryTilemap` (layer `Boundary`), masing-masing dengan `TilemapCollider2D` + `CompositeCollider2D`.
+- Dua Tilemap per level: `PlatformTilemap` (layer `Platform`) dan `BoundaryTilemap` (layer `Boundary`), masing-masing dengan `TilemapCollider2D` + `CompositeCollider2D`, `TilemapRenderer` di `sortingOrder = 13`, dan `TilemapCompositeOutline` di `sortingOrder = 14` (di atas body/thruster `Rocket.prefab` di `12`).
 - **Objek** (Start Pad, Landing Zone, Box, Box Spawn Pad, Switch Pad, Pintu) **bukan tile**. Masing-masing satu sprite yang sama untuk semua level, ditaruh sebagai prefab (6.3).
 
 ### 6.2 Tile
@@ -405,3 +405,4 @@ Sumber utama art ada di **Figma (cloud)**. Cadangan `.fig` di `ArtSource/` **di 
 | 0.23 | 2026-11-09 | **Aset Cue Grid SwitchPad & Partikel Spark Terang Tanpa Outline Gelap (7, 8, 9):** Dokumentasi aset sprite grid indikator status kargo di `Assets/_Project/Art/LevelComponent/Switch Pad/` (`CueRed_Empty/Fill`, `CueGreen_Empty/Fill`, `CueBlue_Empty/Fill`, `CueOrange_Empty/Fill`, skala visual 1.45, jarak 1.8). Spesifikasi partikel penyerapan box dan transmisi kabel: penggunaan partikel spark cerah (`M_RocketSparkParticle.mat`) dengan inti putih panas tanpa siluet outline gelap `#140A34`, trail laser unlit, dan letupan terminal Door berkecepatan 3.6 unit/s. |
 | 0.24 | 2026-11-10 | **Partikel Debu Pendaratan Box (`LandingDust`) (7.1, 7.2):** Dokumentasi partikel cel-shaded landing dust pada `Box.prefab` (`FlameParticleCircle.png` + `M_RocketFlameParticle.mat`, gradasi abu-abu bertingkat `#D8D6DF` → `#9E9AA8` → `#686473`, outline `#140A34` pada `LandingDustOutline` di `sortingOrder = -2`, `outlineThickness = 0.09`, dikendalikan `BoxLandingDustEffect` saat Box menabrak tanah/permukaan keras). |
 | 0.25 | 2026-11-24 | **Sinkronisasi Penuh Repositori (`ba73e93c`):** Pembaruan header ke `v0.25`. Sinkronisasi daftar lengkap shader (`FlagWaveLit`, `FoliageLit`, `OutlinedLine2D`, `RocketScanLit`, `VineLineLit`, `UIRocketCutout`, `UISpriteHighlight`, + `SmoothPixelSprite` obsolete) & 13 material di `Art/Materials/`; pembaruan struktur folder aktual `Assets/_Project/Art/` (`Environment/`, `Tutorial/`, `UI/`, `LevelComponent/Wall`, `LevelComponent/Switch Pad`, `Rocket/CircleParticle.png`); klarifikasi sistem base sprite + modulasi `SpriteRenderer.color` vs `BoxColorVisualSet`; pembaruan tabel import agar konsisten dengan `FixVisualSharpnessTool.cs` (Gameplay `Uncompressed RGBA32`/`Bilinear`/No Mipmap; UI non-background `Trilinear`/`KaiserFilter` Mipmap + 2px padding); pembaruan sorting order `Rocket.prefab` (`10..20`), warna `#140A34` pada cutout transisi, tutorial sprite sequence (`Tutorial 1` 3 FPS, `Tutorial 2` 14 frame 6 FPS), lebar tali aktual `0.28` unit, serta catatan paket `tilemap.extras`/`spriteshape`/`vectorgraphics` & `Tilemap Area 1 Atlas.spriteatlasv2`. |
+| 0.26 | 2026-12-06 | **Sinkronisasi Sorting Order Tilemap & Pad Thruster:** Pembaruan header ke `v0.26`. Penetapan `TilemapRenderer` di `sortingOrder = 13` dan `TilemapCompositeOutline` di `sortingOrder = 14` (lebih tinggi dari body/thruster `Rocket.prefab` di `12`), serta perbaikan `playOnAwake: 1` pada partikel thruster `SwitchPad.prefab` & `BoxSpawnPad.prefab`. |

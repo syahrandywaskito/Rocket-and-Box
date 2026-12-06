@@ -312,6 +312,11 @@ namespace ProjectRocket.Presentation.Visual
                 return;
             }
 
+            if (Application.isPlaying && !ps.isPlaying)
+            {
+                ps.Play();
+            }
+
             var colorOverLifetime = ps.colorOverLifetime;
             colorOverLifetime.enabled = true;
 
