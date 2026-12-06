@@ -92,10 +92,7 @@ InitTestScene*.unity*
 Thumbs.db
 
 # ai stuff
-.agents/
-.opencode/
-Assets/MCP/
-*.md
+# (AI tooling, skills, and markdown are tracked intentionally)
 
 # Temporary screenshots & recovery inspection
 /[Aa]ssets/Screenshots/
@@ -104,8 +101,6 @@ Assets/MCP/
 /[Aa]ssets/_Recovery.meta
 /[Aa]ssets/[Rr]esources/PerformanceTestRun*
 
-# Graphify knowledge graph outputs (isolated from Unity build)
-graphify-out/
-.graphify/
+# Graphify knowledge graph outputs (tracked intentionally)
 
 

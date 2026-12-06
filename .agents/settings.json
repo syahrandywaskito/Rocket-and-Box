@@ -1,0 +1,14 @@
+{
+  "toolExecutionPolicy": "always-proceed",
+  "artifactReviewMode": "always-proceed",
+  "fileAccessPolicy": "allow",
+  "internetAccessPolicy": "allow",
+  "permissions": {
+    "allow": [
+      "run_command(*)",
+      "read_file(*)",
+      "write_file(*)",
+      "edit_file(*)"
+    ]
+  }
+}
