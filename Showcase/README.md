@@ -9,7 +9,7 @@
 - **Showcase document (DOCX):** [`Rocket_And_Box_Showcase.docx`](Rocket_And_Box_Showcase.docx)
 - **WebGL build:** GitHub Release `showcase-v1` -> `RocketAndBox_WebGL.zip`
 - **Windows build:** GitHub Release `showcase-v1` -> `RocketAndBox_Windows.zip`
-- **Source code:** https://github.com/syahrandywaskito/Project-Rocket
+- **Source code:** https://github.com/syahrandywaskito/Rocket-and-Box
 
 The 80-second trailer uses the developer's own gameplay recording and its original game audio, with a few subtle SFX accents aligned to the cuts. The 30-second and 90-second alternate cuts are archived in [`archive/`](archive/).
 
