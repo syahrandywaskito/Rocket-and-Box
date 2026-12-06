@@ -63,6 +63,14 @@ namespace ProjectRocket.Gameplay
             TryEvaluateCollision(collision);
         }
 
+        private readonly System.Collections.Generic.Dictionary<Collider2D, Box> cachedBoxes =
+            new System.Collections.Generic.Dictionary<Collider2D, Box>();
+
+        private void OnDisable()
+        {
+            cachedBoxes.Clear();
+        }
+
         private void TryEvaluateCollision(Collision2D collision)
         {
             if (hasReportedCrash || collision == null)
@@ -83,14 +91,25 @@ namespace ProjectRocket.Gameplay
                 return;
             }
 
+            int hitLayer = hitCollider.gameObject.layer;
+            if (!IsHazardLayer(hitLayer))
+            {
+                return;
+            }
+
             // Box yang sedang dibawa roket tidak menghancurkan Tip
-            Box hitBox = hitCollider.GetComponentInParent<Box>();
+            if (!cachedBoxes.TryGetValue(hitCollider, out Box hitBox))
+            {
+                hitBox = hitCollider.GetComponentInParent<Box>();
+                cachedBoxes[hitCollider] = hitBox;
+            }
+
             if (hitBox != null && hitBox.IsCarried)
             {
                 return;
             }
 
-            EvaluateContact(hitCollider.gameObject.layer);
+            EvaluateContact(hitLayer);
         }
 
         /// <summary>

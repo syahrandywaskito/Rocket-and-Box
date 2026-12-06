@@ -61,12 +61,15 @@ namespace ProjectRocket.Presentation
             {
                 Instance = null;
             }
+            originalScreenPositions.Clear();
         }
 
         private void RegisterInstance()
         {
             Instance = this;
         }
+
+        private bool hasSearchedUiCanvas;
 
         public void CacheScreenPositions()
         {
@@ -75,9 +78,10 @@ namespace ProjectRocket.Presentation
                 targetScreensToShake = new List<RectTransform>();
             }
 
-            // Jika kosong, cari screen di bawah UICanvas
-            if (targetScreensToShake.Count == 0)
+            // Jika kosong, cari screen di bawah UICanvas sekali saja
+            if (targetScreensToShake.Count == 0 && !hasSearchedUiCanvas)
             {
+                hasSearchedUiCanvas = true;
                 var canvasObj = GameObject.Find("UICanvas");
                 if (canvasObj != null)
                 {

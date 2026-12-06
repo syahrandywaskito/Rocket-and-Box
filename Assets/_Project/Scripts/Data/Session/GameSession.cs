@@ -149,6 +149,8 @@ namespace ProjectRocket.Data
             lastKnownRocketWorldPosition = Vector3.zero;
             hasRocketPosition = false;
             hasNextLevelInCatalog = true;
+            isSceneTransitionActive = false;
+            isLevelTransitionActive = false;
         }
     }
 }

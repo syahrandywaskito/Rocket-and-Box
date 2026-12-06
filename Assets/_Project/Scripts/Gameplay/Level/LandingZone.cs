@@ -121,6 +121,7 @@ namespace ProjectRocket.Gameplay
         /// </summary>
         public void ResetZone()
         {
+            hasReportedLanding = false;
             if (landingArea != null)
             {
                 landingArea.ResetArea();

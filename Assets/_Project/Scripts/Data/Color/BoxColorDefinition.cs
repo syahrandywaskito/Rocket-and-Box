@@ -43,6 +43,12 @@ namespace ProjectRocket.Data
         /// </summary>
         public Sprite SymbolSprite => symbolSprite;
 
+        private static readonly Color DefaultRed = new Color(1f, 0x2E / 255f, 0x8A / 255f, 1f);
+        private static readonly Color DefaultGreen = new Color(0x3C / 255f, 1f, 0xAE / 255f, 1f);
+        private static readonly Color DefaultBlue = new Color(0x75 / 255f, 0x9C / 255f, 0xEA / 255f, 1f);
+        private static readonly Color DefaultOrange = new Color(1f, 0xB4 / 255f, 0x9E / 255f, 1f);
+        private static readonly Color DefaultAny = new Color(0xFD / 255f, 0xF1 / 255f, 1f, 1f);
+
         /// <summary>
         /// Warna bawaan standar untuk setiap tipe warna:
         /// Merah:  #FF2E8A
@@ -56,20 +62,15 @@ namespace ProjectRocket.Data
             switch (type)
             {
                 case BoxColorType.Red:
-                    ColorUtility.TryParseHtmlString("#FF2E8A", out Color red);
-                    return red;
+                    return DefaultRed;
                 case BoxColorType.Green:
-                    ColorUtility.TryParseHtmlString("#3CFFAE", out Color green);
-                    return green;
+                    return DefaultGreen;
                 case BoxColorType.Blue:
-                    ColorUtility.TryParseHtmlString("#759CEA", out Color blue);
-                    return blue;
+                    return DefaultBlue;
                 case BoxColorType.Orange:
-                    ColorUtility.TryParseHtmlString("#FFB49E", out Color orange);
-                    return orange;
+                    return DefaultOrange;
                 case BoxColorType.Any:
-                    ColorUtility.TryParseHtmlString("#FDF1FF", out Color any);
-                    return any;
+                    return DefaultAny;
                 default:
                     return Color.white;
             }

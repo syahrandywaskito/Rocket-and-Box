@@ -12,6 +12,11 @@ namespace ProjectRocket.Data
         /// <summary>Event aksi yang dipicu saat sinyal dikirimkan.</summary>
         public event Action OnEventRaised;
 
+        private void OnDisable()
+        {
+            OnEventRaised = null;
+        }
+
         /// <summary>
         /// Memicu event agar didengar oleh seluruh listener yang terdaftar.
         /// </summary>

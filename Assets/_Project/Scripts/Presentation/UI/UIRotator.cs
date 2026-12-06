@@ -23,6 +23,7 @@ namespace ProjectRocket.Presentation.UI
 
         private void Update()
         {
+            if (Mathf.Approximately(rotationSpeed, 0f)) return;
             float dt = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
             transform.Rotate(0f, 0f, rotationSpeed * dt);
         }

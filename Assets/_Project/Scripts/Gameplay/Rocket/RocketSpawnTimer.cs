@@ -125,12 +125,23 @@ namespace ProjectRocket.Gameplay
             TargetTransform.localScale = Vector3.zero;
         }
 
+        private Coroutine spawnPopCoroutine;
+
         /// <summary>
         /// Memulai animasi kemunculan roket saat objek aktif.
         /// </summary>
         private void Start()
         {
-            StartCoroutine(SpawnPopRoutine());
+            spawnPopCoroutine = StartCoroutine(SpawnPopRoutine());
+        }
+
+        private void OnDisable()
+        {
+            if (spawnPopCoroutine != null)
+            {
+                StopCoroutine(spawnPopCoroutine);
+                spawnPopCoroutine = null;
+            }
         }
 
         /// <summary>

@@ -45,7 +45,7 @@ namespace ProjectRocket.Presentation.UI
 
         private void Update()
         {
-            if (!isInitialized) return;
+            if (!isInitialized || amplitude <= 0f) return;
 
             float time = useUnscaledTime ? Time.unscaledTime : Time.time;
             float offsetY = Mathf.Sin((time * frequency) + phaseOffset) * amplitude;

@@ -71,13 +71,16 @@ namespace ProjectRocket.Gameplay
             ResolvePlatformCollider();
         }
 
+        private bool hasSearchedPlatformCollider;
+
         private void ResolvePlatformCollider()
         {
-            if (platformCollider != null || transform.parent == null)
+            if (platformCollider != null || hasSearchedPlatformCollider || transform.parent == null)
             {
                 return;
             }
 
+            hasSearchedPlatformCollider = true;
             Collider2D[] parentColliders = transform.parent.GetComponents<Collider2D>();
             for (int i = 0; i < parentColliders.Length; i++)
             {
@@ -292,6 +295,7 @@ namespace ProjectRocket.Gameplay
         {
             hasReportedLanding = false;
             activeRocketColliders.Clear();
+            cachedPartKinds.Clear();
             holdTimer?.Reset();
         }
 

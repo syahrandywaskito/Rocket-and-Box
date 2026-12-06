@@ -61,6 +61,7 @@ namespace ProjectRocket.Gameplay
         /// </summary>
         private void OnDisable()
         {
+            cachedBoxes.Clear();
             if (boxAttachment != null)
             {
                 boxAttachment.OnBoxDetached -= HandleBoxDetached;
@@ -106,6 +107,9 @@ namespace ProjectRocket.Gameplay
             TryGrabBoxFromCollider(other);
         }
 
+        private readonly System.Collections.Generic.Dictionary<Collider2D, Box> cachedBoxes =
+            new System.Collections.Generic.Dictionary<Collider2D, Box>();
+
         /// <summary>
         /// Mencoba mendeteksi komponen Box pada collider target dan mengaitkannya jika syarat terpenuhi.
         /// </summary>
@@ -117,7 +121,12 @@ namespace ProjectRocket.Gameplay
                 return;
             }
 
-            Box candidateBox = targetCollider.GetComponentInParent<Box>();
+            if (!cachedBoxes.TryGetValue(targetCollider, out Box candidateBox))
+            {
+                candidateBox = targetCollider.GetComponentInParent<Box>();
+                cachedBoxes[targetCollider] = candidateBox;
+            }
+
             if (candidateBox != null)
             {
                 Grab(candidateBox);

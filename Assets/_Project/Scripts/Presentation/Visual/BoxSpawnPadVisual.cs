@@ -319,25 +319,25 @@ namespace ProjectRocket.Presentation.Visual
             // Key 0: Kuning cerah (#FFE066)
             // Key 1: Orange hangat (#F48C2A)
             // Key 2: Warna pad tipe puzzle sebagai penutup akhir semburan api
-            Color yellow = new Color(1f, 0.8784314f, 0.4f, 1f);
-            Color orange = new Color(0.95686275f, 0.54901963f, 0.16470589f, 1f);
+            SharedGradientColorKeys[0] = new GradientColorKey(SharedYellowColor, 0.25f);
+            SharedGradientColorKeys[1] = new GradientColorKey(SharedOrangeColor, 0.55f);
+            SharedGradientColorKeys[2] = new GradientColorKey(padColor, 1.0f);
 
-            Gradient grad = new Gradient();
-            grad.mode = GradientMode.Fixed;
-            grad.SetKeys(
-                new GradientColorKey[] {
-                    new GradientColorKey(yellow, 0.25f),
-                    new GradientColorKey(orange, 0.55f),
-                    new GradientColorKey(padColor, 1.0f)
-                },
-                new GradientAlphaKey[] {
-                    new GradientAlphaKey(1.0f, 0.0f),
-                    new GradientAlphaKey(1.0f, 0.98f),
-                    new GradientAlphaKey(0.0f, 1.0f)
-                }
-            );
+            SharedFlameGradient.mode = GradientMode.Fixed;
+            SharedFlameGradient.SetKeys(SharedGradientColorKeys, SharedFlameAlphaKeys);
 
-            colorOverLifetime.color = new ParticleSystem.MinMaxGradient(grad);
+            colorOverLifetime.color = new ParticleSystem.MinMaxGradient(SharedFlameGradient);
         }
+
+        private static readonly Color SharedYellowColor = new Color(1f, 0.8784314f, 0.4f, 1f);
+        private static readonly Color SharedOrangeColor = new Color(0.95686275f, 0.54901963f, 0.16470589f, 1f);
+        private static readonly Gradient SharedFlameGradient = new Gradient();
+        private static readonly GradientColorKey[] SharedGradientColorKeys = new GradientColorKey[3];
+        private static readonly GradientAlphaKey[] SharedFlameAlphaKeys =
+        {
+            new GradientAlphaKey(1.0f, 0.0f),
+            new GradientAlphaKey(1.0f, 0.98f),
+            new GradientAlphaKey(0.0f, 1.0f)
+        };
     }
 }

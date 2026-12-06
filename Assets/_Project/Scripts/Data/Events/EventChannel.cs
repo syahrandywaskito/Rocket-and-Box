@@ -15,6 +15,19 @@ namespace ProjectRocket.Data
         [NonSerialized] private T lastValue;
         [NonSerialized] private bool hasLastValue;
 
+        private void OnEnable()
+        {
+            lastValue = default;
+            hasLastValue = false;
+        }
+
+        private void OnDisable()
+        {
+            OnEventRaised = null;
+            lastValue = default;
+            hasLastValue = false;
+        }
+
         /// <summary>
         /// Mengambil payload terakhir yang pernah dikirimkan melalui channel ini pada sesi runtime berjalan.
         /// </summary>

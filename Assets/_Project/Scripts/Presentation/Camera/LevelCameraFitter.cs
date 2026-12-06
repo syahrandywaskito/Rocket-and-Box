@@ -519,8 +519,11 @@ namespace ProjectRocket.Presentation
             }
         }
 
+        private Transform cachedFallbackRocket;
+        private float lastFallbackSearchTime = -10f;
+
         /// <summary>
-        /// Mengambil posisi dunia target roket saat ini dari GameSession atau fallback pencarian objek.
+        /// Mengambil posisi dunia target roket saat ini dari GameSession atau fallback pencarian objek (di-cache agar tidak memanggil FindWithTag setiap frame).
         /// </summary>
         private bool TryGetTargetPosition(out Vector3 position)
         {
@@ -529,10 +532,19 @@ namespace ProjectRocket.Presentation
                 return true;
             }
 
-            var rocket = GameObject.FindWithTag("Player");
-            if (rocket != null)
+            if (cachedFallbackRocket == null && Time.unscaledTime - lastFallbackSearchTime >= 0.5f)
             {
-                position = rocket.transform.position;
+                lastFallbackSearchTime = Time.unscaledTime;
+                var rocket = GameObject.FindWithTag("Player");
+                if (rocket != null)
+                {
+                    cachedFallbackRocket = rocket.transform;
+                }
+            }
+
+            if (cachedFallbackRocket != null)
+            {
+                position = cachedFallbackRocket.position;
                 return true;
             }
 
@@ -666,7 +678,7 @@ namespace ProjectRocket.Presentation
             float cameraHeight = baseOrtho * 2f;
             float cameraWidth = cameraHeight * screenAspect;
 
-            var renderers = Object.FindObjectsByType<SpriteRenderer>();
+            var renderers = Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None);
             for (int i = 0; i < renderers.Length; i++)
             {
                 SpriteRenderer sr = renderers[i];

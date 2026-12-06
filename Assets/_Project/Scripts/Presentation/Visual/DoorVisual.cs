@@ -345,6 +345,11 @@ namespace ProjectRocket.Presentation.Visual
             activeFlashRoutine = null;
         }
 
+        private readonly GameObject[] pooledBurstRoots = new GameObject[2];
+        private readonly ParticleSystem[][] pooledBurstSystems = new ParticleSystem[2][];
+        private readonly GameObject[] pooledSteamRoots = new GameObject[2];
+        private readonly ParticleSystem[][] pooledSteamSystems = new ParticleSystem[2][];
+
         private void SpawnTerminalSparks()
         {
             Bounds bounds = (doorRenderer != null) ? doorRenderer.bounds : new Bounds(transform.position, Vector3.one);
@@ -353,8 +358,8 @@ namespace ProjectRocket.Presentation.Visual
             Vector3 topPos = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
             Vector3 bottomPos = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
 
-            SpawnBurstAtPoint(topPos, sparkCoreColor);
-            SpawnBurstAtPoint(bottomPos, sparkCoreColor);
+            SpawnBurstAtPoint(0, topPos, sparkCoreColor);
+            SpawnBurstAtPoint(1, bottomPos, sparkCoreColor);
         }
 
         private void SpawnTerminalSteamPuffs()
@@ -364,14 +369,33 @@ namespace ProjectRocket.Presentation.Visual
             Vector3 topPos = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
             Vector3 bottomPos = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
 
-            SpawnSteamPuffAtTerminal(topPos);
-            SpawnSteamPuffAtTerminal(bottomPos);
+            SpawnSteamPuffAtTerminal(0, topPos);
+            SpawnSteamPuffAtTerminal(1, bottomPos);
         }
 
-        private void SpawnBurstAtPoint(Vector3 pos, Color coreColor)
+        private void SpawnBurstAtPoint(int slotIndex, Vector3 pos, Color coreColor)
+        {
+            if (pooledBurstRoots[slotIndex] == null)
+            {
+                pooledBurstRoots[slotIndex] = CreateBurstRoot(coreColor, out pooledBurstSystems[slotIndex]);
+            }
+
+            pooledBurstRoots[slotIndex].transform.position = pos;
+            ParticleSystem[] systems = pooledBurstSystems[slotIndex];
+            var coreMain = systems[1].main;
+            coreMain.startColor = coreColor;
+
+            for (int i = 0; i < systems.Length; i++)
+            {
+                systems[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                systems[i].Play();
+            }
+        }
+
+        private GameObject CreateBurstRoot(Color coreColor, out ParticleSystem[] systems)
         {
             GameObject burstObj = new GameObject("DoorTerminalBurst");
-            burstObj.transform.position = pos;
+            burstObj.transform.SetParent(transform, false);
 
             Color celOutlineColor = new Color32(20, 10, 52, 255);
             int baseOrder = (doorRenderer != null ? doorRenderer.sortingOrder : 0) + sparkSortingOrderOffset;
@@ -464,18 +488,30 @@ namespace ProjectRocket.Presentation.Visual
             whiteSol.enabled = true;
             whiteSol.size = new ParticleSystem.MinMaxCurve(1f, SharedSparkSizeCurve);
 
-            // Jalankan partikel
-            outlinePs.Play();
-            corePs.Play();
-            whitePs.Play();
-
-            Destroy(burstObj, 0.60f);
+            systems = new ParticleSystem[] { outlinePs, corePs, whitePs };
+            return burstObj;
         }
 
-        private void SpawnSteamPuffAtTerminal(Vector3 pos)
+        private void SpawnSteamPuffAtTerminal(int slotIndex, Vector3 pos)
+        {
+            if (pooledSteamRoots[slotIndex] == null)
+            {
+                pooledSteamRoots[slotIndex] = CreateSteamRoot(out pooledSteamSystems[slotIndex]);
+            }
+
+            pooledSteamRoots[slotIndex].transform.position = pos;
+            ParticleSystem[] systems = pooledSteamSystems[slotIndex];
+            for (int i = 0; i < systems.Length; i++)
+            {
+                systems[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                systems[i].Play();
+            }
+        }
+
+        private GameObject CreateSteamRoot(out ParticleSystem[] systems)
         {
             GameObject steamObj = new GameObject("DoorTerminalSteam");
-            steamObj.transform.position = pos;
+            steamObj.transform.SetParent(transform, false);
 
             Color celOutlineColor = new Color32(20, 10, 52, 255);
             int baseOrder = (doorRenderer != null ? doorRenderer.sortingOrder : 0) + steamSortingOrderOffset;
@@ -483,13 +519,14 @@ namespace ProjectRocket.Presentation.Visual
             Material mat = steamParticleMaterial ?? sparkParticleMaterial;
 
             // Semburan ke kiri (-X) dan kanan (+X)
-            CreateSteamVentPair(steamObj.transform, Vector3.left, celOutlineColor, steamColor, baseOrder, sLayer, mat, SharedPuffCurve);
-            CreateSteamVentPair(steamObj.transform, Vector3.right, celOutlineColor, steamColor, baseOrder, sLayer, mat, SharedPuffCurve);
+            CreateSteamVentPair(steamObj.transform, Vector3.left, celOutlineColor, steamColor, baseOrder, sLayer, mat, SharedPuffCurve, out ParticleSystem leftOut, out ParticleSystem leftCore);
+            CreateSteamVentPair(steamObj.transform, Vector3.right, celOutlineColor, steamColor, baseOrder, sLayer, mat, SharedPuffCurve, out ParticleSystem rightOut, out ParticleSystem rightCore);
 
-            Destroy(steamObj, 0.70f);
+            systems = new ParticleSystem[] { leftOut, leftCore, rightOut, rightCore };
+            return steamObj;
         }
 
-        private void CreateSteamVentPair(Transform parent, Vector3 direction, Color outlineCol, Color coreCol, int baseOrder, string sLayer, Material mat, AnimationCurve puffCurve)
+        private void CreateSteamVentPair(Transform parent, Vector3 direction, Color outlineCol, Color coreCol, int baseOrder, string sLayer, Material mat, AnimationCurve puffCurve, out ParticleSystem outPs, out ParticleSystem corePs)
         {
             GameObject ventRoot = new GameObject(direction.x < 0 ? "SteamVent_Left" : "SteamVent_Right");
             ventRoot.transform.SetParent(parent, false);
@@ -500,7 +537,7 @@ namespace ProjectRocket.Presentation.Visual
             // 1. Outline Steam Puff (#140A34)
             GameObject outlinePuff = new GameObject("SteamOutline");
             outlinePuff.transform.SetParent(ventRoot.transform, false);
-            ParticleSystem outPs = outlinePuff.AddComponent<ParticleSystem>();
+            outPs = outlinePuff.AddComponent<ParticleSystem>();
             ParticleSystemRenderer outPsr = outlinePuff.GetComponent<ParticleSystemRenderer>();
             outPsr.sortingLayerName = sLayer;
             outPsr.sortingOrder = baseOrder;
@@ -535,7 +572,7 @@ namespace ProjectRocket.Presentation.Visual
             // 2. Core Steam Puff (#FDF1FF)
             GameObject corePuff = new GameObject("SteamCore");
             corePuff.transform.SetParent(ventRoot.transform, false);
-            ParticleSystem corePs = corePuff.AddComponent<ParticleSystem>();
+            corePs = corePuff.AddComponent<ParticleSystem>();
             ParticleSystemRenderer corePsr = corePuff.GetComponent<ParticleSystemRenderer>();
             corePsr.sortingLayerName = sLayer;
             corePsr.sortingOrder = baseOrder + 1;
@@ -551,7 +588,7 @@ namespace ProjectRocket.Presentation.Visual
 
             var coreEmission = corePs.emission;
             coreEmission.rateOverTime = 0;
-            coreEmission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 6) });
+            coreEmission.SetBursts(SharedSixBurst);
 
             var coreShape = corePs.shape;
             coreShape.shapeType = ParticleSystemShapeType.Cone;
@@ -566,9 +603,6 @@ namespace ProjectRocket.Presentation.Visual
             var coreSol = corePs.sizeOverLifetime;
             coreSol.enabled = true;
             coreSol.size = new ParticleSystem.MinMaxCurve(1f, puffCurve);
-
-            outPs.Play();
-            corePs.Play();
         }
 
         private void TriggerCameraShake(float amplitude, float duration)

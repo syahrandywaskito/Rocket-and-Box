@@ -752,17 +752,41 @@ namespace ProjectRocket.Presentation.Visual
         /// Memunculkan letupan partikel spark terang cerah (tanpa siluet gelap) saat Box hilang.
         /// </summary>
         /// <param name="position">Posisi letupan partikel.</param>
+        private GameObject pooledAbsorbBurstObj;
+        private ParticleSystem pooledAbsorbMainPs;
+        private ParticleSystem pooledAbsorbCorePs;
+
+        /// <summary>
+        /// Memicu efek percikan partikel terang saat kargo Box diserap pad (menggunakan instance pool agar bebas alokasi AddComponent/Destroy di WebGL).
+        /// </summary>
+        /// <param name="position">Posisi ledakan partikel.</param>
         /// <param name="color">Warna modulasi kargo Box.</param>
         public void PlayBoxAbsorbedEffect(Vector3 position, Color color)
         {
-            GameObject burstObj = new GameObject("BoxAbsorbBurst");
-            burstObj.transform.position = position;
-
             Color brightColor = Color.Lerp(color, Color.white, 0.45f);
+            if (pooledAbsorbBurstObj == null)
+            {
+                EnsurePooledAbsorbEffect();
+            }
+
+            pooledAbsorbBurstObj.transform.position = position;
+            var main = pooledAbsorbMainPs.main;
+            main.startColor = brightColor;
+
+            pooledAbsorbMainPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            pooledAbsorbCorePs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            pooledAbsorbMainPs.Play();
+            pooledAbsorbCorePs.Play();
+        }
+
+        private void EnsurePooledAbsorbEffect()
+        {
+            pooledAbsorbBurstObj = new GameObject("BoxAbsorbBurst");
+            pooledAbsorbBurstObj.transform.SetParent(transform, false);
 
             // 1. Percikan spark utama berwarna cerah terang
-            ParticleSystem ps = burstObj.AddComponent<ParticleSystem>();
-            ParticleSystemRenderer psr = burstObj.GetComponent<ParticleSystemRenderer>();
+            pooledAbsorbMainPs = pooledAbsorbBurstObj.AddComponent<ParticleSystem>();
+            ParticleSystemRenderer psr = pooledAbsorbBurstObj.GetComponent<ParticleSystemRenderer>();
             psr.sortingLayerName = padRenderer != null ? padRenderer.sortingLayerName : "Default";
             psr.sortingOrder = (padRenderer != null ? padRenderer.sortingOrder : 0) + 15;
             if (sparkParticleMaterial != null)
@@ -770,31 +794,30 @@ namespace ProjectRocket.Presentation.Visual
                 psr.sharedMaterial = sparkParticleMaterial;
             }
 
-            var main = ps.main;
-            main.startColor = brightColor;
+            var main = pooledAbsorbMainPs.main;
             main.startSpeed = new ParticleSystem.MinMaxCurve(3.6f, 6.2f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.28f);
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.28f, 0.42f);
             main.loop = false;
             main.playOnAwake = false;
 
-            var emission = ps.emission;
+            var emission = pooledAbsorbMainPs.emission;
             emission.rateOverTime = 0;
             emission.SetBursts(SharedAbsorbOuterBurst);
 
-            var shape = ps.shape;
+            var shape = pooledAbsorbMainPs.shape;
             shape.shapeType = ParticleSystemShapeType.Circle;
             shape.radius = 0.12f;
 
-            var sizeOverLifetime = ps.sizeOverLifetime;
+            var sizeOverLifetime = pooledAbsorbMainPs.sizeOverLifetime;
             sizeOverLifetime.enabled = true;
             sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, SharedAbsorbSizeCurve);
 
             // 2. Percikan spark inti putih terang (white-hot sparks, TIDAK ada partikel gelap)
             GameObject coreSparksObj = new GameObject("BoxAbsorbCoreSparks");
-            coreSparksObj.transform.SetParent(burstObj.transform, false);
+            coreSparksObj.transform.SetParent(pooledAbsorbBurstObj.transform, false);
 
-            ParticleSystem corePs = coreSparksObj.AddComponent<ParticleSystem>();
+            pooledAbsorbCorePs = coreSparksObj.AddComponent<ParticleSystem>();
             ParticleSystemRenderer corePsr = coreSparksObj.GetComponent<ParticleSystemRenderer>();
             corePsr.sortingLayerName = psr.sortingLayerName;
             corePsr.sortingOrder = psr.sortingOrder + 1;
@@ -803,7 +826,7 @@ namespace ProjectRocket.Presentation.Visual
                 corePsr.sharedMaterial = sparkParticleMaterial;
             }
 
-            var coreMain = corePs.main;
+            var coreMain = pooledAbsorbCorePs.main;
             coreMain.startColor = Color.white;
             coreMain.startSpeed = new ParticleSystem.MinMaxCurve(4.8f, 7.8f);
             coreMain.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.22f);
@@ -811,22 +834,17 @@ namespace ProjectRocket.Presentation.Visual
             coreMain.loop = false;
             coreMain.playOnAwake = false;
 
-            var coreEmission = corePs.emission;
+            var coreEmission = pooledAbsorbCorePs.emission;
             coreEmission.rateOverTime = 0;
             coreEmission.SetBursts(SharedAbsorbCoreBurst);
 
-            var coreShape = corePs.shape;
+            var coreShape = pooledAbsorbCorePs.shape;
             coreShape.shapeType = ParticleSystemShapeType.Circle;
             coreShape.radius = 0.08f;
 
-            var coreSizeOverLifetime = corePs.sizeOverLifetime;
+            var coreSizeOverLifetime = pooledAbsorbCorePs.sizeOverLifetime;
             coreSizeOverLifetime.enabled = true;
             coreSizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, SharedAbsorbSizeCurve);
-
-            ps.Play();
-            corePs.Play();
-
-            Destroy(burstObj, 0.8f);
         }
 
         private void ApplyStateImmediate(bool isActive)

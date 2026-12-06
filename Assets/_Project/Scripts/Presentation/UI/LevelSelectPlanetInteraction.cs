@@ -201,7 +201,12 @@ namespace ProjectRocket.Presentation.UI
             }
 
             // 2. Jeda saat hilang
-            yield return new WaitForSecondsRealtime(respawnDelay);
+            float respawnElapsed = 0f;
+            while (respawnElapsed < respawnDelay)
+            {
+                respawnElapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
 
             // 3. Reset ke posisi awal dan hidupkan kembali image
             rectTransform.anchoredPosition = initialAnchoredPosition;

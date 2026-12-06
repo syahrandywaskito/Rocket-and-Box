@@ -71,6 +71,11 @@ namespace ProjectRocket.Core
         /// <returns>Indeks klip.</returns>
         private int PickRandomIndex(int clipCount, bool noImmediateRepeat)
         {
+            if (randomizer == null)
+            {
+                return 0;
+            }
+
             bool canSkipLast = noImmediateRepeat && clipCount > 1 && lastClipIndex >= 0 && lastClipIndex < clipCount;
             if (!canSkipLast)
             {

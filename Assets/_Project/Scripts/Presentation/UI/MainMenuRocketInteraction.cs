@@ -166,7 +166,12 @@ namespace ProjectRocket.Presentation.UI
             PlayExplosionAudio();
 
             // 3. Tunggu beberapa saat di luar layar sebelum muncul kembali
-            yield return new WaitForSecondsRealtime(respawnDelay);
+            float respawnElapsed = 0f;
+            while (respawnElapsed < respawnDelay)
+            {
+                respawnElapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
 
             // 4. Reset posisi ke awal tapi mulai dari scale 0 untuk efek popout
             transform.position = initialPosition;
@@ -228,12 +233,20 @@ namespace ProjectRocket.Presentation.UI
             }
         }
 
+        private Renderer[] cachedRenderers;
+
         private void SetVisualsActive(bool active)
         {
-            var renderers = GetComponentsInChildren<Renderer>(true);
-            for (int i = 0; i < renderers.Length; i++)
+            if (cachedRenderers == null)
             {
-                renderers[i].enabled = active;
+                cachedRenderers = GetComponentsInChildren<Renderer>(true);
+            }
+            for (int i = 0; i < cachedRenderers.Length; i++)
+            {
+                if (cachedRenderers[i] != null)
+                {
+                    cachedRenderers[i].enabled = active;
+                }
             }
         }
 

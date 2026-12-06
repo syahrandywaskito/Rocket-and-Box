@@ -181,7 +181,12 @@ namespace ProjectRocket.Presentation.UI
             PlayAudio(explosionAudioId);
 
             // 3. Tunggu durasi ledakan di luar layar sebelum muncul kembali
-            yield return new WaitForSecondsRealtime(respawnDelay);
+            float respawnElapsed = 0f;
+            while (respawnElapsed < respawnDelay)
+            {
+                respawnElapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
 
             // 4. Reset posisi ke awal tapi mulai dari skala 0 pada bidang 2D (X, Y) untuk efek elastis popout.
             // Sumbu Z dipertahankan konstan (initialScale.z) agar child Thruster/ParticleSystem tidak terdorong

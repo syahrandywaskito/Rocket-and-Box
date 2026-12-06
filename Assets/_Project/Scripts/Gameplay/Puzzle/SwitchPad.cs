@@ -92,6 +92,7 @@ namespace ProjectRocket.Gameplay
             StopAllCoroutines();
             pendingBoxes.Clear();
             absorbingBoxes.Clear();
+            cachedBoxes.Clear();
             isTransmittingSignal = false;
         }
 
@@ -143,6 +144,9 @@ namespace ProjectRocket.Gameplay
             HandlePlatformCollision(collision);
         }
 
+        private readonly System.Collections.Generic.Dictionary<Collider2D, Box> cachedBoxes =
+            new System.Collections.Generic.Dictionary<Collider2D, Box>();
+
         private void HandlePlatformCollision(Collision2D collision)
         {
             if (collision == null || collision.collider == null)
@@ -150,7 +154,13 @@ namespace ProjectRocket.Gameplay
                 return;
             }
 
-            Box candidateBox = collision.collider.GetComponentInParent<Box>();
+            Collider2D col = collision.collider;
+            if (!cachedBoxes.TryGetValue(col, out Box candidateBox))
+            {
+                candidateBox = col.GetComponentInParent<Box>();
+                cachedBoxes[col] = candidateBox;
+            }
+
             if (candidateBox != null && IsColorMatching(candidateBox))
             {
                 StartAbsorbingBox(candidateBox);

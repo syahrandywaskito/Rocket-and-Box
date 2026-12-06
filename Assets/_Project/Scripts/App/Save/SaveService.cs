@@ -120,6 +120,11 @@ namespace ProjectRocket.App
             if (pauseStatus) FlushPendingSettingsSave();
         }
 
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) FlushPendingSettingsSave();
+        }
+
         private void OnApplicationQuit()
         {
             FlushPendingSettingsSave();
@@ -308,7 +313,7 @@ namespace ProjectRocket.App
                 return true;
             }
 
-            return currentSaveData.seenTutorialIds.Contains(mechanicId);
+            return currentSaveData.seenTutorialIds != null && currentSaveData.seenTutorialIds.Contains(mechanicId);
         }
 
         /// <summary>
@@ -335,6 +340,11 @@ namespace ProjectRocket.App
                 currentSaveData = new SaveData();
             }
 
+            if (currentSaveData.seenTutorialIds == null)
+            {
+                currentSaveData.seenTutorialIds = new List<string>();
+            }
+
             if (!currentSaveData.seenTutorialIds.Contains(mechanicId))
             {
                 currentSaveData.seenTutorialIds.Add(mechanicId);
@@ -348,7 +358,7 @@ namespace ProjectRocket.App
         /// </summary>
         public void ResetTutorialProgress()
         {
-            if (currentSaveData != null)
+            if (currentSaveData != null && currentSaveData.seenTutorialIds != null)
             {
                 DeleteLegacyTutorialKeys(currentSaveData.seenTutorialIds);
                 currentSaveData.seenTutorialIds.Clear();
@@ -388,7 +398,8 @@ namespace ProjectRocket.App
             }
 
             currentSaveData.musicVolume = Mathf.Clamp01(volume);
-            Save();
+            PlayerPrefs.SetFloat(LegacyMusicVolumeKey, currentSaveData.musicVolume);
+            hasPendingSettingsSave = true;
         }
 
         /// <summary>
@@ -400,7 +411,7 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
-        /// Menetapkan preferensi volume efek suara (SFX) dan menyimpannya.
+        /// Menetapkan preferensi volume efek suara (SFX) dan menandai penyimpanan tertunda agar tidak memicu hitch IndexedDB per frame di WebGL.
         /// </summary>
         /// <param name="volume">Volume (0.0 sampai 1.0).</param>
         public void SetSfxVolume(float volume)
@@ -411,7 +422,8 @@ namespace ProjectRocket.App
             }
 
             currentSaveData.sfxVolume = Mathf.Clamp01(volume);
-            Save();
+            PlayerPrefs.SetFloat(LegacySfxVolumeKey, currentSaveData.sfxVolume);
+            hasPendingSettingsSave = true;
         }
 
         /// <summary>

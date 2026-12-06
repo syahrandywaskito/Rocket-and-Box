@@ -206,7 +206,12 @@ namespace ProjectRocket.Presentation
 
             if (completionFlashDuration > 0f)
             {
-                yield return new WaitForSeconds(completionFlashDuration);
+                float flashElapsed = 0f;
+                while (flashElapsed < completionFlashDuration)
+                {
+                    flashElapsed += Time.deltaTime;
+                    yield return null;
+                }
             }
 
             // Redupkan dan matikan efek scan

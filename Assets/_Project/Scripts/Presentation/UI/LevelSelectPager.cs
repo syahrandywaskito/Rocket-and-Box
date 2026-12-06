@@ -131,7 +131,7 @@ namespace ProjectRocket.Presentation.UI
 
             button.interactable = isUnlocked;
 
-            var btnImage = button.GetComponent<Image>();
+            var btnImage = button.image;
             if (btnImage != null)
             {
                 if (isUnlocked)
@@ -160,11 +160,6 @@ namespace ProjectRocket.Presentation.UI
             {
                 arrowText.gameObject.SetActive(false);
             }
-        }
-
-        private void ApplyNextButtonVisual(bool isUnlocked)
-        {
-            ApplyButtonVisual(nextButton, nextLockIcon, nextArrowText, isUnlocked);
         }
 
         /// <summary>

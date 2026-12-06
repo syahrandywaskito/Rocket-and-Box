@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using ProjectRocket.Core;
 using ProjectRocket.Data;
 using TMPro;
@@ -59,10 +58,6 @@ namespace ProjectRocket.Presentation.UI
             {
                 tileButton.onClick.RemoveListener(HandleClicked);
             }
-        }
-
-        private void OnDisable()
-        {
         }
 
         /// <summary>

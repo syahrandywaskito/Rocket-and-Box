@@ -44,6 +44,16 @@ namespace ProjectRocket.App
         }
 
         /// <summary>
+        /// Mereset seluruh status tombol sentuh ke false (misalnya saat fokus hilang atau nonaktif).
+        /// </summary>
+        public void Reset()
+        {
+            isThrustPressed = false;
+            isTurnLeftPressed = false;
+            isTurnRightPressed = false;
+        }
+
+        /// <summary>
         /// Mengambil status masukan kemudi terkini dari layar sentuh.
         /// </summary>
         /// <returns>Struct RocketControlInput berisi status penekanan tombol thrust dan belok.</returns>

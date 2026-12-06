@@ -151,11 +151,16 @@ namespace ProjectRocket.App
             AdvanceToNextLevel();
         }
 
+        private int lastAdvanceFrame = -1;
+
         /// <summary>
         /// Menghitung indeks level berikutnya menggunakan aturan Core LevelProgression dan memuatnya, atau meminta kembali ke pemilihan level jika sudah level terakhir area/game.
         /// </summary>
         private void AdvanceToNextLevel()
         {
+            if (lastAdvanceFrame == Time.frameCount) return;
+            lastAdvanceFrame = Time.frameCount;
+
             if (levelCatalog == null) return;
 
             LevelData currentData = levelCatalog.GetLevelData(currentLevelIndex);

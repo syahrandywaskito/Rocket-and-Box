@@ -85,16 +85,37 @@ namespace ProjectRocket.App
         {
             if (isHidden == 1)
             {
-                // Auto-pause hanya jika permainan sedang berjalan (Spawning atau Playing)
-                if (currentGameState == GameState.Spawning || currentGameState == GameState.Playing)
-                {
-                    if (onPauseRequestedChannel != null)
-                    {
-                        onPauseRequestedChannel.RaiseEvent();
-                    }
-                }
+                RequestPauseIfPlaying();
             }
             // Sesuai PRD 9.8 & A-49: Tidak ada resume otomatis saat isHidden == 0
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus)
+            {
+                RequestPauseIfPlaying();
+            }
+        }
+
+        private void OnApplicationPause(bool pauseStatus)
+        {
+            if (pauseStatus)
+            {
+                RequestPauseIfPlaying();
+            }
+        }
+
+        private void RequestPauseIfPlaying()
+        {
+            // Auto-pause hanya jika permainan sedang berjalan (Spawning atau Playing)
+            if (currentGameState == GameState.Spawning || currentGameState == GameState.Playing)
+            {
+                if (onPauseRequestedChannel != null)
+                {
+                    onPauseRequestedChannel.RaiseEvent();
+                }
+            }
         }
     }
 }

@@ -77,6 +77,20 @@ namespace ProjectRocket.App
             {
                 touchInputChannel.OnEventRaised -= HandleTouchInputRaised;
             }
+
+            if (touchInputSource != null)
+            {
+                touchInputSource.Reset();
+            }
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus && touchInputSource != null)
+            {
+                touchInputSource.Reset();
+                BroadcastInputIfChanged(AggregateControlInput());
+            }
         }
 
         private void HandleTouchInputRaised(RocketControlInput input)
@@ -94,33 +108,23 @@ namespace ProjectRocket.App
         /// </summary>
         private void Update()
         {
-            CheckInputActivity();
-            RocketControlInput currentInput = AggregateControlInput();
+            RocketControlInput kb = keyboardInputSource != null ? keyboardInputSource.GetControlInput() : default;
+            if (kb.Thrust || kb.TurnLeft || kb.TurnRight)
+            {
+                OnInputActivityDetected?.Invoke(ControlScheme.Keyboard);
+            }
+
+            RocketControlInput touch = touchInputSource != null ? touchInputSource.GetControlInput() : default;
+            if (touch.Thrust || touch.TurnLeft || touch.TurnRight)
+            {
+                OnInputActivityDetected?.Invoke(ControlScheme.Touch);
+            }
+
+            RocketControlInput currentInput = new RocketControlInput(
+                kb.Thrust || touch.Thrust,
+                kb.TurnLeft || touch.TurnLeft,
+                kb.TurnRight || touch.TurnRight);
             BroadcastInputIfChanged(currentInput);
-        }
-
-        /// <summary>
-        /// Memeriksa apakah terdapat aktivitas aktif dari sumber keyboard atau sentuh untuk sinkronisasi skema kendali.
-        /// </summary>
-        private void CheckInputActivity()
-        {
-            if (keyboardInputSource != null)
-            {
-                RocketControlInput kb = keyboardInputSource.GetControlInput();
-                if (kb.Thrust || kb.TurnLeft || kb.TurnRight)
-                {
-                    OnInputActivityDetected?.Invoke(ControlScheme.Keyboard);
-                }
-            }
-
-            if (touchInputSource != null)
-            {
-                RocketControlInput touch = touchInputSource.GetControlInput();
-                if (touch.Thrust || touch.TurnLeft || touch.TurnRight)
-                {
-                    OnInputActivityDetected?.Invoke(ControlScheme.Touch);
-                }
-            }
         }
 
         /// <summary>

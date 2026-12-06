@@ -75,6 +75,14 @@ namespace ProjectRocket.Gameplay
             }
         }
 
+        private void OnDisable()
+        {
+            if (currentAttachedBox != null)
+            {
+                DetachBox();
+            }
+        }
+
         /// <summary>
         /// Mengaitkan Box ke titik jangkar roket menggunakan HingeJoint2D agar kargo dapat berayun bebas.
         /// </summary>
@@ -91,9 +99,17 @@ namespace ProjectRocket.Gameplay
             // 1. Abaikan tabrakan antara seluruh collider roket (termasuk Tip) dengan Box yang dibawa
             SetRocketCollisionIgnored(box.Collider, true);
 
-            // 2. Buat SpringJoint2D pada GameObject rocketBody agar kargo menggantung dengan jarak dan terasa memantul (PRD 3.2 & ARCHITECTURE 7.4)
+            // 2. Gunakan kembali SpringJoint2D pada GameObject rocketBody agar kargo menggantung dengan jarak dan terasa memantul (PRD 3.2 & ARCHITECTURE 7.4)
             GameObject jointHost = rocketBody != null ? rocketBody.gameObject : gameObject;
-            activeJoint = jointHost.AddComponent<SpringJoint2D>();
+            if (activeJoint == null)
+            {
+                activeJoint = jointHost.GetComponent<SpringJoint2D>();
+                if (activeJoint == null)
+                {
+                    activeJoint = jointHost.AddComponent<SpringJoint2D>();
+                }
+            }
+            activeJoint.enabled = true;
             activeJoint.connectedBody = box.Rigidbody;
             activeJoint.autoConfigureConnectedAnchor = false;
             activeJoint.autoConfigureDistance = false;
@@ -138,11 +154,11 @@ namespace ProjectRocket.Gameplay
         /// </summary>
         public void DetachBox()
         {
-            // 1. Selalu bersihkan joint fisika meskipun box sudah dihancurkan
+            // 1. Nonaktifkan joint fisika tanpa Destroy agar tidak memicu alokasi/GC berulang
             if (activeJoint != null)
             {
-                Destroy(activeJoint);
-                activeJoint = null;
+                activeJoint.connectedBody = null;
+                activeJoint.enabled = false;
             }
 
             if (currentAttachedBox == null)

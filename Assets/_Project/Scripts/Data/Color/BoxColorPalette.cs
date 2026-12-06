@@ -20,11 +20,13 @@ namespace ProjectRocket.Data
         [SerializeField] private List<ColorEntry> entries = new List<ColorEntry>();
 
         private static BoxColorPalette cachedInstance;
+        private static bool hasAttemptedLoad;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
             cachedInstance = null;
+            hasAttemptedLoad = false;
         }
 
         /// <summary>
@@ -34,8 +36,9 @@ namespace ProjectRocket.Data
         {
             get
             {
-                if (cachedInstance == null)
+                if (cachedInstance == null && !hasAttemptedLoad)
                 {
+                    hasAttemptedLoad = true;
                     cachedInstance = Resources.Load<BoxColorPalette>("BoxColorPalette");
                 }
                 return cachedInstance;

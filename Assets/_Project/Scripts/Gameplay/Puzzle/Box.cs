@@ -219,6 +219,14 @@ namespace ProjectRocket.Gameplay
             CheckGrabberContact(other);
         }
 
+        private readonly System.Collections.Generic.Dictionary<Collider2D, Grabber> cachedGrabbers =
+            new System.Collections.Generic.Dictionary<Collider2D, Grabber>();
+
+        private void OnDisable()
+        {
+            cachedGrabbers.Clear();
+        }
+
         /// <summary>
         /// Memeriksa apakah collider yang menyentuh kargo memiliki komponen Grabber roket.
         /// </summary>
@@ -230,10 +238,14 @@ namespace ProjectRocket.Gameplay
                 return;
             }
 
-            Grabber grabber = other.GetComponent<Grabber>();
-            if (grabber == null)
+            if (!cachedGrabbers.TryGetValue(other, out Grabber grabber))
             {
-                grabber = other.GetComponentInParent<Grabber>();
+                grabber = other.GetComponent<Grabber>();
+                if (grabber == null)
+                {
+                    grabber = other.GetComponentInParent<Grabber>();
+                }
+                cachedGrabbers[other] = grabber;
             }
 
             if (grabber != null && grabber.CanGrab)

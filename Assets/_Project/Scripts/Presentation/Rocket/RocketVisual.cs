@@ -315,11 +315,13 @@ namespace ProjectRocket.Presentation
             ResetVisualState();
         }
 
+        private Coroutine spawnDustCoroutine;
+
         private void Start()
         {
             if (landingDustEffect != null || spawnSparkParticle != null)
             {
-                StartCoroutine(SpawnLandingDustRoutine());
+                spawnDustCoroutine = StartCoroutine(SpawnLandingDustRoutine());
             }
         }
 
@@ -338,13 +340,23 @@ namespace ProjectRocket.Presentation
 
             if (hadActiveTransition)
             {
-                yield return new WaitForSeconds(0.14f);
+                float wait1 = 0f;
+                while (wait1 < 0.14f)
+                {
+                    wait1 += Time.deltaTime;
+                    yield return null;
+                }
             }
 
             // Semburkan 1 kali spark melingkar luas mengelilingi samping badan roket saat pop-out dimulai
             EmitSpawnSparkBurst();
 
-            yield return new WaitForSeconds(0.18f);
+            float wait2 = 0f;
+            while (wait2 < 0.18f)
+            {
+                wait2 += Time.deltaTime;
+                yield return null;
+            }
 
             // Kepulan debu StartPad saat kaki roket menapak (squash)
             if (landingDustEffect != null && !isControlEnabled)

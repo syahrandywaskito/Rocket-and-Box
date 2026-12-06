@@ -82,6 +82,8 @@ namespace ProjectRocket.Presentation.Visual
         private Particle[] particles;
         private Vector3[] linePositions;
         private CapsuleCollider2D triggerCollider;
+        private float lastCachedLossyScaleX = float.NaN;
+        private float lastCachedLossyScaleY = float.NaN;
 
         private readonly List<Rigidbody2D> activeBodies = new List<Rigidbody2D>();
 
@@ -276,9 +278,15 @@ namespace ProjectRocket.Presentation.Visual
             float dt = Application.isPlaying ? Time.deltaTime : 0.016f;
             dt = Mathf.Min(dt, 0.033f); // Clamp stabilitas integrasi
 
-            // Perbarui lebar garis setiap frame agar responsif terhadap perubahan skala
-            lineRenderer.startWidth = EffectiveStartWidth;
-            lineRenderer.endWidth = EffectiveEndWidth;
+            // Perbarui lebar garis hanya jika skala berubah
+            Vector3 lossy = transform.lossyScale;
+            if (!Mathf.Approximately(lossy.x, lastCachedLossyScaleX) || !Mathf.Approximately(lossy.y, lastCachedLossyScaleY))
+            {
+                lastCachedLossyScaleX = lossy.x;
+                lastCachedLossyScaleY = lossy.y;
+                lineRenderer.startWidth = EffectiveStartWidth;
+                lineRenderer.endWidth = EffectiveEndWidth;
+            }
 
             SimulateVerlet(dt);
             ApplyConstraints();

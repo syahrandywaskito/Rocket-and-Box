@@ -85,8 +85,10 @@ namespace ProjectRocket.Presentation.UI
             }
         }
 
+        private static Selectable[] selectablesBuffer = new Selectable[128];
+
         /// <summary>
-        /// Mematikan sistem navigasi keyboard untuk seluruh tombol/UI selectable di scene.
+        /// Mematikan sistem navigasi keyboard untuk seluruh tombol/UI selectable aktif tanpa alokasi FindObjectsByType.
         /// </summary>
         public static void ApplyMobileNavigation()
         {
@@ -96,13 +98,19 @@ namespace ProjectRocket.Presentation.UI
                 EventSystem.current.SetSelectedGameObject(null);
             }
 
-            Selectable[] selectables = Object.FindObjectsByType<Selectable>(FindObjectsInactive.Include);
-            Navigation noneNav = new Navigation { mode = Navigation.Mode.None };
-            for (int i = 0; i < selectables.Length; i++)
+            int totalCount = Selectable.allSelectableCount;
+            if (totalCount > selectablesBuffer.Length)
             {
-                if (selectables[i] != null)
+                selectablesBuffer = new Selectable[totalCount];
+            }
+
+            int count = Selectable.AllSelectablesNoAlloc(selectablesBuffer);
+            Navigation noneNav = new Navigation { mode = Navigation.Mode.None };
+            for (int i = 0; i < count; i++)
+            {
+                if (selectablesBuffer[i] != null)
                 {
-                    selectables[i].navigation = noneNav;
+                    selectablesBuffer[i].navigation = noneNav;
                 }
             }
         }

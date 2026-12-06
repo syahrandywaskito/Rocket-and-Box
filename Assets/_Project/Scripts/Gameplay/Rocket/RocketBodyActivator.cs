@@ -40,12 +40,17 @@ namespace ProjectRocket.Gameplay
             }
         }
 
+        private bool hasReceivedGameState;
+
         /// <summary>
-        /// Membekukan roket secara default saat permainan dimulai.
+        /// Membekukan roket secara default saat permainan dimulai jika belum menerima event GameState.
         /// </summary>
         private void Start()
         {
-            FreezePhysics();
+            if (!hasReceivedGameState)
+            {
+                FreezePhysics();
+            }
         }
 
         /// <summary>
@@ -54,6 +59,7 @@ namespace ProjectRocket.Gameplay
         /// <param name="newState">Status GameState terbaru.</param>
         private void HandleGameStateChanged(GameState newState)
         {
+            hasReceivedGameState = true;
             switch (newState)
             {
                 case GameState.Spawning:

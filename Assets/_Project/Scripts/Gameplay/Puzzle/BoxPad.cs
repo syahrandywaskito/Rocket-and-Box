@@ -188,6 +188,39 @@ namespace ProjectRocket.Gameplay
             }
         }
 
+        private readonly System.Collections.Generic.HashSet<Collider2D> nonBoxColliders = new System.Collections.Generic.HashSet<Collider2D>();
+        private readonly System.Collections.Generic.Dictionary<Collider2D, Box> cachedBoxes =
+            new System.Collections.Generic.Dictionary<Collider2D, Box>();
+
+        private Box GetCachedBox(Collider2D other)
+        {
+            if (nonBoxColliders.Contains(other))
+            {
+                return null;
+            }
+
+            if (!cachedBoxes.TryGetValue(other, out Box box))
+            {
+                box = other.GetComponentInParent<Box>();
+                if (box != null)
+                {
+                    cachedBoxes[other] = box;
+                }
+                else
+                {
+                    nonBoxColliders.Add(other);
+                }
+            }
+
+            return box;
+        }
+
+        private void OnDisable()
+        {
+            cachedBoxes.Clear();
+            nonBoxColliders.Clear();
+        }
+
         /// <summary>
         /// Memastikan kargo yang berada di pad tetap tercatat jika belum terdaftar sebelumnya, tanpa memaksa pelepasan.
         /// </summary>
@@ -199,7 +232,7 @@ namespace ProjectRocket.Gameplay
                 return;
             }
 
-            Box candidateBox = other.GetComponentInParent<Box>();
+            Box candidateBox = GetCachedBox(other);
             if (candidateBox == null || !IsColorMatching(candidateBox))
             {
                 return;

@@ -117,6 +117,17 @@ namespace ProjectRocket.Presentation.UI
             }
         }
 
+        private void OnDisable()
+        {
+            if (transitionRoutine != null)
+            {
+                StopCoroutine(transitionRoutine);
+                transitionRoutine = null;
+            }
+            IsTransitioning = false;
+            ResetCurtainOffscreen();
+        }
+
         public void PlayTransition(Action onCovered, Action onFinished = null)
         {
             if (IsTransitioning)
@@ -186,7 +197,12 @@ namespace ProjectRocket.Presentation.UI
 
             if (holdDuration > 0f)
             {
-                yield return new WaitForSecondsRealtime(holdDuration);
+                float holdElapsed = 0f;
+                while (holdElapsed < holdDuration)
+                {
+                    holdElapsed += Time.unscaledDeltaTime;
+                    yield return null;
+                }
             }
 
             // 2. Wipe Out (Tengah ke Atas)

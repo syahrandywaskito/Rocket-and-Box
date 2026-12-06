@@ -1,4 +1,3 @@
-using System.Collections;
 using ProjectRocket.Data;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -138,6 +137,9 @@ namespace ProjectRocket.App
                 return;
             }
 
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+
             RequestSceneLoad(mainMenuSceneName);
         }
 
@@ -197,10 +199,17 @@ namespace ProjectRocket.App
 
             string sceneToLoad = pendingSceneName;
             pendingSceneName = null;
-            isTransitioningScene = false;
 
             // Memuat scene secara asynchronous tanpa memblokir thread WebGL mobile
-            SceneManager.LoadSceneAsync(sceneToLoad);
+            AsyncOperation loadOp = SceneManager.LoadSceneAsync(sceneToLoad);
+            if (loadOp != null)
+            {
+                loadOp.completed += _ => isTransitioningScene = false;
+            }
+            else
+            {
+                isTransitioningScene = false;
+            }
         }
     }
 }

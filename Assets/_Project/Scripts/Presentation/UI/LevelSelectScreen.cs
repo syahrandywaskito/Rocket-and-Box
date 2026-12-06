@@ -517,15 +517,8 @@ namespace ProjectRocket.Presentation.UI
             }
             else
             {
-                var grad = new Gradient();
-                grad.mode = GradientMode.Fixed;
-
-                var colorKeys = new GradientColorKey[count];
-                var alphaKeys = new GradientAlphaKey[]
-                {
-                    new GradientAlphaKey(1f, 0f),
-                    new GradientAlphaKey(1f, 1f)
-                };
+                SharedParticleGradient.mode = GradientMode.Fixed;
+                GradientColorKey[] colorKeys = count == 2 ? SharedColorKeys2 : SharedColorKeys3;
 
                 for (int i = 0; i < count; i++)
                 {
@@ -533,13 +526,22 @@ namespace ProjectRocket.Presentation.UI
                     colorKeys[i] = new GradientColorKey(colors[i], time);
                 }
 
-                grad.SetKeys(colorKeys, alphaKeys);
-                main.startColor = new ParticleSystem.MinMaxGradient(grad)
+                SharedParticleGradient.SetKeys(colorKeys, SharedParticleAlphaKeys);
+                main.startColor = new ParticleSystem.MinMaxGradient(SharedParticleGradient)
                 {
                     mode = ParticleSystemGradientMode.RandomColor
                 };
             }
         }
+
+        private static readonly Gradient SharedParticleGradient = new Gradient();
+        private static readonly GradientColorKey[] SharedColorKeys2 = new GradientColorKey[2];
+        private static readonly GradientColorKey[] SharedColorKeys3 = new GradientColorKey[3];
+        private static readonly GradientAlphaKey[] SharedParticleAlphaKeys =
+        {
+            new GradientAlphaKey(1f, 0f),
+            new GradientAlphaKey(1f, 1f)
+        };
 
         private void HandleTileSelected(LevelData selectedLevel)
         {
